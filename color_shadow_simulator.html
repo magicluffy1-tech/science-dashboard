@@ -41,6 +41,17 @@
     .stage{max-width:min(100%, calc((100vh - 120px) * 1.5));max-width:min(100%, calc((100dvh - 120px) * 1.5));}
     .panel{max-height:100%;overflow:auto;padding-right:2px;}
   }
+  .madeby{width:max-content;margin:28px auto 0;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+  .madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+  .madeby b{font-weight:700}
+  @media print{.madeby{display:none}}
+  body{padding-bottom:12px;}
+  @media (orientation:landscape) and (min-width:700px){
+    body{padding-bottom:0;}
+    main{height:calc(100vh - 40px);height:calc(100dvh - 40px);}
+    .stage{max-width:min(100%, calc((100vh - 160px) * 1.5));max-width:min(100%, calc((100dvh - 160px) * 1.5));}
+    .madeby{margin:2px auto 0;}
+  }
 </style>
 </head>
 <body>
@@ -485,5 +496,6 @@
   };
 })();
 </script>
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 </body>
 </html>
