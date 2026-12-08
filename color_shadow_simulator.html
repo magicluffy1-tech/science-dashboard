@@ -25,6 +25,7 @@
   .stage.probe{cursor:crosshair;}
   #result{min-height:56px;width:100%;max-width:960px;text-align:center;font-size:18px;font-weight:700;}
   #result small{display:block;font-size:16px;font-weight:400;color:#c3c8d6;}
+  .panel[hidden]{display:none;}
   .panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:10px;}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
   button.b,select{font:inherit;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #46506b;background:#1a2033;color:#f1f3f8;cursor:pointer;}
@@ -174,6 +175,20 @@
     return n / 16;
   }
 
+  // 그 지점에 닿는 빛의 양(선형값). 셰이더의 세기 식과 같다.
+  function amount(light, P, vis){
+    let e = (light.on ? light.s : 0) * vis;
+    if (st.real){
+      const h = st.height, dx = P[0]-light.x, dy = P[1]-light.y;
+      e *= .8 * (h / Math.pow(dx*dx+dy*dy + h*h, 1.5)) / (80 / Math.pow(12800, 1.5));
+      const ax = 150-light.x, ay = 100-light.y;
+      const cs = (ax*dx + ay*dy + h*h) / Math.hypot(ax, ay, h) / Math.hypot(dx, dy, h);
+      const t = Math.max(0, Math.min(1, (cs-.26) / (.82-.26)));
+      e = Math.min(1, e * (.25 + .75*t*t*(3-2*t)) + .003);
+    }
+    return e;
+  }
+
   /* ---------- WebGL2 ---------- */
   const gl = floor.getContext('webgl2', { antialias:false });
   const VS = `#version 300 es
@@ -313,15 +328,19 @@
     const P = st.pin;
     if (inside(P, v)){ result.textContent = '물체'; }
     else {
+      const vis = KEYS.map(k => visibility(st.lights[k], P, v));
+      const e = KEYS.map((k, i) => amount(st.lights[k], P, vis[i]));
+      const max = Math.max(...e);
+      // 가장 센 빛의 45% 이상인 빛만 색 이름에 넣는다
       let bits = 0; const parts = [], got = [];
       KEYS.forEach((key, i) => {
         const L = st.lights[key];
         if (!L.on || L.s <= 0){ parts.push(NAME[key] + ' 꺼짐'); return; }
-        const vis = visibility(L, P, v);
-        if (vis >= .5){ bits |= 1 << i; got.push(NAME[key]); }
-        parts.push(NAME[key] + (vis > .95 ? ' 도달' : vis < .05 ? ' ✕' : ' ' + Math.round(vis*100) + '%'));
+        const strong = max > .02 && e[i] >= .45 * max;
+        if (strong){ bits |= 1 << i; got.push(NAME[key]); }
+        parts.push(NAME[key] + (vis[i] < .05 ? ' ✕' : (vis[i] > .95 ? ' 도달' : ' ' + Math.round(vis[i]*100) + '%') + (strong ? '' : '(약함)')));
         let end = P;
-        if (vis < .5){
+        if (vis[i] < .5){
           // 중심 광선이 물체에 처음 닿는 곳에서 끊는다
           for (let t = 1 - OBJ_H/st.height; t <= 1; t += .002){
             const q = [L.x+(P[0]-L.x)*t, L.y+(P[1]-L.y)*t];
@@ -334,7 +353,7 @@
           line([end[0]-4,end[1]+4], [end[0]+4,end[1]-4], CSS[key], thick);
         }
       });
-      const head = got.length ? got.join(' + ') + (got.length > 1 ? ' = ' + MIX[bits] : '') : MIX[0];
+      const head = !got.length ? MIX[0] : got.join(' + ') + (got.length > 1 ? ' = ' + (max < .2 ? '어두운 ' : '') + MIX[bits] : (max < .2 ? ' (어두움)' : ''));
       result.innerHTML = head + '<small>' + parts.join(' · ') + '</small>';
     }
     octx.beginPath(); octx.arc(P[0], P[1], 4, 0, Math.PI*2);
@@ -445,7 +464,7 @@
   if (!root.requestFullscreen) $('bFull').hidden = true;   // 아이폰 등
   else $('bFull').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen());
 
-  const fail = () => { stage.innerHTML = '<p style="padding:24px">이 기기에서는 화면을 그릴 수 없어요. 최신 크롬이나 사파리로 열어 주세요.</p>'; };
+  const fail = () => { document.querySelector('.panel').hidden = true; stage.innerHTML = '<p style="padding:24px">이 기기에서는 화면을 그릴 수 없어요. 최신 크롬이나 사파리로 열어 주세요.</p>'; };
   if (!gl){ fail(); return; }
   try { initGL(); } catch (err){ console.error(err); fail(); return; }
   floor.addEventListener('webglcontextlost', e => e.preventDefault());
@@ -453,7 +472,11 @@
   new ResizeObserver(update).observe(stage);
   sync();
 
-  // 검수용: 바닥 좌표의 색 읽기
+  // 검수용: 계산값(sRGB)과 바닥 좌표의 색 읽기
+  window.expected = (x, y) => KEYS.map(k => {
+    const c = Math.min(1, amount(st.lights[k], [x,y], visibility(st.lights[k], [x,y], verts())));
+    return Math.round(255 * (c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055));
+  });
   window.sampleFloor = (x, y) => {
     render();
     const px = new Uint8Array(4), k = floor.width / W;
