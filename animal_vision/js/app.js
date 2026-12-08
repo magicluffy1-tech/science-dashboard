@@ -1,422 +1,306 @@
 /**
- * app.js — 메인 앱 로직
- * 카메라 제어, UI 이벤트, 이미지 처리 조율
+ * app.js — 카메라, 예시 장면, 분할 비교, 저장
  */
-
-const App = (() => {
-  // ─── 상태 변수들 ───────────────────────────────
-  let videoStream = null;
-  let currentAnimalId = 'human';
-  let originalImageData = null;
-  let isCameraActive = false;
-  let facingMode = 'environment'; // 'environment' = 후면, 'user' = 전면
-
-  // ─── DOM 요소 캐시 ──────────────────────────────
+(() => {
+  const MAX_DIM = 1280; // 휴대폰에서 변환이 너무 느려지지 않는 크기
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
-  // ─── 카메라 관련 ────────────────────────────────
+  let stream = null;
+  let cameraRequest = 0;
+  let facingMode = 'environment';
+  let original = null;   // ImageData
+  let converted = null;  // 현재 동물의 변환 결과 (캐시)
+  let heatMap = null;    // 예시 장면의 온도 지도
+  let currentId = 'human';
+  let errorTimer = null;
 
-  async function initCamera() {
-    const video = $('#camera-video');
-    const constraints = {
-      video: {
-        facingMode: facingMode,
-        width: { ideal: 1920 },
-        height: { ideal: 1080 }
-      },
-      audio: false
-    };
-
-    try {
-      // 기존 스트림 정리
-      if (videoStream) {
-        videoStream.getTracks().forEach(track => track.stop());
-      }
-
-      videoStream = await navigator.mediaDevices.getUserMedia(constraints);
-      video.srcObject = videoStream;
-      await video.play();
-
-      isCameraActive = true;
-      showScreen('camera');
-      updateCameraUI();
-
-    } catch (err) {
-      console.error('카메라 접근 실패:', err);
-      showError('카메라에 접근할 수 없습니다. 브라우저 권한을 확인해주세요.');
-    }
+  // ─── 화면 ───
+  function showScreen(id) {
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${id}`));
+    $('#animal-info').classList.remove('visible');
   }
 
+  function showError(message) {
+    const el = $('#error-message');
+    el.textContent = message;
+    el.style.display = 'block';
+    clearTimeout(errorTimer);
+    errorTimer = setTimeout(() => { el.style.display = 'none'; }, 5000);
+  }
+
+  // ─── 카메라 ───
   function stopCamera() {
-    if (videoStream) {
-      videoStream.getTracks().forEach(track => track.stop());
-      videoStream = null;
-    }
-    isCameraActive = false;
+    cameraRequest++; // 아직 대기 중인 요청은 무효 처리
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('#camera-video').srcObject = null;
   }
 
-  function flipCamera() {
-    facingMode = facingMode === 'environment' ? 'user' : 'environment';
-    if (isCameraActive) {
-      initCamera();
+  async function startCamera() {
+    stopCamera();
+    const request = cameraRequest;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError('이 브라우저에서는 카메라를 쓸 수 없어요. 갤러리나 예시를 이용해 주세요.');
+      return;
+    }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      if (request !== cameraRequest) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s;
+      const video = $('#camera-video');
+      video.srcObject = s;
+      await video.play();
+      if (request !== cameraRequest) return;
+      $('#btn-flip .btn-label').textContent = facingMode === 'environment' ? '전면' : '후면';
+      showScreen('camera');
+    } catch (err) {
+      if (request !== cameraRequest) return;
+      console.error('카메라 접근 실패:', err);
+      stopCamera();
+      showScreen('home');
+      showError('카메라에 접근할 수 없어요. 브라우저 권한을 확인해 주세요.');
     }
   }
 
   function capturePhoto() {
     const video = $('#camera-video');
-    const canvas = $('#process-canvas');
-    const ctx = canvas.getContext('2d');
-
-    // 비디오 실제 크기로 캔버스 설정
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    // 비디오 프레임을 캔버스에 그리기
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    // 원본 이미지 데이터 저장
-    originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-    // 결과 캔버스에도 원본 표시
-    const resultCanvas = $('#result-canvas');
-    resultCanvas.width = canvas.width;
-    resultCanvas.height = canvas.height;
-    const resultCtx = resultCanvas.getContext('2d');
-    resultCtx.putImageData(originalImageData, 0, 0);
-
-    // 카메라 중지 & 결과 화면으로 전환
+    if (!video.videoWidth) return;
+    const flash = $('#shutter-flash');
+    flash.classList.remove('flash');
+    void flash.offsetWidth;
+    flash.classList.add('flash');
+    if (navigator.vibrate) navigator.vibrate(50);
+    loadSource(video, video.videoWidth, video.videoHeight);
     stopCamera();
-    currentAnimalId = 'human';
-    showScreen('result');
-    updateAnimalSelection('human');
-    showAnimalInfo('human');
-
-    // 촬영 햅틱/사운드 효과
-    playShutterEffect();
   }
 
-  /** 갤러리에서 이미지 선택 */
+  // ─── 이미지 불러오기 ───
+  function loadSource(source, width, height, heat = null) {
+    const scale = Math.min(1, MAX_DIM / Math.max(width, height));
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    const canvas = $('#process-canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; // 투명 PNG가 검게 변하지 않도록
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(source, 0, 0, w, h);
+    original = ctx.getImageData(0, 0, w, h);
+    heatMap = heat;
+
+    const result = $('#result-canvas');
+    result.width = w;
+    result.height = h;
+    showScreen('result');
+    selectAnimal('human');
+  }
+
+  function loadImageUrl(url, done) {
+    const img = new Image();
+    img.onload = () => { loadSource(img, img.naturalWidth, img.naturalHeight); done && done(); };
+    img.onerror = () => { showError('이미지를 열 수 없어요. 다른 파일(JPG·PNG)을 골라 주세요.'); done && done(); };
+    img.src = url;
+  }
+
   function handleFileSelect(event) {
     const file = event.target.files[0];
+    event.target.value = ''; // 같은 파일을 다시 고를 수 있도록
     if (!file) return;
+    const url = URL.createObjectURL(file);
+    loadImageUrl(url, () => URL.revokeObjectURL(url));
+  }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = $('#process-canvas');
-        const ctx = canvas.getContext('2d');
+  // ─── 예시 장면 ───
+  function colorSample() {
+    const c = document.createElement('canvas');
+    c.width = 900; c.height = 900;
+    const x = c.getContext('2d');
+    x.fillStyle = '#808080';
+    x.fillRect(0, 0, 900, 900);
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = `hsl(${i * 0.4}, 100%, 50%)`;
+      x.fillRect(i, 40, 1, 160);
+    }
+    ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff', '#808080', '#000000']
+      .forEach((color, i) => {
+        x.fillStyle = color;
+        x.fillRect(60 + (i % 3) * 280, 260 + Math.floor(i / 3) * 200, 220, 160);
+      });
+    loadSource(c, 900, 900);
+  }
 
-        // 이미지 크기 제한 (성능)
-        const maxDim = 1920;
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const scale = maxDim / Math.max(w, h);
-          w = Math.round(w * scale);
-          h = Math.round(h * scale);
-        }
-
-        canvas.width = w;
-        canvas.height = h;
-        ctx.drawImage(img, 0, 0, w, h);
-
-        originalImageData = ctx.getImageData(0, 0, w, h);
-
-        const resultCanvas = $('#result-canvas');
-        resultCanvas.width = w;
-        resultCanvas.height = h;
-        resultCanvas.getContext('2d').putImageData(originalImageData, 0, 0);
-
-        stopCamera();
-        currentAnimalId = 'human';
-        showScreen('result');
-        updateAnimalSelection('human');
-        showAnimalInfo('human');
-      };
-      img.src = e.target.result;
+  /** 어두운 풀숲의 쥐: 눈에는 잘 안 보이지만 온도 지도에서는 따뜻함 */
+  function mouseSample() {
+    const W = 900, H = 675;
+    const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const view = make(), temp = make();
+    const v = view.getContext('2d'), t = temp.getContext('2d');
+    const mouse = (ctx, color) => {
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.beginPath(); ctx.ellipse(560, 480, 80, 45, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(640, 465, 36, 28, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(630, 432, 17, 0, 7); ctx.fill();
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(485, 490); ctx.quadraticCurveTo(410, 530, 350, 495); ctx.stroke();
     };
-    reader.readAsDataURL(file);
+    v.fillStyle = '#070a12'; v.fillRect(0, 0, W, H);
+    t.fillStyle = 'rgb(55,55,55)'; t.fillRect(0, 0, W, H);
+    v.fillStyle = '#c9cdb8'; v.beginPath(); v.arc(150, 120, 45, 0, 7); v.fill(); // 달: 밝지만 열원으로 두지 않음
+    v.fillStyle = '#0d1220';
+    mouse(v, '#0d1220');
+    for (let i = 0; i < 260; i++) { // 풀 (고정된 배치)
+      const px = (i * 137) % W, len = 60 + (i * 53) % 120;
+      v.strokeStyle = i % 2 ? '#0c1a12' : '#101f16';
+      v.lineWidth = 3;
+      v.beginPath(); v.moveTo(px, H); v.lineTo(px + (i % 7) * 6 - 18, H - len); v.stroke();
+    }
+    mouse(t, 'rgb(225,225,225)');
+    const td = t.getImageData(0, 0, W, H).data;
+    const heat = new Float32Array(W * H);
+    for (let i = 0; i < heat.length; i++) heat[i] = td[i * 4] / 255;
+    loadSource(view, W, H, heat);
   }
 
-
-  // ─── 시각 변환 ──────────────────────────────────
-
-  function applyAnimalVision(animalId) {
-    if (!originalImageData) return;
-
-    currentAnimalId = animalId;
-    updateAnimalSelection(animalId);
-    showAnimalInfo(animalId);
-
-    // 동물 전환 시 정보 패널 닫기 (동물 선택 바가 가려지지 않도록)
-    $('#animal-info').classList.remove('visible');
-
-    // 변환 시작 애니메이션
-    const resultCanvas = $('#result-canvas');
-    resultCanvas.classList.add('transforming');
-
-    // 비동기 처리로 UI 블로킹 방지
-    requestAnimationFrame(() => {
-      const ctx = resultCanvas.getContext('2d');
-
-      // 원본 복사본 생성 (매번 원본에서 변환)
-      const clonedData = new ImageData(
-        new Uint8ClampedArray(originalImageData.data),
-        originalImageData.width,
-        originalImageData.height
-      );
-
-      // 변환 적용
-      const transformed = VisionEngine.applyVision(animalId, clonedData);
-      ctx.putImageData(transformed, 0, 0);
-
-      // 애니메이션 종료
-      setTimeout(() => {
-        resultCanvas.classList.remove('transforming');
-      }, 400);
+  // ─── 변환·비교 ───
+  function selectAnimal(id) {
+    const animal = ANIMALS.find(a => a.id === id);
+    if (!animal || !original) return;
+    currentId = id;
+    $$('.animal-btn').forEach(b => {
+      const on = b.dataset.animal === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on);
     });
+    document.documentElement.style.setProperty('--active-color', animal.themeColor);
+    document.documentElement.style.setProperty('--active-gradient', animal.themeGradient);
+
+    converted = new ImageData(new Uint8ClampedArray(original.data), original.width, original.height);
+    converted = VisionEngine.applyVision(id, converted, heatMap);
+
+    const slider = $('#compare-slider');
+    slider.value = 0; // 0 = 전체를 동물 시각으로
+    slider.disabled = id === 'human';
+    $('#model-note').textContent = id === 'human'
+      ? '원본 사진 · 아래에서 동물을 골라 보세요'
+      : `${animal.level} 모형 · 막대를 밀면 선 왼쪽에 원본이 보여요`;
+    renderInfo(animal);
+    render();
   }
 
-
-  // ─── UI 관련 ────────────────────────────────────
-
-  function showScreen(screenId) {
-    $$('.screen').forEach(s => s.classList.remove('active'));
-    $(`#screen-${screenId}`).classList.add('active');
-  }
-
-  function showError(message) {
-    const errorEl = $('#error-message');
-    errorEl.textContent = message;
-    errorEl.style.display = 'block';
-    setTimeout(() => {
-      errorEl.style.display = 'none';
-    }, 5000);
-  }
-
-  function updateCameraUI() {
-    const flipBtn = $('#btn-flip');
-    if (flipBtn) {
-      flipBtn.querySelector('.btn-label').textContent =
-        facingMode === 'environment' ? '전면' : '후면';
+  /** 경계선 왼쪽은 사람, 오른쪽은 동물 */
+  function render() {
+    if (!converted) return;
+    const canvas = $('#result-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.putImageData(converted, 0, 0);
+    const split = Math.round(canvas.width * $('#compare-slider').value / 100);
+    if (currentId !== 'human' && split > 0) {
+      ctx.putImageData(original, 0, 0, 0, 0, split, canvas.height);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(split - 1, 0, 3, canvas.height);
     }
   }
 
-  function updateAnimalSelection(animalId) {
-    $$('.animal-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.animal === animalId);
-    });
-
-    // 테마 컬러 변경
-    const animal = ANIMALS.find(a => a.id === animalId);
-    if (animal) {
-      document.documentElement.style.setProperty('--active-color', animal.themeColor);
-      document.documentElement.style.setProperty('--active-gradient', animal.themeGradient);
-    }
-  }
-
-  function showAnimalInfo(animalId) {
-    const animal = ANIMALS.find(a => a.id === animalId);
-    if (!animal) return;
-
-    const infoPanel = $('#animal-info');
-    infoPanel.innerHTML = `
+  function renderInfo(a) {
+    const source = a.source
+      ? `<p class="info-source">출처: <a href="${a.source[1]}" target="_blank" rel="noopener">${a.source[0]}</a></p>` : '';
+    $('#animal-info').innerHTML = `
       <div class="info-header">
-        <span class="info-emoji">${animal.emoji}</span>
+        <span class="info-emoji">${a.emoji}</span>
         <div class="info-title">
-          <h3>${animal.name} <span class="info-en">${animal.nameEn}</span></h3>
-          <p class="info-short">${animal.shortDesc}</p>
+          <h3>${a.name} <span class="info-en">${a.nameEn}</span></h3>
+          <p class="info-short">${a.shortDesc}</p>
         </div>
+        <button class="info-close" aria-label="정보 닫기">✕</button>
       </div>
       <div class="info-details">
-        <div class="info-stat">
-          <span class="stat-label">파장 범위</span>
-          <span class="stat-value">${animal.spectrum}</span>
-        </div>
-        <div class="info-stat">
-          <span class="stat-label">광수용체</span>
-          <span class="stat-value">${animal.receptors}</span>
-        </div>
+        <div class="info-stat"><span class="stat-label">감지 범위</span><span class="stat-value">${a.spectrum}</span></div>
+        <div class="info-stat"><span class="stat-label">감각기</span><span class="stat-value">${a.receptors}</span></div>
       </div>
-      <p class="info-desc">${animal.description}</p>
-    `;
-
-    // 패널 내용만 업데이트 (자동으로 열지 않음 — ℹ️ 버튼으로 토글)
+      <p class="info-desc">${a.description}</p>
+      <p class="info-desc"><strong>화면 표현 (${a.level})</strong><br>${a.model}</p>
+      <p class="info-desc"><strong>생각해 보기</strong><br>${a.question}</p>
+      ${source}`;
   }
 
-  function playShutterEffect() {
-    const flash = $('#shutter-flash');
-    flash.classList.add('flash');
-    setTimeout(() => flash.classList.remove('flash'), 300);
-
-    // 진동 API (지원 시)
-    if (navigator.vibrate) {
-      navigator.vibrate(50);
-    }
+  /** 지금 보이는 화면에 동물 이름과 안내 문구를 붙여 저장 */
+  function saveImage() {
+    if (!original) return;
+    const src = $('#result-canvas');
+    const animal = ANIMALS.find(a => a.id === currentId);
+    const size = Math.max(14, Math.round(src.width / 36));
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height + size * 3;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#12121A';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.font = `${size}px sans-serif`;
+    const split = Number($('#compare-slider').value) > 0 && currentId !== 'human';
+    ctx.fillText(`${animal.name} 시각 모형 (${animal.level})${split ? ' · 왼쪽 사람 / 오른쪽 동물' : ''}`,
+      size / 2, src.height + size * 1.3, out.width - size);
+    ctx.fillText('실제 동물이 보는 모습과 다릅니다', size / 2, src.height + size * 2.5, out.width - size);
+    out.toBlob(blob => {
+      if (!blob) { showError('이미지를 저장하지 못했어요.'); return; }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `animal_vision_${currentId}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }, 'image/png');
   }
 
-  function downloadImage() {
-    const resultCanvas = $('#result-canvas');
-    const animal = ANIMALS.find(a => a.id === currentAnimalId);
-    const link = document.createElement('a');
-    link.download = `animal_vision_${animal ? animal.id : 'photo'}.png`;
-    link.href = resultCanvas.toDataURL('image/png');
-    link.click();
-  }
-
-  function goBack() {
-    showScreen('home');
+  function goHome() {
     stopCamera();
-    originalImageData = null;
+    original = converted = heatMap = null;
+    showScreen('home');
   }
-
-  function toggleInfoPanel() {
-    const panel = $('#animal-info');
-    panel.classList.toggle('visible');
-  }
-
-
-  // ─── 동물 선택 바 생성 ──────────────────────────
-
-  function renderAnimalBar() {
-    const bar = $('#animal-bar');
-    bar.innerHTML = ANIMALS.map(animal => `
-      <button class="animal-btn ${animal.id === 'human' ? 'active' : ''}"
-              data-animal="${animal.id}"
-              id="btn-animal-${animal.id}"
-              aria-label="${animal.name}의 시각으로 보기"
-              style="--btn-color: ${animal.themeColor}; --btn-gradient: ${animal.themeGradient}">
-        <span class="animal-icon">${animal.emoji}</span>
-        <span class="animal-name">${animal.name}</span>
-      </button>
-    `).join('');
-
-    // 이벤트 위임
-    bar.addEventListener('click', (e) => {
-      const btn = e.target.closest('.animal-btn');
-      if (btn) {
-        applyAnimalVision(btn.dataset.animal);
-      }
-    });
-  }
-
-
-  // ─── 초기화 & 이벤트 바인딩 ─────────────────────
 
   function init() {
-    // 동물 선택 바 렌더링
-    renderAnimalBar();
-
-    // 홈 화면 버튼들
-    $('#btn-camera').addEventListener('click', initCamera);
-    $('#btn-gallery').addEventListener('click', () => {
-      $('#file-input').click();
+    $('#animal-bar').innerHTML = ANIMALS.map(a => `
+      <button class="animal-btn" data-animal="${a.id}" id="btn-animal-${a.id}"
+              aria-label="${a.name}의 시각 모형 보기" aria-pressed="false"
+              style="--btn-color: ${a.themeColor}; --btn-gradient: ${a.themeGradient}">
+        <span class="animal-icon">${a.emoji}</span>
+        <span class="animal-name">${a.name}</span>
+      </button>`).join('');
+    $('#animal-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.animal-btn');
+      if (btn) selectAnimal(btn.dataset.animal);
     });
+
+    $('#btn-camera').addEventListener('click', startCamera);
+    $('#btn-retake').addEventListener('click', startCamera);
+    $('#btn-gallery').addEventListener('click', () => $('#file-input').click());
     $('#file-input').addEventListener('change', handleFileSelect);
-
-    // 카메라 화면 버튼들
+    $('#sample-flower').addEventListener('click', () => loadImageUrl('test_flower.png'));
+    $('#sample-color').addEventListener('click', colorSample);
+    $('#sample-mouse').addEventListener('click', mouseSample);
     $('#btn-capture').addEventListener('click', capturePhoto);
-    $('#btn-flip').addEventListener('click', flipCamera);
-    $('#btn-camera-back').addEventListener('click', () => {
-      stopCamera();
-      showScreen('home');
+    $('#btn-flip').addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+    $('#btn-camera-back').addEventListener('click', goHome);
+    $('#btn-back').addEventListener('click', goHome);
+    $('#btn-download').addEventListener('click', saveImage);
+    $('#btn-info-toggle').addEventListener('click', () => $('#animal-info').classList.toggle('visible'));
+    $('#animal-info').addEventListener('click', (e) => {
+      if (e.target.closest('.info-close')) $('#animal-info').classList.remove('visible');
+    });
+    $('#compare-slider').addEventListener('input', render);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && $('#screen-camera').classList.contains('active')) goHome();
     });
 
-    // 결과 화면 버튼들
-    $('#btn-back').addEventListener('click', goBack);
-    $('#btn-download').addEventListener('click', downloadImage);
-    $('#btn-info-toggle').addEventListener('click', toggleInfoPanel);
-    $('#btn-retake').addEventListener('click', initCamera);
-
-    // 비교 슬라이더
-    const compareSlider = $('#compare-slider');
-    if (compareSlider) {
-      compareSlider.addEventListener('input', handleCompareSlider);
-    }
-
-    // 초기 화면
-    showScreen('home');
-
-    // 데모 모드: ?demo 파라미터가 있으면 테스트 이미지 자동 로드
-    if (new URLSearchParams(window.location.search).has('demo')) {
-      loadDemoImage();
-    }
-
-    console.log('🌈 Animal Vision Simulator initialized!');
+    if (new URLSearchParams(location.search).has('demo')) loadImageUrl('test_flower.png');
   }
 
-  async function loadDemoImage() {
-    try {
-      const response = await fetch('/test_flower.png');
-      const blob = await response.blob();
-      const img = new Image();
-      img.onload = () => {
-        const canvas = $('#process-canvas');
-        const ctx = canvas.getContext('2d');
-        const maxDim = 1920;
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const scale = maxDim / Math.max(w, h);
-          w = Math.round(w * scale);
-          h = Math.round(h * scale);
-        }
-        canvas.width = w;
-        canvas.height = h;
-        ctx.drawImage(img, 0, 0, w, h);
-        originalImageData = ctx.getImageData(0, 0, w, h);
-        const resultCanvas = $('#result-canvas');
-        resultCanvas.width = w;
-        resultCanvas.height = h;
-        resultCanvas.getContext('2d').putImageData(originalImageData, 0, 0);
-        currentAnimalId = 'human';
-        showScreen('result');
-        updateAnimalSelection('human');
-        showAnimalInfo('human');
-      };
-      img.src = URL.createObjectURL(blob);
-    } catch (err) {
-      console.error('Demo image load failed:', err);
-    }
-  }
-
-  function handleCompareSlider(e) {
-    const value = e.target.value / 100;
-    const resultCanvas = $('#result-canvas');
-    const ctx = resultCanvas.getContext('2d');
-
-    if (!originalImageData) return;
-
-    // 원본과 변환본 블렌딩
-    const clonedData = new ImageData(
-      new Uint8ClampedArray(originalImageData.data),
-      originalImageData.width,
-      originalImageData.height
-    );
-
-    if (currentAnimalId !== 'human') {
-      const transformed = VisionEngine.applyVision(currentAnimalId, clonedData);
-      const origData = originalImageData.data;
-      const transData = transformed.data;
-
-      const blended = new ImageData(
-        new Uint8ClampedArray(origData.length),
-        originalImageData.width,
-        originalImageData.height
-      );
-
-      for (let i = 0; i < origData.length; i++) {
-        blended.data[i] = origData[i] * (1 - value) + transData[i] * value;
-      }
-
-      ctx.putImageData(blended, 0, 0);
-    } else {
-      ctx.putImageData(originalImageData, 0, 0);
-    }
-  }
-
-  // DOM 로드 후 초기화
   document.addEventListener('DOMContentLoaded', init);
-
-  return { init };
 })();

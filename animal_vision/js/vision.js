@@ -1,386 +1,144 @@
 /**
- * vision.js — 동물 시각 변환 엔진
- * Canvas ImageData의 픽셀을 직접 조작하여 각 동물의 시각을 시뮬레이션합니다.
- * 
- * 각 함수는 ImageData를 받아 변환된 ImageData를 반환합니다.
- * 성능을 위해 TypedArray 직접 조작을 사용합니다.
+ * vision.js — 동물 시각 "모형" 변환
+ * 일반 카메라 사진(RGB)에는 자외선·적외선·편광 정보가 없으므로
+ * 여기의 변환은 실제 동물의 시각이 아니라 이해를 돕는 모형입니다.
+ * 원칙: 무채색(흰·회·검)에는 원본에 없는 색이나 무늬를 만들지 않습니다.
  */
-
 const VisionEngine = (() => {
+  const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
-  // ─── 유틸리티 함수들 ───────────────────────────
-
-  /** RGB → HSL 변환 */
-  function rgbToHsl(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h, s, l = (max + min) / 2;
-
-    if (max === min) {
-      h = s = 0;
-    } else {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      switch (max) {
-        case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-        case g: h = ((b - r) / d + 2) / 6; break;
-        case b: h = ((r - g) / d + 4) / 6; break;
-      }
-    }
-    return [h, s, l];
+  // sRGB ↔ 선형 RGB
+  const LIN = new Float32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const c = i / 255;
+    LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   }
-
-  /** HSL → RGB 변환 */
-  function hslToRgb(h, s, l) {
-    let r, g, b;
-    if (s === 0) {
-      r = g = b = l;
-    } else {
-      const hue2rgb = (p, q, t) => {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        if (t < 1/6) return p + (q - p) * 6 * t;
-        if (t < 1/2) return q;
-        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-        return p;
-      };
-      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-      const p = 2 * l - q;
-      r = hue2rgb(p, q, h + 1/3);
-      g = hue2rgb(p, q, h);
-      b = hue2rgb(p, q, h - 1/3);
-    }
-    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
-  }
-
-  /** 값 클램프 (0–255) */
-  function clamp(val) {
-    return val < 0 ? 0 : val > 255 ? 255 : val | 0;
-  }
-
-  /** 열화상 컬러맵 (0.0~1.0 → RGB) */
-  function thermalColormap(t) {
-    // 파랑 → 청록 → 초록 → 노랑 → 빨강 → 흰색
-    let r, g, b;
-    if (t < 0.15) {
-      // 짙은 파랑 → 파랑
-      const f = t / 0.15;
-      r = 0;
-      g = 0;
-      b = clamp(30 + f * 195);
-    } else if (t < 0.35) {
-      // 파랑 → 청록
-      const f = (t - 0.15) / 0.20;
-      r = 0;
-      g = clamp(f * 220);
-      b = clamp(225 - f * 60);
-    } else if (t < 0.55) {
-      // 청록 → 초록 → 노랑
-      const f = (t - 0.35) / 0.20;
-      r = clamp(f * 255);
-      g = clamp(220 + f * 35);
-      b = clamp(165 - f * 165);
-    } else if (t < 0.75) {
-      // 노랑 → 주황 → 빨강
-      const f = (t - 0.55) / 0.20;
-      r = 255;
-      g = clamp(255 - f * 220);
-      b = 0;
-    } else {
-      // 빨강 → 흰색(고열)
-      const f = (t - 0.75) / 0.25;
-      r = 255;
-      g = clamp(35 + f * 220);
-      b = clamp(f * 220);
-    }
-    return [r, g, b];
-  }
-
-
-  // ─── 동물 시각 변환 함수들 ───────────────────
-
-  /**
-   * 사람 시각 — 원본 그대로 반환
-   */
-  function applyHumanVision(imageData) {
-    return imageData;
-  }
-
-
-  /**
-   * 🐝 벌 시각 시뮬레이션
-   * - 빨간색 채널 대폭 억제 (벌은 빨강을 인식하지 못함)
-   * - UV 시뮬: 파란색 영역을 보라~자외선 쪽으로 시프트
-   * - 노란-녹색 영역 강조 (벌의 주 감지 영역)
-   * - 밝기 기반 UV 꿀 안내선 패턴 시뮬레이션
-   */
-  function applyBeeVision(imageData) {
-    const data = imageData.data;
-    const width = imageData.width;
-    const len = data.length;
-
-    for (let i = 0; i < len; i += 4) {
-      let r = data[i], g = data[i+1], b = data[i+2];
-
-      // 1) 빨강 억제 — 벌은 빨간색을 거의 못 봄
-      const redSuppressed = r * 0.12;
-
-      // 2) UV 시뮬레이션 — 파란빛을 보라쪽으로 시프트
-      const uvBoost = b * 0.4;
-
-      // 3) 노란-녹색 강조
-      const yellowGreen = (r * 0.35 + g * 0.65);
-
-      // 4) 벌의 3색 시각 매핑: UV(보라) / 청 / 녹
-      let newR = clamp(uvBoost * 0.7 + redSuppressed + yellowGreen * 0.15);
-      let newG = clamp(g * 0.85 + yellowGreen * 0.25);
-      let newB = clamp(b * 1.15 + uvBoost * 0.6);
-
-      // 5) UV 꿀 안내선 패턴 (밝기 기반 동심원 느낌)
-      const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-      const px = (i / 4) % width;
-      const py = Math.floor((i / 4) / width);
-      const cx = width / 2, cy = imageData.height / 2;
-      const dist = Math.sqrt((px - cx) ** 2 + (py - cy) ** 2);
-      const pattern = Math.sin(dist * 0.04 + lum * 12) * 0.5 + 0.5;
-
-      if (lum > 0.5) {
-        // 밝은 영역에 UV 패턴 강조 (꽃잎의 UV 패턴)
-        newR = clamp(newR - pattern * 35);
-        newB = clamp(newB + pattern * 50);
-      }
-
-      data[i]   = newR;
-      data[i+1] = newG;
-      data[i+2] = newB;
-    }
-
-    return imageData;
-  }
-
-
-  /**
-   * 🐍 뱀 시각 시뮬레이션 (살무사/보아뱀)
-   * - 피트 기관의 열감지를 열화상으로 표현
-   * - 밝기/색온도를 열 분포로 매핑
-   * - 원본 윤곽선을 약하게 블렌딩 (일부 가시광 시각)
-   */
-  function applySnakeVision(imageData) {
-    const data = imageData.data;
-    const len = data.length;
-
-    for (let i = 0; i < len; i += 4) {
-      const r = data[i], g = data[i+1], b = data[i+2];
-
-      // 1) 밝기 계산 (피부/체온 추정)
-      const luminance = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-
-      // 2) "색온도" 추정 — 따뜻한 색(빨강/노랑) = 높은 열
-      const warmth = (r * 0.6 + g * 0.2 - b * 0.3) / 255;
-      const coldness = (b * 0.5 - r * 0.2) / 255;
-
-      // 3) 열 강도 = 밝기 + 색온도 보정
-      let heat = luminance * 0.6 + Math.max(0, warmth) * 0.4;
-      heat = Math.min(1, Math.max(0, heat));
-
-      // 비선형 감마로 열 대비 강화
-      heat = Math.pow(heat, 0.75);
-
-      // 4) 열화상 컬러맵 적용
-      const [tr, tg, tb] = thermalColormap(heat);
-
-      // 5) 원본 윤곽선 약간 블렌딩 (뱀도 약한 가시광 시각 있음)
-      const edgeR = r * 0.08;
-      const edgeG = g * 0.08;
-      const edgeB = b * 0.08;
-
-      data[i]   = clamp(tr * 0.92 + edgeR);
-      data[i+1] = clamp(tg * 0.92 + edgeG);
-      data[i+2] = clamp(tb * 0.92 + edgeB);
-    }
-
-    return imageData;
-  }
-
-
-  /**
-   * 🦋 나비 시각 시뮬레이션
-   * - 15종 광수용체: 극도로 풍부한 색감
-   * - UV 채널 시뮬레이션
-   * - 채도 극대화 + 색상 스펙트럼 확장
-   * - 미세 편광 패턴
-   */
-  function applyButterflyVision(imageData) {
-    const data = imageData.data;
-    const width = imageData.width;
-    const len = data.length;
-
-    for (let i = 0; i < len; i += 4) {
-      const r = data[i], g = data[i+1], b = data[i+2];
-
-      // 1) HSL 변환으로 채도/색상 조작
-      let [h, s, l] = rgbToHsl(r, g, b);
-
-      // 2) 채도 극대화 (15종 광수용체 = 초고채도 인지)
-      s = Math.min(1, s * 1.8 + 0.1);
-
-      // 3) 색상 스펙트럼 확장 — 색상환 양쪽으로 늘리기
-      // 나비는 인간보다 색상 구분이 세밀하므로 색상 편차 증폭
-      h = (h + Math.sin(h * Math.PI * 4) * 0.06 + 1) % 1;
-
-      // 4) UV 시프트 — 파란빛 영역을 보라-자외선 쪽으로
-      if (h > 0.55 && h < 0.75) {
-        h -= 0.08; // 보라쪽으로 시프트
-        s = Math.min(1, s * 1.3);
-      }
-
-      // 5) 밝기 감마 — 나비는 밝은 영역에서 더 세밀한 구분
-      l = Math.pow(l, 0.9);
-
-      const [newR, newG, newB] = hslToRgb(h, s, l);
-
-      // 6) UV 패턴 오버레이 (편광 시뮬)
-      const px = (i / 4) % width;
-      const py = Math.floor((i / 4) / width);
-      const uvPattern = Math.sin(px * 0.08 + py * 0.06) * 0.5 + 0.5;
-      const lumOriginal = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-
-      // 밝은 영역에 미세한 UV 텍스처
-      const uvStrength = lumOriginal > 0.4 ? uvPattern * 18 : 0;
-
-      data[i]   = clamp(newR + uvStrength * 0.3);
-      data[i+1] = clamp(newG - uvStrength * 0.1);
-      data[i+2] = clamp(newB + uvStrength * 0.8);
-    }
-
-    return imageData;
-  }
-
-
-  /**
-   * 🐕 개 시각 시뮬레이션
-   * - 2색 시각 (Dichromacy): 파란색 + 노란색만
-   * - 적-녹 색맹 (Deuteranopia 유사)
-   * - 채도 감소 + 약간의 소프트 포커스 효과
-   */
-  function applyDogVision(imageData) {
-    const data = imageData.data;
-    const len = data.length;
-
-    for (let i = 0; i < len; i += 4) {
-      const r = data[i], g = data[i+1], b = data[i+2];
-
-      // Brettel 1997 기반 Deuteranopia (적-녹 색맹) 변환 매트릭스
-      // 개는 정확히 Deuteranopia는 아니지만, 가장 유사한 모델
-      const newR = clamp(r * 0.625 + g * 0.375 + b * 0.0);
-      const newG = clamp(r * 0.700 + g * 0.300 + b * 0.0);
-      const newB = clamp(r * 0.0   + g * 0.300 + b * 0.700);
-
-      // 채도 약간 감소 (개의 색 인지 능력이 제한적)
-      let [h, s, l] = rgbToHsl(newR, newG, newB);
-      s *= 0.72;
-      l = l * 0.95 + 0.02; // 약간 밝게 (개의 야간 시력 반영)
-
-      const [finalR, finalG, finalB] = hslToRgb(h, s, l);
-
-      data[i]   = finalR;
-      data[i+1] = finalG;
-      data[i+2] = finalB;
-    }
-
-    return imageData;
-  }
-
-
-  /**
-   * 🦐 갯가재 시각 시뮬레이션
-   * - 16종 광수용체: 극한의 색감
-   * - UV + IR 양쪽 스펙트럼 확장
-   * - 편광 감지 시뮬레이션
-   * - 각 색상 채널을 독립적으로 감마 변환
-   */
-  function applyMantisVision(imageData) {
-    const data = imageData.data;
-    const width = imageData.width;
-    const len = data.length;
-
-    for (let i = 0; i < len; i += 4) {
-      const r = data[i], g = data[i+1], b = data[i+2];
-
-      // 1) HSL 변환
-      let [h, s, l] = rgbToHsl(r, g, b);
-
-      // 2) 극채도 (16종 광수용체 — 인간의 5배 이상 색감)
-      s = Math.min(1, s * 2.2 + 0.15);
-
-      // 3) 색상 분할 증폭 — 비슷한 색도 크게 다르게 보이도록
-      h = (h + Math.sin(h * Math.PI * 8) * 0.04 + 1) % 1;
-
-      // 4) 각 밴드별 독립 감마 (다양한 광수용체 시뮬)
-      const [baseR, baseG, baseB] = hslToRgb(h, s, l);
-
-      let newR = clamp(Math.pow(baseR / 255, 0.7) * 255);
-      let newG = clamp(Math.pow(baseG / 255, 0.85) * 255);
-      let newB = clamp(Math.pow(baseB / 255, 0.65) * 255);
-
-      // 5) UV 채널 시뮬 (보라색 강화)
-      if (b > r * 0.8 && b > 80) {
-        newR = clamp(newR + 30);
-        newB = clamp(newB + 45);
-      }
-
-      // 6) IR 채널 시뮬 (따뜻한 색 약간 확장)
-      if (r > b * 1.2 && r > 100) {
-        newR = clamp(newR + 20);
-        newG = clamp(newG - 10);
-      }
-
-      // 7) 편광 패턴 시뮬레이션
-      const px = (i / 4) % width;
-      const py = Math.floor((i / 4) / width);
-      const polAngle = Math.atan2(py - imageData.height / 2, px - width / 2);
-      const polPattern = Math.cos(polAngle * 3) * 0.5 + 0.5;
-      const polStrength = 12;
-
-      newR = clamp(newR + polPattern * polStrength * 0.3);
-      newG = clamp(newG + polPattern * polStrength * 0.5);
-      newB = clamp(newB + polPattern * polStrength * 0.8);
-
-      data[i]   = newR;
-      data[i+1] = newG;
-      data[i+2] = newB;
-    }
-
-    return imageData;
-  }
-
-
-  // ─── Public API ────────────────────────────────
-
-  return {
-    applyHumanVision,
-    applyBeeVision,
-    applySnakeVision,
-    applyButterflyVision,
-    applyDogVision,
-    applyMantisVision,
-
-    /**
-     * 동물 ID로 변환 함수를 찾아 적용
-     * @param {string} animalId — 동물 ID ('bee', 'snake', etc.)
-     * @param {ImageData} imageData — 변환할 이미지 데이터
-     * @returns {ImageData} 변환된 이미지 데이터
-     */
-    applyVision(animalId, imageData) {
-      const animal = ANIMALS.find(a => a.id === animalId);
-      if (!animal) return imageData;
-
-      const fn = this[animal.visionFn];
-      if (typeof fn === 'function') {
-        return fn(imageData);
-      }
-      return imageData;
-    }
+  const toSrgb = (c) => {
+    c = c < 0 ? 0 : c > 1 ? 1 : c;
+    return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
   };
 
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return [0, 0, l];
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h / 6, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    if (!s) return [l * 255, l * 255, l * 255];
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = (t) => {
+      t = (t + 1) % 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+
+  function mapPixels(img, fn) {
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = fn(d[i], d[i + 1], d[i + 2], i / 4);
+      d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b);
+    }
+    return img;
+  }
+
+  /** 가로·세로 1회씩의 상자 흐림 */
+  function boxBlur(img, radius) {
+    const { data, width: w, height: h } = img;
+    const tmp = new Uint8ClampedArray(data);
+    const pass = (src, dst, lines, len, lineStep, step) => {
+      for (let n = 0; n < lines; n++) {
+        const start = n * lineStep;
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          for (let k = -radius; k <= radius; k++) sum += src[start + Math.min(len - 1, Math.max(0, k)) * step + c];
+          for (let x = 0; x < len; x++) {
+            dst[start + x * step + c] = sum / (2 * radius + 1);
+            sum += src[start + Math.min(len - 1, x + radius + 1) * step + c]
+                 - src[start + Math.max(0, x - radius) * step + c];
+          }
+        }
+      }
+    };
+    pass(data, tmp, h, w, w * 4, 4);
+    pass(tmp, data, w, h, 4, w * 4);
+    return img;
+  }
+
+  /** 개: Machado 외(2009) 제2색각 행렬(선형 RGB) + 약한 흐림. 사람 색각 모형을 빌린 근사 */
+  function applyDogVision(img) {
+    mapPixels(img, (r, g, b) => {
+      const R = LIN[r], G = LIN[g], B = LIN[b];
+      return [
+        toSrgb(0.367322 * R + 0.860646 * G - 0.227968 * B),
+        toSrgb(0.280085 * R + 0.672501 * G + 0.047413 * B),
+        toSrgb(-0.011820 * R + 0.042940 * G + 0.968881 * B)
+      ];
+    });
+    const radius = Math.round(Math.max(img.width, img.height) / 500);
+    return radius > 0 ? boxBlur(img, radius) : img;
+  }
+
+  /** 벌: 빨강 정보를 버리고 초록·파랑만 사용 (자외선은 사진에 없어 표현하지 않음) */
+  function applyBeeVision(img) {
+    return mapPixels(img, (r, g, b) => [g, g, b]);
+  }
+
+  const THERMAL = [[0, 0, 40], [60, 0, 140], [190, 30, 100], [250, 120, 0], [255, 220, 40], [255, 255, 230]];
+  function thermal(t) {
+    const x = Math.min(0.9999, Math.max(0, t)) * (THERMAL.length - 1);
+    const i = Math.floor(x), f = x - i;
+    return THERMAL[i].map((v, k) => v + (THERMAL[i + 1][k] - v) * f);
+  }
+
+  /**
+   * 뱀: 가상 열화상. 예시 장면은 지정한 온도 지도(heat, 0~1)를 사용하고,
+   * 일반 사진은 "밝을수록 따뜻하다"고 가정합니다(실제 온도가 아님).
+   */
+  function applySnakeVision(img, heat) {
+    return mapPixels(img, (r, g, b, p) =>
+      thermal(heat ? heat[p] : (r * 0.299 + g * 0.587 + b * 0.114) / 255));
+  }
+
+  /** 나비: 상상 표현. 채도를 높이고 파랑을 보라 쪽으로 이동 */
+  function applyButterflyVision(img) {
+    return mapPixels(img, (r, g, b) => {
+      let [h, s, l] = rgbToHsl(r, g, b);
+      // 파랑(약 240°)을 중심으로 부드럽게 보라 쪽으로 (경계에서 색이 튀지 않게)
+      const dist = Math.abs(h - 0.64);
+      if (dist < 0.14) h += 0.08 * (1 - dist / 0.14);
+      return hslToRgb(h, Math.min(1, s * 1.5), l);
+    });
+  }
+
+  /** 갯가재: 색상을 12개 칸 중 하나로 "알아보는" 가설을 단순화 */
+  function applyMantisVision(img) {
+    return mapPixels(img, (r, g, b) => {
+      const [h, s, l] = rgbToHsl(r, g, b);
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 24) return [r, g, b];
+      return hslToRgb((Math.round(h * 12) % 12) / 12, s, l);
+    });
+  }
+
+  const FILTERS = {
+    human: (img) => img,
+    bee: applyBeeVision,
+    snake: applySnakeVision,
+    butterfly: applyButterflyVision,
+    dog: applyDogVision,
+    mantis: applyMantisVision
+  };
+
+  return {
+    applyVision(animalId, imageData, heat) {
+      return (FILTERS[animalId] || FILTERS.human)(imageData, heat);
+    }
+  };
 })();

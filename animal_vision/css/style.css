@@ -17,7 +17,7 @@
 
   --text-primary: #F0F0F5;
   --text-secondary: #9595A8;
-  --text-muted: #5E5E72;
+  --text-muted: #9A9AAE;
 
   --active-color: #6C9BF2;
   --active-gradient: linear-gradient(135deg, #6C9BF2, #A78BFA);
@@ -110,11 +110,11 @@ body {
    ═══════════════════════════════════════════════════ */
 
 #screen-home {
-  justify-content: center;
   align-items: center;
-  padding: 40px 24px;
+  padding: 24px;
   background: var(--bg-primary);
-  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* 배경 장식 */
@@ -881,4 +881,40 @@ button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--active-color);
   outline-offset: 2px;
+}
+
+
+/* ─── 보완 ─── */
+.home-content { margin: auto 0; flex-shrink: 0; width: 100%; }
+#screen-home::before, #screen-home::after { display: none; }
+.home-subtitle { word-break: keep-all; max-width: 320px; }
+.home-animals-preview { flex-wrap: wrap; justify-content: center; margin: 4px 0 12px; }
+.preview-chip { white-space: nowrap; }
+.btn-emoji { font-size: 20px; }
+.sample-section p, .home-note { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+.sample-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.btn-sample { padding: 9px 12px; background: var(--bg-glass); border: 1px solid var(--border-glass);
+  border-radius: var(--radius-full); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.result-image-area { min-height: 0; }
+#model-note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 4px; word-break: keep-all; }
+#compare-slider:disabled { opacity: 0.3; }
+#animal-info { visibility: hidden; transition: max-height var(--transition-slow), padding var(--transition-slow), visibility 0s 0.5s; }
+#animal-info.visible { visibility: visible; max-height: 70%; overflow-y: auto; user-select: text;
+  transition: max-height var(--transition-slow), padding var(--transition-slow); }
+.info-desc { word-break: keep-all; margin-bottom: 10px; }
+.info-desc strong { color: var(--text-primary); }
+.info-source, .info-source a { font-size: 12px; color: var(--text-secondary); }
+.info-close { margin-left: auto; align-self: flex-start; background: none; border: 0; color: var(--text-primary);
+  font-size: 18px; padding: 6px 10px; cursor: pointer; }
+
+/* 가로로 눕힌 휴대폰: 사진은 왼쪽, 조작부는 오른쪽 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-container { max-width: none; height: 100%; border-radius: 0; border: 0; }
+  #screen-result.screen { display: grid; grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  #screen-result .result-top-bar { grid-column: 1 / -1; padding-top: 6px; padding-bottom: 6px; }
+  #screen-result .result-image-area { grid-column: 1; grid-row: 2 / -1; }
+  #screen-result .compare-section { grid-column: 2; grid-row: 2; }
+  #screen-result .animal-bar-container { grid-column: 2; grid-row: 3; min-width: 0; align-self: center; }
+  #screen-result .result-bottom-bar { grid-column: 2; grid-row: 4; padding-top: 4px; padding-bottom: 8px; }
 }
