@@ -16,10 +16,15 @@
   let errorTimer = null;
   let humanView = null; // 현재 빛 조건에서 사람이 보는 화면
   let frame = 0;
+  let pairMode = false;  // 직접 고른 두 사진 비교
+  let liveId = 'human';
+  let liveFrame = 0;
+  const HFOV = 65;       // 카메라 긴 변의 화각을 65°로 가정
 
   // ─── 화면 ───
   function showScreen(id) {
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${id}`));
+    if (id !== 'camera') cancelAnimationFrame(liveFrame);
     $('#animal-info').classList.remove('visible');
   }
 
@@ -59,6 +64,8 @@
       if (request !== cameraRequest) return;
       $('#btn-flip .btn-label').textContent = facingMode === 'environment' ? '전면' : '후면';
       showScreen('camera');
+      cancelAnimationFrame(liveFrame);
+      liveLoop();
     } catch (err) {
       if (request !== cameraRequest) return;
       console.error('카메라 접근 실패:', err);
@@ -76,8 +83,10 @@
     void flash.offsetWidth;
     flash.classList.add('flash');
     if (navigator.vibrate) navigator.vibrate(50);
+    const chosen = liveId;
     loadSource(video, video.videoWidth, video.videoHeight);
     stopCamera();
+    selectAnimal(chosen);
   }
 
   // ─── 이미지 불러오기 ───
@@ -94,6 +103,7 @@
     ctx.drawImage(source, 0, 0, w, h);
     original = ctx.getImageData(0, 0, w, h);
     heatMap = heat;
+    setPairMode(false);
 
     const result = $('#result-canvas');
     result.width = w;
@@ -102,6 +112,119 @@
     showScreen('result');
     selectGroup('all');
     selectAnimal('human');
+  }
+
+  /** 동물 하나의 변환 (색 + 시력 흐림). 실시간과 사진에서 함께 사용 */
+  function simulate(id, img, heat, sharp) {
+    const out = VisionEngine.applyVision(id, img, heat);
+    const a = ACUITY[id];
+    if (sharp && a && id !== 'human' && !a.noBlur) {
+      VisionEngine.acuityBlur(out, a.cpd, Math.max(out.width, out.height) / HFOV);
+    }
+    return out;
+  }
+
+  // ─── 실시간 보기 ───
+  function liveLoop() {
+    const video = $('#camera-video');
+    const canvas = $('#live-canvas');
+    const started = performance.now();
+    if (liveId !== 'human' && video.videoWidth) {
+      const scale = Math.min(1, 420 / Math.max(video.videoWidth, video.videoHeight));
+      const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.putImageData(simulate(liveId, ctx.getImageData(0, 0, w, h), null, $('#sharp-toggle').checked), 0, 0);
+      canvas.hidden = false;
+    } else {
+      canvas.hidden = true;
+    }
+    canvas.dataset.ms = Math.round(performance.now() - started);
+    liveFrame = requestAnimationFrame(liveLoop);
+  }
+
+  // ─── 두 사진 비교 (자외선·열화상 등 직접 찍은 자료) ───
+  function setPairMode(on) {
+    pairMode = on;
+    $('#screen-result').classList.toggle('pair', on);
+  }
+
+  const readImage = (file) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+
+  async function comparePair() {
+    const first = $('#pair-a').files[0], second = $('#pair-b').files[0];
+    if (!first || !second) { showError('사진 두 장을 모두 골라 주세요.'); return; }
+    try {
+      const [a, b] = await Promise.all([readImage(first), readImage(second)]);
+      loadSource(a, a.naturalWidth, a.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = original.width; c.height = original.height;
+      const ctx = c.getContext('2d');
+      const s = Math.max(c.width / b.naturalWidth, c.height / b.naturalHeight);
+      ctx.drawImage(b, (c.width - b.naturalWidth * s) / 2, (c.height - b.naturalHeight * s) / 2,
+        b.naturalWidth * s, b.naturalHeight * s);
+      setPairMode(true);
+      humanView = original;
+      converted = ctx.getImageData(0, 0, c.width, c.height);
+      const slider = $('#compare-slider');
+      slider.disabled = false;
+      slider.value = 50;
+      $('#model-note').textContent = '직접 고른 사진 비교 · 선 왼쪽은 첫째, 오른쪽은 둘째 사진';
+      $('#animal-info').innerHTML = '<p class="info-desc">같은 위치에서 찍은 두 사진을 겹쳐 비교합니다. 위치가 다르면 경계가 어긋납니다.</p>';
+      render();
+    } catch (err) {
+      showError('사진을 열 수 없어요. JPG나 PNG를 골라 주세요.');
+    }
+  }
+
+  // ─── 거리와 시력 실험 ───
+  /** 실제 가로 0.5m인 판을 d미터에서 볼 때의 선명도를 확대해 보여줌 */
+  function drawLab() {
+    const id = $('#lab-animal').value;
+    const d = 0.5 * Math.pow(60, $('#lab-distance').value / 100); // 0.5 ~ 30 m
+    const size = 400;
+    const chart = document.createElement('canvas');
+    chart.width = chart.height = size;
+    const x = chart.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+    x.fillStyle = '#000';
+    x.font = 'bold 150px sans-serif';
+    x.textAlign = 'center';
+    x.fillText('E F P', 200, 150);
+    [40, 20, 10, 5].forEach((w, row) => {
+      for (let px = 40; px < 360; px += w * 2) x.fillRect(px, 180 + row * 52, w, 40);
+    });
+    const ppd = size / (2 * Math.atan(0.25 / d) * 180 / Math.PI);
+    [['lab-human', 'human'], ['lab-other', id]].forEach(([target, who]) => {
+      const img = x.getImageData(0, 0, size, size);
+      VisionEngine.acuityBlur(img, ACUITY[who].cpd, ppd);
+      const c = $(`#${target}`);
+      c.width = c.height = size;
+      c.getContext('2d').putImageData(img, 0, 0);
+    });
+    const animal = ANIMALS.find(a => a.id === id);
+    $('#lab-meters').textContent = `${d < 10 ? d.toFixed(1) : Math.round(d)} m`;
+    $('#lab-name').textContent = `${animal.name} ${ACUITY[id].cpd} cpd${ACUITY[id].est ? ' (어림)' : ''}`;
+  }
+
+  /** 좌우 시야를 위에서 본 그림 */
+  function fieldSvg(id) {
+    const f = FIELD[id];
+    if (!f) return '';
+    const rad = f.deg / 2 * Math.PI / 180;
+    const x = 60 + 50 * Math.sin(rad), y = 60 - 50 * Math.cos(rad);
+    return `<div class="field"><svg viewBox="0 0 120 120" role="img" aria-label="좌우 시야 약 ${f.deg}도">
+        <circle cx="60" cy="60" r="50" fill="#33334a"/>
+        <path d="M60 60 L${120 - x} ${y} A50 50 0 ${f.deg > 180 ? 1 : 0} 1 ${x} ${y} Z" fill="var(--active-color)" opacity="0.75"/>
+        <circle cx="60" cy="60" r="9" fill="#fff"/><path d="M60 45 l-5 8 h10 z" fill="#fff"/>
+      </svg><p><strong>좌우 시야 약 ${f.deg}°</strong><br>위에서 본 모습, 위쪽이 앞<br>${f.note || ''}</p></div>`;
   }
 
   function loadImageUrl(url, done) {
@@ -196,13 +319,14 @@
 
   /** 빛 조건과 동물에 맞춰 두 화면을 계산해 둠 */
   function convert() {
-    if (!original) return;
+    if (!original || pairMode) return;
     const light = lightLevel();
     humanView = VisionEngine.dim(copy(original), light);
     // 뱀의 열 감지는 주변 빛의 영향을 받지 않음
     const input = currentId === 'snake' ? copy(original)
       : VisionEngine.dim(copy(original), light, NIGHT_GAIN[currentId] || 1);
-    converted = currentId === 'human' ? humanView : VisionEngine.applyVision(currentId, input, heatMap);
+    converted = currentId === 'human' ? humanView
+      : simulate(currentId, input, heatMap, $('#sharp-toggle').checked);
     render();
   }
 
@@ -224,7 +348,7 @@
     const ctx = canvas.getContext('2d');
     ctx.putImageData(converted, 0, 0);
     const split = Math.round(canvas.width * $('#compare-slider').value / 100);
-    if (currentId !== 'human' && split > 0) {
+    if ((pairMode || currentId !== 'human') && split > 0) {
       ctx.putImageData(humanView, 0, 0, 0, 0, split, canvas.height);
       ctx.fillStyle = '#fff';
       ctx.fillRect(split - 1, 0, 3, canvas.height);
@@ -248,6 +372,8 @@
         <div class="info-stat"><span class="stat-label">감각기</span><span class="stat-value">${a.receptors}</span></div>
       </div>
       <p class="info-desc">${a.description}</p>
+      ${ACUITY[a.id] ? `<p class="info-desc"><strong>시력 ${ACUITY[a.id].cpd} cpd${ACUITY[a.id].est ? ' (어림)' : ''}</strong> · 사람 약 60 cpd${ACUITY[a.id].note ? '<br>' + ACUITY[a.id].note : ''}</p>` : ''}
+      ${fieldSvg(a.id)}
       <p class="info-desc"><strong>화면 표현 (${a.level})</strong><br>${a.model}</p>
       <p class="info-desc"><strong>생각해 보기</strong><br>${a.question}</p>
       ${source}`;
@@ -269,9 +395,11 @@
     ctx.fillStyle = '#fff';
     ctx.font = `${size}px sans-serif`;
     const split = Number($('#compare-slider').value) > 0 && currentId !== 'human';
-    ctx.fillText(`${animal.name} 시각 모형 (${animal.level})${Number($('#light-slider').value) < 100 ? ' · 어두운 조건' : ''}${split ? ' · 왼쪽 사람 / 오른쪽 동물' : ''}`,
+    const lines = pairMode ? ['직접 고른 두 사진 비교', '왼쪽 첫째 / 오른쪽 둘째']
+      : null;
+    ctx.fillText(lines ? lines[0] : `${animal.name} 시각 모형 (${animal.level})${Number($('#light-slider').value) < 100 ? ' · 어두운 조건' : ''}${split ? ' · 왼쪽 사람 / 오른쪽 동물' : ''}`,
       size / 2, src.height + size * 1.3, out.width - size);
-    ctx.fillText('실제 동물이 보는 모습과 다릅니다', size / 2, src.height + size * 2.5, out.width - size);
+    ctx.fillText(lines ? lines[1] : '실제 동물이 보는 모습과 다릅니다', size / 2, src.height + size * 2.5, out.width - size);
     out.toBlob(blob => {
       if (!blob) { showError('이미지를 저장하지 못했어요.'); return; }
       const link = document.createElement('a');
@@ -321,6 +449,27 @@
       if (e.target.closest('.info-close')) $('#animal-info').classList.remove('visible');
     });
     $('#compare-slider').addEventListener('input', render);
+    const chips = ANIMALS.map(a => `<button class="live-btn" data-animal="${a.id}" aria-pressed="${a.id === 'human'}">${a.emoji} ${a.name}</button>`).join('');
+    $('#live-bar').innerHTML = chips;
+    $('#live-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.live-btn');
+      if (!btn) return;
+      liveId = btn.dataset.animal;
+      $$('.live-btn').forEach(b => b.setAttribute('aria-pressed', b === btn));
+    });
+    $('#sharp-toggle').addEventListener('change', convert);
+    $('#btn-lab').addEventListener('click', () => { showScreen('lab'); drawLab(); });
+    $('#lab-animal').innerHTML = ANIMALS.filter(a => a.id !== 'human' && ACUITY[a.id])
+      .map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('');
+    $('#lab-animal').value = 'cow';
+    $('#lab-animal').addEventListener('change', drawLab);
+    $('#lab-distance').addEventListener('input', drawLab);
+    $('#btn-real').addEventListener('click', () => {
+      $$('#screen-real img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      showScreen('real');
+    });
+    $('#btn-pair').addEventListener('click', comparePair);
+    $$('.btn-home').forEach(b => b.addEventListener('click', goHome));
     $('#light-slider').addEventListener('input', () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(convert);

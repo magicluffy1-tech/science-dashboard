@@ -63,6 +63,10 @@
             <button id="sample-mouse" class="btn-sample">🐁 밤의 쥐</button>
           </div>
         </div>
+        <div class="sample-row">
+          <button id="btn-real" class="btn-sample">📸 실제 자외선·열화상</button>
+          <button id="btn-lab" class="btn-sample">📏 거리와 시력 실험</button>
+        </div>
         <p class="home-note">실제 동물의 시각이 아니라 이해를 돕는 모형입니다.<br>사진은 기기 밖으로 전송되지 않아요.</p>
 
         <!-- 숨겨진 파일 입력 -->
@@ -77,6 +81,7 @@
     <div id="screen-camera" class="screen">
       <div class="camera-view">
         <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="live-canvas" hidden></canvas>
 
         <div class="camera-overlay">
           <!-- 상단 바 -->
@@ -93,6 +98,7 @@
 
           <!-- 하단 바 -->
           <div class="camera-bottom-bar">
+            <div id="live-bar" role="group" aria-label="실시간 동물 선택"></div>
             <button id="btn-capture" class="btn-camera-action" aria-label="촬영">
               <div class="capture-ring">
                 <div class="capture-inner"></div>
@@ -139,6 +145,7 @@
           <input type="range" id="light-slider" min="0" max="100" value="100" aria-label="주변 밝기">
           <span class="compare-label">낮 ☀️</span>
         </div>
+        <label class="sharp"><input type="checkbox" id="sharp-toggle" checked> 👓 시력 반영(흐림)</label>
         <p id="model-note" aria-live="polite"></p>
       </div>
 
@@ -160,6 +167,45 @@
       <!-- 동물 정보 패널 (드래그 업 시트) -->
       <div id="animal-info" role="complementary" aria-label="선택된 동물 시각 정보">
         <!-- JS에서 동적 생성 -->
+      </div>
+    </div>
+
+    <div id="screen-lab" class="screen page">
+      <div class="page-top"><button class="btn-icon btn-home" aria-label="처음으로">←</button><h2>거리와 시력 실험</h2></div>
+      <div class="page-body">
+        <p>가로 50 cm 판이 멀어질 때 얼마나 자세히 구별할 수 있는지 확대해 비교합니다. 색은 다루지 않습니다.</p>
+        <div class="lab-controls">
+          <select id="lab-animal" aria-label="비교할 동물"></select>
+          <input type="range" id="lab-distance" min="0" max="100" value="45" aria-label="거리">
+          <strong id="lab-meters"></strong>
+        </div>
+        <div class="pair-grid">
+          <figure><canvas id="lab-human"></canvas><figcaption>사람 60 cpd</figcaption></figure>
+          <figure><canvas id="lab-other"></canvas><figcaption id="lab-name"></figcaption></figure>
+        </div>
+        <p>생각해 보기: 가장 가는 줄무늬가 회색으로 뭉개지는 거리는 각각 몇 m인가요?</p>
+      </div>
+    </div>
+
+    <div id="screen-real" class="screen page">
+      <div class="page-top"><button class="btn-icon btn-home" aria-label="처음으로">←</button><h2>실제 촬영 자료</h2></div>
+      <div class="page-body">
+        <p>필터로 흉내 낸 것이 아니라 특수 카메라로 찍은 사진입니다. 인터넷 연결이 필요합니다.</p>
+        <figure>
+          <img data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Mimulus_nectar_guide_UV_VIS.jpg" alt="물꽈리아재비 꽃의 가시광선 사진과 자외선 사진">
+          <figcaption>왼쪽 가시광선 / 오른쪽 자외선: 자외선에서 꿀 안내선이 드러납니다. 자외선 사진의 색(밝기)은 사람이 볼 수 있게 바꾼 것입니다.<br>
+          <a href="https://commons.wikimedia.org/wiki/File:Mimulus_nectar_guide_UV_VIS.jpg" target="_blank" rel="noopener">Plantsurfer, Wikimedia Commons, CC BY-SA 3.0</a></figcaption>
+        </figure>
+        <figure>
+          <img data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Infrared_dog.jpg" alt="개의 열화상 사진">
+          <figcaption>개의 열화상: 눈금의 온도에 따라 색을 입혔습니다. 뱀이 이런 색으로 본다는 뜻은 아닙니다.<br>
+          <a href="https://commons.wikimedia.org/wiki/File:Infrared_dog.jpg" target="_blank" rel="noopener">NASA/IPAC, Public domain</a></figcaption>
+        </figure>
+        <h3>우리가 찍은 사진 비교하기</h3>
+        <p>같은 자리에서 찍은 두 장(예: 일반 사진과 열화상 사진)을 골라 좌우로 비교합니다. 사진은 전송되지 않습니다.</p>
+        <label>첫째(일반) <input type="file" id="pair-a" accept="image/*"></label>
+        <label>둘째(열화상·자외선) <input type="file" id="pair-b" accept="image/*"></label>
+        <button id="btn-pair" class="btn-sample">비교하기</button>
       </div>
     </div>
 

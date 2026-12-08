@@ -72,11 +72,18 @@ const VisionEngine = (() => {
     return img;
   }
 
-  /** 흐림 반지름: 사진의 긴 변을 divisor로 나눈 값 */
-  const blurBy = (img, divisor) => {
-    const radius = Math.round(Math.max(img.width, img.height) / divisor);
-    return radius > 0 ? boxBlur(img, radius) : img;
-  };
+  /**
+   * 시력(cpd)에 맞춘 흐림. ppd = 이미지에서 시야 1도에 해당하는 픽셀 수.
+   * cpd의 줄무늬 대비가 약 2%로 떨어지는 가우시안(σ = 0.445/cpd 도)을 상자 흐림 3회로 근사.
+   */
+  function acuityBlur(img, cpd, ppd) {
+    if (!cpd) return img;
+    const sigma = 0.445 / cpd * ppd;
+    const radius = Math.min(Math.round((Math.sqrt(1 + 4 * sigma * sigma) - 1) / 2),
+      Math.floor(Math.min(img.width, img.height) / 3));
+    for (let i = 0; radius > 0 && i < 3; i++) boxBlur(img, radius);
+    return img;
+  }
 
   /** 선형 RGB에 가중치를 주어 흑백으로 */
   const mono = (img, wr, wg, wb) => mapPixels(img, (r, g, b) => {
@@ -126,7 +133,7 @@ const VisionEngine = (() => {
 
   /** 개: Machado 외(2009) 제2색각 행렬(선형 RGB) + 약한 흐림. 사람 색각 모형을 빌린 근사 */
   function applyDogVision(img) {
-    return blurBy(dichromat(img), 500);
+    return dichromat(img);
   }
 
   function dichromat(img) {
@@ -188,15 +195,16 @@ const VisionEngine = (() => {
     butterfly: applyButterflyVision,
     dog: applyDogVision,
     mantis: applyMantisVision,
-    cow: (img) => blurBy(dichromat(img), 450),
-    cat: (img) => blurBy(dichromat(img), 220),
+    cow: dichromat,
+    cat: dichromat,
     owl: (img) => mono(img, 0.05, 0.65, 0.30),
-    seal: (img) => blurBy(mono(img, 0.20, 0.72, 0.08), 350),
+    seal: (img) => mono(img, 0.20, 0.72, 0.08),
     dragonfly: applyDragonflyVision
   };
 
   return {
     dim,
+    acuityBlur,
     applyVision(animalId, imageData, heat) {
       return (FILTERS[animalId] || FILTERS.human)(imageData, heat);
     }

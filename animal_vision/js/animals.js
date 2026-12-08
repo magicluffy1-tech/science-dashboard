@@ -47,7 +47,7 @@ const ANIMALS = [
     spectrum: '청~황 중심', receptors: '원추세포 2종 (약 429·555 nm)',
     shortDesc: '2색 시각', level: '근거 있는 근사',
     description: '개는 원추세포가 2종이어서 사람이 초록·노랑·빨강으로 구별하는 색들을 잘 구별하지 못합니다. 세밀한 것을 보는 시력은 사람보다 낮습니다.',
-    model: '사람의 적록 색각 이상 모형(Machado 2009)을 빌리고 약하게 흐리게 했습니다. 흐림 정도는 대략적인 값이며 야간 시력은 표현하지 않습니다.',
+    model: '사람의 적록 색각 이상 모형(Machado 2009)을 빌리고 시력 값에 따라 흐리게 했습니다. 야간 시력은 표현하지 않습니다.',
     question: '빨간 공을 초록 잔디에 던지면 개가 찾기 쉬울까요?',
     source: ['Neitz 외, Visual Neuroscience (1989)', 'https://doi.org/10.1017/S0952523800004430']
   },
@@ -67,7 +67,7 @@ const ANIMALS = [
     spectrum: '청~황 중심', receptors: '원추세포 2종',
     shortDesc: '2색 시각', level: '근거 있는 근사',
     description: '소는 원추세포가 2종인 2색 시각 동물입니다. 사람처럼 빨강과 초록을 뚜렷하게 구별하기 어렵습니다.',
-    model: '사람의 적록 색각 이상 모형을 빌리고 약하게 흐리게 했습니다. 흐림 정도는 비교를 위한 설정값입니다.',
+    model: '사람의 적록 색각 이상 모형을 빌리고 약하게 흐리게 했습니다. 흐림은 아래 시력 값으로 계산합니다.',
     question: '투우사의 천이 파란색이라면 소의 반응이 달라질까요? 천의 색과 움직임 중 무엇이 중요할까요?',
     source: ['Jacobs 외, Visual Neuroscience (1998)', 'https://www.cambridge.org/core/journals/visual-neuroscience/article/abs/photopigment-basis-for-dichromatic-color-vision-in-cows-goats-and-sheep/E270CD192AF4C864067FC49E3555743D']
   },
@@ -77,7 +77,7 @@ const ANIMALS = [
     spectrum: '청~황 중심', receptors: '원추세포 + 많은 막대세포',
     shortDesc: '어두운 곳에 강하고 덜 선명함', level: '단순화',
     description: '고양이는 막대세포가 많고, 망막 뒤의 반사판(휘판)이 빛을 한 번 더 보내 줘 어두운 곳에서 잘 봅니다. 대신 세밀한 것을 보는 시력은 사람보다 낮습니다. 빛이 전혀 없으면 볼 수 없습니다.',
-    model: '2색 시각 근사에 흐림을 더하고, 어두울 때 사람보다 밝게 보이도록 했습니다. 흐림과 밝기 배율은 실제 측정값이 아닙니다.',
+    model: '2색 시각 근사에 시력 값에 따른 흐림을 더하고, 어두울 때 사람보다 밝게 보이도록 했습니다. 밝기 배율은 실제 측정값이 아닙니다.',
     question: '빛 막대를 "밤"으로 옮기고 사람과 비교해 보세요.',
     source: ['고양이와 사람의 어두운 곳 시각 비교 연구', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2724355']
   },
@@ -120,3 +120,28 @@ const GROUPS = [
   { id: 'eye', name: '눈·감각', members: ['dragonfly', 'snake', 'mantis'] }
 ];
 const NIGHT_GAIN = { cat: 5, owl: 8, dog: 2.5, cow: 2, seal: 3 };
+
+/**
+ * 시력(cycles/degree). est: true 는 문헌값이 아닌 어림 설정값.
+ * 뱀·갯가재는 비교할 값을 확인하지 못해 흐림을 넣지 않고, 잠자리는 겹눈 조각 표현을 사용.
+ */
+const ACUITY = {
+  human: { cpd: 60 },
+  cat: { cpd: 8.5, note: '사람의 약 1/7' },
+  dog: { cpd: 10, est: true, note: '연구마다 차이가 큼' },
+  cow: { cpd: 2.6, note: '행동 실험(세로 줄무늬)' },
+  owl: { cpd: 11, note: '올빼미(Strix aluco), 밝은 조건' },
+  seal: { cpd: 5, est: true },
+  bee: { cpd: 0.5, note: '일벌' },
+  butterfly: { cpd: 0.5, note: '독나비류(Heliconius) 측정값' },
+  dragonfly: { cpd: 2, note: '왕잠자리류', noBlur: true }
+};
+
+/** 좌우 시야(도). 값을 확인한 동물만 표시. */
+const FIELD = {
+  human: { deg: 180 },
+  cat: { deg: 200 },
+  dog: { deg: 240, note: '품종에 따라 다름' },
+  cow: { deg: 330, note: '어림값 · 뒤쪽 몸에 가린 부분 제외' },
+  dragonfly: { deg: 355, note: '거의 360°' }
+};
