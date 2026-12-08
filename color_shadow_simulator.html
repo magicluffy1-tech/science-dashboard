@@ -2,446 +2,488 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>색 그림자 시뮬레이터</title>
 <style>
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:#0d0d0f;
-    color:#eee;
-    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    padding:24px 16px 40px;
-  }
-  h1{margin:0 0 4px;font-size:22px;}
-  p.sub{color:#8a8a92;font-size:13px;margin:0 0 16px;text-align:center;max-width:520px;}
-
-  .stage{
-    position:relative;
-    width:100%;
-    max-width:720px;
-    aspect-ratio:3/2;
-    background:#000;
-    border-radius:8px;
-    overflow:hidden;
-    touch-action:none;
-  }
-  canvas{width:100%;height:100%;display:block;}
-
-  .handle{
-    position:absolute;
-    width:34px;height:34px;
-    border-radius:50%;
-    transform:translate(-50%,-50%);
-    cursor:grab;
-    border:3px solid rgba(255,255,255,.85);
-    box-shadow:0 0 14px 2px currentColor;
-    display:flex;align-items:center;justify-content:center;
-    user-select:none;
-    -webkit-user-drag:none;
-    -webkit-touch-callout:none;
-  }
+  body{margin:0;background:#0b0d14;color:#f1f3f8;font-size:16px;
+    font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;}
+  main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;}
+  h1{margin:0;font-size:20px;}
+  .left{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .stage{position:relative;width:100%;max-width:960px;aspect-ratio:3/2;background:#000;
+    border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .handle{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;cursor:grab;touch-action:none;
+    width:46px;height:46px;border:3px solid #fff;color:#fff;font-family:inherit;font-size:17px;font-weight:700;line-height:1;text-shadow:0 0 3px #000,0 0 3px #000;}
   .handle:active{cursor:grabbing;}
-  .handle.red{background:#ff2b2b;color:#ff2b2b;}
-  .handle.green{background:#22d06a;color:#22d06a;}
-  .handle.blue{background:#2b6bff;color:#2b6bff;}
-  .handle.obj{
-    background:transparent;
-    border:none;
-    box-shadow:none;
+  .handle:focus-visible,button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px;}
+  #hRed{background:#e82424;} #hGreen{background:#14a850;} #hBlue{background:#2459e8;}
+  #hObj{background:transparent;border:none;min-width:44px;min-height:44px;}
+  .handle.off{opacity:.45;border-style:dashed;}
+  .stage.fixed .handle{pointer-events:none;}
+  .stage.probe{cursor:crosshair;}
+  #result{min-height:56px;width:100%;max-width:960px;text-align:center;font-size:18px;font-weight:700;}
+  #result small{display:block;font-size:16px;font-weight:400;color:#c3c8d6;}
+  .panel[hidden]{display:none;}
+  .panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:10px;}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  button.b,select{font:inherit;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #46506b;background:#1a2033;color:#f1f3f8;cursor:pointer;}
+  button.b[aria-pressed="true"]{background:#f1f3f8;color:#0b0d14;font-weight:700;}
+  .row.fill > *{flex:1;}
+  .line{display:grid;grid-template-columns:104px 1fr;align-items:center;min-height:44px;gap:8px;}
+  .line input[type=range]{width:100%;height:44px;margin:0;cursor:pointer;}
+  .line input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin:0 6px 0 0;}
+  .line label{cursor:pointer;}
+  @media (orientation:landscape) and (min-width:700px){
+    main{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;height:100vh;height:100dvh;overflow:hidden;}
+    .left{height:100%;min-height:0;justify-content:center;}
+    .stage{max-width:min(100%, calc((100vh - 120px) * 1.5));max-width:min(100%, calc((100dvh - 120px) * 1.5));}
+    .panel{max-height:100%;overflow:auto;padding-right:2px;}
   }
-  .hint{
-    position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
-    font-size:11px;color:#cfcfcf;background:rgba(0,0,0,.4);
-    padding:3px 8px;border-radius:10px;pointer-events:none;
-  }
-
-  .controls{
-    width:100%;
-    max-width:720px;
-    display:flex;
-    flex-wrap:wrap;
-    gap:26px;
-    justify-content:center;
-    padding:18px 12px 0;
-  }
-  .ctrl{display:flex;align-items:center;gap:10px;}
-  .ctrl input[type="checkbox"]{width:18px;height:18px;cursor:pointer;}
-  .ctrl label{font-size:15px;cursor:pointer;}
-  .ctrl input[type="range"]{width:140px;cursor:pointer;}
-  .ctrl.red input[type="range"]{accent-color:#ff2b2b;}
-  .ctrl.green input[type="range"]{accent-color:#22d06a;}
-  .ctrl.blue input[type="range"]{accent-color:#2b6bff;}
 </style>
 </head>
 <body>
+<main>
+  <div class="left">
+    <h1>색 그림자 시뮬레이터</h1>
+    <div class="stage" id="stage">
+      <canvas id="floor"></canvas>
+      <canvas id="over"></canvas>
+      <button type="button" class="handle" id="hObj" aria-label="물체"></button>
+      <button type="button" class="handle" id="hRed" aria-label="빨강 조명">빨</button>
+      <button type="button" class="handle" id="hGreen" aria-label="초록 조명">초</button>
+      <button type="button" class="handle" id="hBlue" aria-label="파랑 조명">파</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </div>
 
-<h1>색 그림자 시뮬레이터</h1>
-<p class="sub">동그란 조명(●)과 가운데 물체(원통)를 직접 드래그해서 옮겨보세요. 물체가 각 빛을 가리는 방향으로 나머지 두 빛의 합성색 그림자가 실시간으로 계산됩니다.</p>
+  <div class="panel">
+    <div class="row fill" role="group" aria-label="빛 모드">
+      <button type="button" class="b" id="mReal" aria-pressed="true">실제 손전등</button>
+      <button type="button" class="b" id="mIdeal" aria-pressed="false">이상적 점광원</button>
+    </div>
+    <div class="row fill">
+      <button type="button" class="b" id="bProbe" aria-pressed="false">원리 보기</button>
+      <button type="button" class="b" id="bRays" aria-pressed="false">광선</button>
+      <button type="button" class="b" id="bLock" aria-pressed="false">위치 잠금</button>
+    </div>
 
-<div class="stage" id="stage">
-  <canvas id="floor" width="300" height="200"></canvas>
-  <div class="handle red"   id="hRed"   draggable="false"></div>
-  <div class="handle green" id="hGreen" draggable="false"></div>
-  <div class="handle blue"  id="hBlue"  draggable="false"></div>
-  <div class="handle obj"   id="hObj"   draggable="false"></div>
-  <div class="hint">조명과 물체를 드래그해 보세요</div>
-</div>
+    <div class="line"><label><input type="checkbox" id="chkRed" checked>빨강</label><input type="range" id="sldRed" min="0" max="100" value="100" aria-label="빨강 밝기" style="accent-color:#ff3b3b"></div>
+    <div class="line"><label><input type="checkbox" id="chkGreen" checked>초록</label><input type="range" id="sldGreen" min="0" max="100" value="100" aria-label="초록 밝기" style="accent-color:#22d06a"></div>
+    <div class="line"><label><input type="checkbox" id="chkBlue" checked>파랑</label><input type="range" id="sldBlue" min="0" max="100" value="100" aria-label="파랑 밝기" style="accent-color:#3d78ff"></div>
 
-<div class="controls">
-  <div class="ctrl">
-    <input type="checkbox" id="chkRays">
-    <label for="chkRays">광선 표시 (직진하는 빛)</label>
-  </div>
-  <div class="ctrl">
-    <label for="selShape">물체 모양</label>
-    <select id="selShape" style="padding:4px 8px;border-radius:6px;">
-      <option value="circle">원기둥</option>
-      <option value="square">각기둥(사각)</option>
-      <option value="triangle">삼각기둥</option>
-      <option value="star">별모양</option>
-    </select>
-  </div>
-  <div class="ctrl">
-    <label for="sldSize">물체 크기</label>
-    <input type="range" id="sldSize" min="6" max="40" value="18">
-  </div>
-</div>
+    <div class="line"><label for="sldHeight">조명 높이</label><input type="range" id="sldHeight" min="50" max="200" value="80"></div>
+    <div class="line"><label for="sldSize">물체 크기</label><input type="range" id="sldSize" min="6" max="40" value="18"></div>
+    <div class="line"><label for="selShape">물체 모양</label>
+      <select id="selShape">
+        <option value="circle">원기둥</option>
+        <option value="square">사각기둥</option>
+        <option value="triangle">삼각기둥</option>
+        <option value="star">별모양</option>
+      </select>
+    </div>
 
-<div class="controls">
-  <div class="ctrl red">
-    <input type="checkbox" id="chkRed" checked>
-    <label for="chkRed">Red</label>
-    <input type="range" id="sldRed" min="0" max="100" value="100">
+    <div class="row fill" role="group" aria-label="빠른 설정">
+      <button type="button" class="b" id="pBase">기본 3색</button>
+      <button type="button" class="b" id="pNoRed">빨강 끄기</button>
+      <button type="button" class="b" id="pStar">별모양</button>
+    </div>
+    <div class="row fill">
+      <button type="button" class="b" id="bReset">처음으로</button>
+      <button type="button" class="b" id="bFull">크게 보기</button>
+    </div>
   </div>
-  <div class="ctrl green">
-    <input type="checkbox" id="chkGreen" checked>
-    <label for="chkGreen">Green</label>
-    <input type="range" id="sldGreen" min="0" max="100" value="100">
-  </div>
-  <div class="ctrl blue">
-    <input type="checkbox" id="chkBlue" checked>
-    <label for="chkBlue">Blue</label>
-    <input type="range" id="sldBlue" min="0" max="100" value="100">
-  </div>
-</div>
+</main>
 
 <script>
 (function(){
-  const W = 300, H = 200;              // 내부 연산 해상도 (부드러운 경계를 위해 상향)
-  const canvas = document.getElementById('floor');
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(W, H);
-  const data = img.data;
-  const maxDist = 260;                 // 빛이 도달하는 최대 거리(감쇠 기준)
-  const ambient = 10;                  // 아무 빛도 안 닿는 곳의 최소 밝기(완전 암흑 방지)
+  "use strict";
+  const W = 300, H = 200;     // 바닥 좌표
+  const OBJ_H = 40;           // 물체 높이
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), floor = $('floor'), over = $('over'), result = $('result');
+  const octx = over.getContext('2d');
 
-  const stage = document.getElementById('stage');
+  const KEYS = ['red','green','blue'];
+  const NAME = { red:'빨강', green:'초록', blue:'파랑' };
+  const CSS  = { red:'#ff5252', green:'#3ee881', blue:'#6b98ff' };
+  const MIX  = ['어둠','빨강','초록','노랑','파랑','자홍','청록','흰색']; // 비트: 빨1 초2 파4
 
-  const lights = {
-    red:   { x: 38,  y: 100, ch: 0, handle: document.getElementById('hRed')   },
-    green: { x: 150, y: 181, ch: 1, handle: document.getElementById('hGreen') },
-    blue:  { x: 262, y: 100, ch: 2, handle: document.getElementById('hBlue')  }
-  };
-  const obstacle = { x: 150, y: 100, r: 18, shape: 'circle', handle: document.getElementById('hObj') };
+  function initial(){
+    return {
+      lights: {
+        red:  { x:70,  y:100, on:true, s:1 },
+        green:{ x:150, y:180, on:true, s:1 },
+        blue: { x:230, y:100, on:true, s:1 }
+      },
+      obj:{ x:150, y:100, r:18, shape:'circle' },
+      height:80, real:true, rays:false, lock:false, probe:false, pin:null
+    };
+  }
+  let st = initial();
 
-  const state = {
-    red:   { on: true, strength: 1 },
-    green: { on: true, strength: 1 },
-    blue:  { on: true, strength: 1 }
-  };
-  let showRays = false;
-
-  // 선분(광원→픽셀)이 물체(원)를 가로지르는지 판정
-  // 광원(외부 점)에서 원(물체)에 그은 두 접선의 접점을 구한다
-  function tangentPoints(px, py, cx, cy, r){
-    const dx = cx - px, dy = cy - py;
-    const d = Math.sqrt(dx*dx + dy*dy);
-    if (d <= r) return null; // 광원이 물체 안/경계에 있으면 접선 없음
-    const ux = dx / d, uy = dy / d;
-    const vx = -uy, vy = ux;
-    const a = (r * r) / d;
-    const b = r * Math.sqrt(d * d - r * r) / d;
-    return [
-      { x: cx - a*ux + b*vx, y: cy - a*uy + b*vy },
-      { x: cx - a*ux - b*vx, y: cy - a*uy - b*vy }
-    ];
+  // 광원을 원판으로 보는 16개 표본(위치 고정)
+  const DISK = [];
+  for (let k = 0; k < 16; k++){
+    const a = k * 2.399963, q = Math.sqrt((k + .5) / 16);
+    DISK.push([q * Math.cos(a), q * Math.sin(a)]);
   }
 
-  function silhouetteFromVerts(light, verts){
-    const cx = verts.reduce((s,v)=>s+v.x,0) / verts.length;
-    const cy = verts.reduce((s,v)=>s+v.y,0) / verts.length;
-    const baseAngle = Math.atan2(cy - light.y, cx - light.x);
-    let minAngle = Infinity, maxAngle = -Infinity, minV = null, maxV = null;
-    verts.forEach(v => {
-      let ang = Math.atan2(v.y - light.y, v.x - light.x) - baseAngle;
-      while (ang > Math.PI) ang -= 2*Math.PI;
-      while (ang < -Math.PI) ang += 2*Math.PI;
-      if (ang < minAngle){ minAngle = ang; minV = v; }
-      if (ang > maxAngle){ maxAngle = ang; maxV = v; }
+  function verts(){
+    const { x, y, r, shape } = st.obj;
+    const ring = (n, rad) => Array.from({length:n}, (_, k) => {
+      const a = -Math.PI/2 + k * 2*Math.PI/n, q = rad(k);
+      return [x + q*Math.cos(a), y + q*Math.sin(a)];
     });
-    return [minV, maxV];
+    if (shape === 'square') return [[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
+    if (shape === 'triangle') return ring(3, () => r);
+    if (shape === 'star') return ring(10, k => k % 2 ? r*.45 : r);
+    return [];
   }
 
-  function drawRays(ctx, light, colorCss, verts){
-    const pts = verts
-      ? silhouetteFromVerts(light, verts)
-      : tangentPoints(light.x, light.y, obstacle.x, obstacle.y, obstacle.r);
-    if (!pts) return;
-    ctx.save();
-    ctx.setLineDash([6, 5]);
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = colorCss;
-    ctx.globalAlpha = 0.85;
-    pts.forEach(p => {
-      const dx = p.x - light.x, dy = p.y - light.y;
-      const len = Math.sqrt(dx*dx + dy*dy) || 1;
-      const ex = light.x + (dx/len) * (W + H); // 화면 밖까지 쭉 연장 (캔버스가 알아서 잘라줌)
-      const ey = light.y + (dy/len) * (W + H);
-      ctx.beginPath();
-      ctx.moveTo(light.x, light.y);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
+  /* ---------- 가림 판정(JS, 셰이더와 같은 식) ---------- */
+  function inside(p, v){
+    if (!v.length) return Math.hypot(p[0]-st.obj.x, p[1]-st.obj.y) <= st.obj.r;
+    let c = false;
+    for (let i = 0, j = v.length-1; i < v.length; j = i++){
+      const a = v[i], b = v[j];
+      if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1]) + a[0]) c = !c;
+    }
+    return c;
+  }
+  const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+  function blocked(L, P, v){
+    const t = 1 - OBJ_H / st.height;
+    const A = [L[0] + (P[0]-L[0])*t, L[1] + (P[1]-L[1])*t];
+    if (!v.length){
+      const dx = P[0]-A[0], dy = P[1]-A[1], len = dx*dx + dy*dy;
+      let u = len ? ((st.obj.x-A[0])*dx + (st.obj.y-A[1])*dy) / len : 0;
+      u = Math.max(0, Math.min(1, u));
+      return Math.hypot(A[0]+dx*u-st.obj.x, A[1]+dy*u-st.obj.y) <= st.obj.r;
+    }
+    if (inside(A, v)) return true;
+    return v.some((a, i) => {
+      const b = v[(i+1) % v.length];
+      return cross(a,b,A)*cross(a,b,P) < 0 && cross(A,P,a)*cross(A,P,b) < 0;
     });
-    ctx.restore();
+  }
+  function visibility(light, P, v){
+    if (!st.real) return blocked([light.x, light.y], P, v) ? 0 : 1;
+    let n = 0;
+    for (const [dx,dy] of DISK) if (!blocked([light.x+dx*6, light.y+dy*6], P, v)) n++;
+    return n / 16;
   }
 
-  // 모양별 꼭짓점 생성 (원은 별도 수식으로 처리하므로 여기선 다각형만)
-  function getShapeVertices(shape, cx, cy, r){
-    if (shape === 'square'){
-      return [
-        { x: cx - r, y: cy - r }, { x: cx + r, y: cy - r },
-        { x: cx + r, y: cy + r }, { x: cx - r, y: cy + r }
-      ];
+  // 그 지점에 닿는 빛의 양(선형값). 셰이더의 세기 식과 같다.
+  function amount(light, P, vis){
+    let e = (light.on ? light.s : 0) * vis;
+    if (st.real){
+      const h = st.height, dx = P[0]-light.x, dy = P[1]-light.y;
+      e *= .8 * (h / Math.pow(dx*dx+dy*dy + h*h, 1.5)) / (80 / Math.pow(12800, 1.5));
+      const ax = 150-light.x, ay = 100-light.y;
+      const cs = (ax*dx + ay*dy + h*h) / Math.hypot(ax, ay, h) / Math.hypot(dx, dy, h);
+      const t = Math.max(0, Math.min(1, (cs-.26) / (.82-.26)));
+      e = Math.min(1, e * (.25 + .75*t*t*(3-2*t)) + .003);
     }
-    if (shape === 'triangle'){
-      const pts = [];
-      for (let k = 0; k < 3; k++){
-        const ang = -Math.PI/2 + k * (2*Math.PI/3);
-        pts.push({ x: cx + r*Math.cos(ang), y: cy + r*Math.sin(ang) });
+    return e;
+  }
+
+  /* ---------- WebGL2 ---------- */
+  const gl = floor.getContext('webgl2', { antialias:false });
+  const VS = `#version 300 es
+  void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1., 0., 1.); }`;
+  const FS = `#version 300 es
+  precision highp float;
+  uniform vec2 res, pos[3], center, v[10], disk[16];
+  uniform float power[3], radius, height, objH;
+  uniform int n;
+  uniform bool real;
+  out vec4 color;
+  float cr(vec2 a, vec2 b, vec2 c){ return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x); }
+  bool blocked(vec2 L, vec2 P){
+    vec2 A = mix(L, P, 1. - objH/height);
+    if (n == 0){
+      vec2 d = P - A; float len = dot(d,d);
+      float u = len > 0. ? clamp(dot(center-A, d)/len, 0., 1.) : 0.;
+      return distance(A + d*u, center) <= radius;
+    }
+    bool in_ = false;
+    for (int i = 0; i < n; i++){
+      vec2 a = v[i], b = v[(i+1)%n];
+      if ((a.y > A.y) != (b.y > A.y) && A.x < (b.x-a.x)*(A.y-a.y)/(b.y-a.y)+a.x) in_ = !in_;
+      if (cr(a,b,A)*cr(a,b,P) < 0. && cr(A,P,a)*cr(A,P,b) < 0.) return true;
+    }
+    return in_;
+  }
+  float srgb(float c){ return c <= .0031308 ? 12.92*c : 1.055*pow(c, 1./2.4) - .055; }
+  void main(){
+    float px = ${W}.0 / res.x;
+    vec2 P = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) * px;
+    vec2 off[4] = vec2[4](vec2(-.375,-.125), vec2(.125,-.375), vec2(.375,.125), vec2(-.125,.375));
+    vec3 c = vec3(0.);
+    for (int i = 0; i < 3; i++){
+      if (power[i] <= 0.) continue;
+      int count = real ? 16 : 4;
+      float seen = 0.;
+      for (int k = 0; k < count; k++){
+        vec2 L = pos[i] + (real ? disk[k]*6. : vec2(0.));
+        if (!blocked(L, P + off[k%4]*px)) seen += 1.;
       }
-      return pts;
-    }
-    if (shape === 'star'){
-      const pts = []; const spikes = 5, outerR = r, innerR = r*0.45;
-      for (let k = 0; k < spikes*2; k++){
-        const ang = -Math.PI/2 + k * (Math.PI/spikes);
-        const rad = (k % 2 === 0) ? outerR : innerR;
-        pts.push({ x: cx + rad*Math.cos(ang), y: cy + rad*Math.sin(ang) });
+      float e = power[i] * seen / float(count);
+      if (real){
+        float d = distance(P, pos[i]);
+        e *= .8 * (height / pow(d*d + height*height, 1.5)) / (80. / pow(12800., 1.5));
+        vec3 axis = normalize(vec3(vec2(150.,100.) - pos[i], -height));
+        float cs = dot(axis, normalize(vec3(P - pos[i], -height)));
+        e *= mix(.25, 1., smoothstep(.26, .82, cs));   // 손전등 빔
       }
-      return pts;
+      c[i] = e;
     }
-    return null; // circle
-  }
+    if (real) c += .003;
+    c = clamp(c, 0., 1.);
+    color = vec4(srgb(c.r), srgb(c.g), srgb(c.b), 1.);
+  }`;
 
-  function cross3(o, a, b){ return (a.x-o.x)*(b.y-o.y) - (a.y-o.y)*(b.x-o.x); }
-  function segmentsIntersect(p1, p2, p3, p4){
-    const d1 = cross3(p3,p4,p1), d2 = cross3(p3,p4,p2);
-    const d3 = cross3(p1,p2,p3), d4 = cross3(p1,p2,p4);
-    return ((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0));
-  }
-  function blockedByPolygon(lx, ly, px, py, verts){
-    const L = {x:lx,y:ly}, P = {x:px,y:py};
-    for (let i = 0; i < verts.length; i++){
-      const a = verts[i], b = verts[(i+1) % verts.length];
-      if (segmentsIntersect(L, P, a, b)) return true;
+  const U = {};
+  function initGL(){
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]){
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(prog, s);
     }
-    return false;
-  }
-  function isBlocked(lx, ly, px, py, verts){
-    if (!verts) return blockedByObstacle(lx, ly, px, py, obstacle.x, obstacle.y, obstacle.r);
-    return blockedByPolygon(lx, ly, px, py, verts);
-  }
-
-  function blockedByObstacle(lx, ly, px, py, cx, cy, r){
-    const dx = px - lx, dy = py - ly;
-    const fx = lx - cx, fy = ly - cy;
-    const a = dx*dx + dy*dy;
-    if (a === 0) return false;
-    const b = 2*(fx*dx + fy*dy);
-    const c = (fx*fx + fy*fy) - r*r;
-    const disc = b*b - 4*a*c;
-    if (disc < 0) return false;
-    const sq = Math.sqrt(disc);
-    const t1 = (-b - sq) / (2*a);
-    const t2 = (-b + sq) / (2*a);
-    const lo = Math.max(t1, 0), hi = Math.min(t2, 1);
-    return lo <= hi && hi >= 0 && lo <= 1;
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    for (const k of ['res','pos','center','v','disk','power','radius','height','objH','n','real'])
+      U[k] = gl.getUniformLocation(prog, k);
+    gl.uniform2fv(U.disk, DISK.flat());
   }
 
-  function render(){
-    const L = [lights.red, lights.green, lights.blue];
-    const S = [state.red, state.green, state.blue];
-    const shapeVerts = getShapeVertices(obstacle.shape, obstacle.x, obstacle.y, obstacle.r);
-    const offsets = shapeVerts
-      ? [[-0.3,-0.3],[0.3,0.3]]          // 다각형: 연산량 절약을 위해 2포인트 샘플링
-      : [[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3],[0.3,0.3]]; // 원: 4포인트 샘플링
+  function drawFloor(v){
+    gl.viewport(0, 0, floor.width, floor.height);
+    gl.uniform2f(U.res, floor.width, floor.height);
+    gl.uniform2fv(U.pos, KEYS.flatMap(k => [st.lights[k].x, st.lights[k].y]));
+    gl.uniform1fv(U.power, KEYS.map(k => st.lights[k].on ? st.lights[k].s : 0));
+    gl.uniform2f(U.center, st.obj.x, st.obj.y);
+    gl.uniform1f(U.radius, st.obj.r);
+    gl.uniform1f(U.height, st.height);
+    gl.uniform1f(U.objH, OBJ_H);
+    gl.uniform1i(U.n, v.length);
+    if (v.length) gl.uniform2fv(U.v, v.flat());
+    gl.uniform1i(U.real, st.real ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 
-    for (let y = 0; y < H; y++){
-      for (let x = 0; x < W; x++){
-        let r = ambient, g = ambient, b = ambient;
+  /* ---------- 위에 겹쳐 그리기 ---------- */
+  function line(a, b, color, width, dash){
+    octx.setLineDash(dash || []);
+    octx.beginPath(); octx.moveTo(a[0],a[1]); octx.lineTo(b[0],b[1]);
+    octx.strokeStyle = 'rgba(0,0,0,.6)'; octx.lineWidth = width + 1; octx.stroke();
+    octx.strokeStyle = color; octx.lineWidth = width; octx.stroke();
+    octx.setLineDash([]);
+  }
+  // 광원에서 본 물체의 양 끝점
+  function edges(L, v){
+    const { x, y, r } = st.obj;
+    const dx = x-L.x, dy = y-L.y, d = Math.hypot(dx,dy);
+    if (!v.length){
+      if (d <= r) return [];
+      const a = r*r/d, b = r*Math.sqrt(d*d-r*r)/d, ux = dx/d, uy = dy/d;
+      return [[x-a*ux-b*uy, y-a*uy+b*ux], [x-a*ux+b*uy, y-a*uy-b*ux]];
+    }
+    if (inside([L.x,L.y], v)) return [];
+    const base = Math.atan2(dy,dx);
+    const ang = p => { const t = Math.atan2(p[1]-L.y, p[0]-L.x) - base; return Math.atan2(Math.sin(t), Math.cos(t)); };
+    const s = [...v].sort((p,q) => ang(p)-ang(q));
+    return [s[0], s[s.length-1]];
+  }
 
-        for (let i = 0; i < 3; i++){
-          const s = S[i];
-          if (!s.on || s.strength <= 0) continue;
-          const li = L[i];
-          const dx = x - li.x, dy = y - li.y;
-          const dist = Math.sqrt(dx*dx + dy*dy);
-          if (dist >= maxDist) continue;
+  function drawOver(v){
+    const k = over.width / W;
+    octx.setTransform(1,0,0,1,0,0); octx.clearRect(0,0,over.width,over.height);
+    octx.setTransform(k,0,0,k,0,0);
+    const o = st.obj, thick = Math.max(.8, 3 * W / stage.clientWidth); // 화면에서 3px 이상
 
-          // 그림자 경계를 부드럽게 하기 위해 픽셀 주변 몇 곳을 미세 샘플링해 평균
-          let occluded = 0;
-          for (const [ox, oy] of offsets){
-            if (isBlocked(li.x, li.y, x+ox, y+oy, shapeVerts)) occluded++;
+    octx.beginPath();
+    if (v.length){ v.forEach((p,i) => i ? octx.lineTo(p[0],p[1]) : octx.moveTo(p[0],p[1])); octx.closePath(); }
+    else octx.arc(o.x, o.y, o.r, 0, Math.PI*2);
+    const g = octx.createRadialGradient(o.x-o.r*.35, o.y-o.r*.35, 1, o.x, o.y, o.r*1.15);
+    g.addColorStop(0,'#fdfdfe'); g.addColorStop(1,'#a9a9b3');
+    octx.fillStyle = g; octx.fill();
+    octx.strokeStyle = 'rgba(0,0,0,.35)'; octx.lineWidth = .8; octx.stroke();
+
+    if (st.rays) for (const key of KEYS){
+      const L = st.lights[key];
+      if (!L.on || L.s <= 0) continue;
+      const far = st.height / (st.height - OBJ_H);   // 그림자 끝
+      for (const p of edges(L, v))
+        line([L.x,L.y], [L.x+(p[0]-L.x)*far, L.y+(p[1]-L.y)*far], CSS[key], thick, [6,4]);
+    }
+
+    if (!st.probe){ result.textContent = ''; return; }
+    if (!st.pin){ result.textContent = ''; return; }
+    const P = st.pin;
+    if (inside(P, v)){ result.textContent = '물체'; }
+    else {
+      const vis = KEYS.map(k => visibility(st.lights[k], P, v));
+      const e = KEYS.map((k, i) => amount(st.lights[k], P, vis[i]));
+      const max = Math.max(...e);
+      // 가장 센 빛의 45% 이상인 빛만 색 이름에 넣는다
+      let bits = 0; const parts = [], got = [];
+      KEYS.forEach((key, i) => {
+        const L = st.lights[key];
+        if (!L.on || L.s <= 0){ parts.push(NAME[key] + ' 꺼짐'); return; }
+        const strong = max > .02 && e[i] >= .45 * max;
+        if (strong){ bits |= 1 << i; got.push(NAME[key]); }
+        parts.push(NAME[key] + (vis[i] < .05 ? ' ✕' : (vis[i] > .95 ? ' 도달' : ' ' + Math.round(vis[i]*100) + '%') + (strong ? '' : '(약함)')));
+        let end = P;
+        if (vis[i] < .5){
+          // 중심 광선이 물체에 처음 닿는 곳에서 끊는다
+          for (let t = 1 - OBJ_H/st.height; t <= 1; t += .002){
+            const q = [L.x+(P[0]-L.x)*t, L.y+(P[1]-L.y)*t];
+            if (inside(q, v)){ end = q; break; }
           }
-          const lit = 1 - occluded / offsets.length;
-          if (lit <= 0) continue;
-
-          const intensity = (1 - dist / maxDist) * s.strength * lit;
-          const val = intensity * 240;
-          if (li.ch === 0) r += val;
-          else if (li.ch === 1) g += val;
-          else b += val;
         }
-
-        const idx = (y * W + x) * 4;
-        data[idx]     = r > 255 ? 255 : r;
-        data[idx + 1] = g > 255 ? 255 : g;
-        data[idx + 2] = b > 255 ? 255 : b;
-        data[idx + 3] = 255;
-      }
+        line([L.x,L.y], end, CSS[key], thick);
+        if (end !== P){
+          line([end[0]-4,end[1]-4], [end[0]+4,end[1]+4], CSS[key], thick);
+          line([end[0]-4,end[1]+4], [end[0]+4,end[1]-4], CSS[key], thick);
+        }
+      });
+      const head = !got.length ? MIX[0] : got.join(' + ') + (got.length > 1 ? ' = ' + (max < .2 ? '어두운 ' : '') + MIX[bits] : (max < .2 ? ' (어두움)' : ''));
+      result.innerHTML = head + '<small>' + parts.join(' · ') + '</small>';
     }
-    ctx.putImageData(img, 0, 0);
+    octx.beginPath(); octx.arc(P[0], P[1], 4, 0, Math.PI*2);
+    octx.fillStyle = '#fff'; octx.fill(); octx.strokeStyle = '#000'; octx.lineWidth = 1.5; octx.stroke();
+  }
 
-    // 물체 그리기 (모양에 따라 원 또는 다각형)
-    ctx.save();
-    const grad = ctx.createRadialGradient(
-      obstacle.x - obstacle.r*0.35, obstacle.y - obstacle.r*0.35, 1,
-      obstacle.x, obstacle.y, obstacle.r * 1.15
-    );
-    grad.addColorStop(0, '#fdfdfe');
-    grad.addColorStop(1, '#b9b9c0');
-    ctx.beginPath();
-    if (shapeVerts){
-      shapeVerts.forEach((v, idx) => idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y));
-      ctx.closePath();
-    } else {
-      ctx.arc(obstacle.x, obstacle.y, obstacle.r, 0, Math.PI*2);
+  /* ---------- 갱신 ---------- */
+  let queued = false;
+  function update(){
+    if (!queued){ queued = true; requestAnimationFrame(render); }
+  }
+  function render(){
+    queued = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(stage.clientWidth*dpr), h = Math.round(stage.clientHeight*dpr);
+    for (const c of [floor, over]) if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+    const v = verts();
+    drawFloor(v); drawOver(v);
+  }
+
+  const handles = { red:$('hRed'), green:$('hGreen'), blue:$('hBlue'), obj:$('hObj') };
+  const target = key => key === 'obj' ? st.obj : st.lights[key];
+  function sync(){
+    for (const [key, el] of Object.entries(handles)){
+      const t = target(key);
+      el.style.left = t.x/W*100 + '%'; el.style.top = t.y/H*100 + '%';
+      el.disabled = st.lock || st.probe;
+      if (key !== 'obj') el.classList.toggle('off', !t.on);
     }
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(0,0,0,.25)';
-    ctx.stroke();
-    ctx.restore();
-
-    if (showRays){
-      if (state.red.on)   drawRays(ctx, lights.red,   '#ff5252', shapeVerts);
-      if (state.green.on) drawRays(ctx, lights.green, '#3ee881', shapeVerts);
-      if (state.blue.on)  drawRays(ctx, lights.blue,  '#5b8dff', shapeVerts);
+    handles.obj.style.width = st.obj.r*2/W*100 + '%';
+    handles.obj.style.height = st.obj.r*2/H*100 + '%';
+    stage.classList.toggle('fixed', st.lock || st.probe);
+    stage.classList.toggle('probe', st.probe);
+    const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+    press('mReal', st.real); press('mIdeal', !st.real);
+    press('bProbe', st.probe); press('bRays', st.rays); press('bLock', st.lock);
+    for (const key of KEYS){
+      const C = key[0].toUpperCase() + key.slice(1);
+      $('chk'+C).checked = st.lights[key].on; $('sld'+C).value = Math.round(st.lights[key].s*100);
     }
+    $('sldHeight').value = st.height; $('sldSize').value = st.obj.r; $('selShape').value = st.obj.shape;
+    update();
   }
 
-  function placeHandle(el, x, y){
-    el.style.left = (x / W * 100) + '%';
-    el.style.top  = (y / H * 100) + '%';
+  function toFloor(e){
+    const b = stage.getBoundingClientRect();
+    return [Math.max(0, Math.min(W, (e.clientX-b.left)/b.width*W)),
+            Math.max(0, Math.min(H, (e.clientY-b.top)/b.height*H))];
   }
-  function syncHandles(){
-    placeHandle(lights.red.handle, lights.red.x, lights.red.y);
-    placeHandle(lights.green.handle, lights.green.x, lights.green.y);
-    placeHandle(lights.blue.handle, lights.blue.x, lights.blue.y);
-    placeHandle(obstacle.handle, obstacle.x, obstacle.y);
+  function move(key, x, y){
+    const t = target(key);
+    t.x = Math.max(0, Math.min(W, x)); t.y = Math.max(0, Math.min(H, y));
+    sync();
   }
-
-  let dirty = true;
-  function loop(){
-    if (dirty){ render(); dirty = false; }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-
-  // ---- 드래그 처리 ----
-  function toInternal(clientX, clientY){
-    const rect = stage.getBoundingClientRect();
-    let x = (clientX - rect.left) / rect.width * W;
-    let y = (clientY - rect.top)  / rect.height * H;
-    x = Math.max(0, Math.min(W, x));
-    y = Math.max(0, Math.min(H, y));
-    return {x, y};
-  }
-
-  function makeDraggable(handleEl, target){
-    handleEl.addEventListener('pointerdown', (e) => {
+  for (const [key, el] of Object.entries(handles)){
+    let drag = null;   // 손가락마다 따로 끌 수 있다
+    el.addEventListener('pointerdown', e => {
+      if (st.lock || st.probe || drag) return;
       e.preventDefault();
-      handleEl.setPointerCapture(e.pointerId);
-      const move = (ev) => {
-        const p = toInternal(ev.clientX, ev.clientY);
-        target.x = p.x; target.y = p.y;
-        placeHandle(handleEl, p.x, p.y);
-        dirty = true;
-      };
-      const up = (ev) => {
-        handleEl.releasePointerCapture(e.pointerId);
-        handleEl.removeEventListener('pointermove', move);
-        handleEl.removeEventListener('pointerup', up);
-      };
-      handleEl.addEventListener('pointermove', move);
-      handleEl.addEventListener('pointerup', up);
+      el.setPointerCapture(e.pointerId);
+      const p = toFloor(e), t = target(key);
+      drag = { id:e.pointerId, dx:t.x-p[0], dy:t.y-p[1] };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id || st.lock || st.probe) return;
+      const p = toFloor(e); move(key, p[0]+drag.dx, p[1]+drag.dy);
+    });
+    const end = e => { if (drag && e.pointerId === drag.id) drag = null; };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+    el.addEventListener('keydown', e => {
+      const d = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const t = target(key), step = e.shiftKey ? 10 : 2;
+      move(key, t.x + d[0]*step, t.y + d[1]*step);
     });
   }
-  makeDraggable(lights.red.handle, lights.red);
-  makeDraggable(lights.green.handle, lights.green);
-  makeDraggable(lights.blue.handle, lights.blue);
-  makeDraggable(obstacle.handle, obstacle);
 
-  // 혹시 모를 네이티브 드래그(파일 끌기처럼 동작) 완전 차단
-  document.querySelectorAll('.handle').forEach(el => {
-    el.addEventListener('dragstart', e => e.preventDefault());
-  });
+  // 원리 보기: 누른 곳에 핀
+  stage.addEventListener('pointerdown', e => { if (st.probe){ st.pin = toFloor(e); update(); } });
+  stage.addEventListener('pointermove', e => { if (st.probe && e.buttons){ st.pin = toFloor(e); update(); } });
 
-  // ---- 체크박스 / 슬라이더 ----
-  function wireControl(key, chkId, sldId){
-    const chk = document.getElementById(chkId);
-    const sld = document.getElementById(sldId);
-    const s = state[key];
-    function update(){
-      s.on = chk.checked;
-      s.strength = sld.value / 100;
-      dirty = true;
-    }
-    chk.addEventListener('change', update);
-    sld.addEventListener('input', update);
+  const click = (id, fn) => $(id).addEventListener('click', () => { fn(); sync(); });
+  click('mReal',  () => st.real = true);
+  click('mIdeal', () => st.real = false);
+  click('bProbe', () => { st.probe = !st.probe; st.pin = null; });
+  click('bRays',  () => st.rays = !st.rays);
+  click('bLock',  () => st.lock = !st.lock);
+  click('bReset', () => st = initial());
+  // 빠른 설정은 빛 모드와 보기 상태를 유지한다
+  const preset = change => { const { real, rays, lock, probe } = st; st = Object.assign(initial(), { real, rays, lock, probe }); change(); };
+  click('pBase',  () => preset(() => {}));
+  click('pNoRed', () => preset(() => st.lights.red.on = false));
+  click('pStar',  () => preset(() => { st.obj.shape = 'star'; st.obj.r = 28; }));
+
+  for (const key of KEYS){
+    const C = key[0].toUpperCase() + key.slice(1);
+    $('chk'+C).addEventListener('change', e => { st.lights[key].on = e.target.checked; sync(); });
+    $('sld'+C).addEventListener('input', e => { st.lights[key].s = e.target.value/100; sync(); });
   }
-  wireControl('red', 'chkRed', 'sldRed');
-  wireControl('green', 'chkGreen', 'sldGreen');
-  wireControl('blue', 'chkBlue', 'sldBlue');
+  $('sldHeight').addEventListener('input', e => { st.height = Number(e.target.value); sync(); });
+  $('sldSize').addEventListener('input', e => { st.obj.r = Number(e.target.value); sync(); });
+  $('selShape').addEventListener('change', e => { st.obj.shape = e.target.value; sync(); });
 
-  document.getElementById('chkRays').addEventListener('change', (e) => {
-    showRays = e.target.checked;
-    dirty = true;
+  const root = document.documentElement;
+  if (!root.requestFullscreen) $('bFull').hidden = true;   // 아이폰 등
+  else $('bFull').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen());
+
+  const fail = () => { document.querySelector('.panel').hidden = true; stage.innerHTML = '<p style="padding:24px">이 기기에서는 화면을 그릴 수 없어요. 최신 크롬이나 사파리로 열어 주세요.</p>'; };
+  if (!gl){ fail(); return; }
+  try { initGL(); } catch (err){ console.error(err); fail(); return; }
+  floor.addEventListener('webglcontextlost', e => e.preventDefault());
+  floor.addEventListener('webglcontextrestored', () => { initGL(); update(); });
+  new ResizeObserver(update).observe(stage);
+  sync();
+
+  // 검수용: 계산값(sRGB)과 바닥 좌표의 색 읽기
+  window.expected = (x, y) => KEYS.map(k => {
+    const c = Math.min(1, amount(st.lights[k], [x,y], visibility(st.lights[k], [x,y], verts())));
+    return Math.round(255 * (c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055));
   });
-
-  document.getElementById('selShape').addEventListener('change', (e) => {
-    obstacle.shape = e.target.value;
-    dirty = true;
-  });
-
-  function sizeObjHandle(){
-    obstacle.handle.style.width  = (obstacle.r*2 / W * 100) + '%';
-    obstacle.handle.style.height = (obstacle.r*2 / H * 100) + '%';
-  }
-  document.getElementById('sldSize').addEventListener('input', (e) => {
-    obstacle.r = Number(e.target.value);
-    sizeObjHandle();
-    dirty = true;
-  });
-  sizeObjHandle();
-
-  syncHandles();
+  window.sampleFloor = (x, y) => {
+    render();
+    const px = new Uint8Array(4), k = floor.width / W;
+    gl.readPixels(Math.floor(x*k), floor.height-1-Math.floor(y*k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return [px[0], px[1], px[2]];
+  };
 })();
 </script>
-
 </body>
 </html>
