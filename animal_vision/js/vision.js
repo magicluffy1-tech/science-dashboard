@@ -72,9 +72,65 @@ const VisionEngine = (() => {
     return img;
   }
 
+  /** 흐림 반지름: 사진의 긴 변을 divisor로 나눈 값 */
+  const blurBy = (img, divisor) => {
+    const radius = Math.round(Math.max(img.width, img.height) / divisor);
+    return radius > 0 ? boxBlur(img, radius) : img;
+  };
+
+  /** 선형 RGB에 가중치를 주어 흑백으로 */
+  const mono = (img, wr, wg, wb) => mapPixels(img, (r, g, b) => {
+    const v = toSrgb(wr * LIN[r] + wg * LIN[g] + wb * LIN[b]);
+    return [v, v, v];
+  });
+
+  /**
+   * 주변 빛 줄이기. light(0~1)는 장면의 밝기, gain은 눈의 밝기 배율.
+   * 어두울수록 색이 옅어집니다. 비교용 모형이며 측정값이 아닙니다.
+   */
+  function dim(img, light, gain = 1) {
+    if (light >= 1) return img;
+    const exposure = Math.min(1, light * gain);
+    const color = Math.min(1, exposure / 0.4);
+    return mapPixels(img, (r, g, b) => {
+      const R = LIN[r], G = LIN[g], B = LIN[b];
+      const y = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+      return [R, G, B].map(c => toSrgb((y + (c - y) * color) * exposure));
+    });
+  }
+
+  /** 잠자리: 육각형 칸마다 한 가지 색 (겹눈 원리의 과장) */
+  function applyDragonflyVision(img) {
+    const { data, width: w, height: h } = img;
+    const size = Math.max(4, Math.max(w, h) / 110);
+    const rowH = size * Math.sqrt(3) / 2;
+    const src = new Uint8ClampedArray(data);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const row = Math.round(y / rowH);
+        let best = Infinity, bx = 0, by = 0;
+        for (let k = row - 1; k <= row + 1; k++) {
+          const shift = (k & 1) * size / 2;
+          const cx = Math.round((x - shift) / size) * size + shift, cy = k * rowH;
+          const d = (x - cx) ** 2 + (y - cy) ** 2;
+          if (d < best) { best = d; bx = cx; by = cy; }
+        }
+        const j = (Math.min(h - 1, Math.max(0, Math.round(by))) * w + Math.min(w - 1, Math.max(0, Math.round(bx)))) * 4;
+        const shade = Math.sqrt(best) > size * 0.47 ? 0.6 : 1;
+        const i = (y * w + x) * 4;
+        data[i] = src[j] * shade; data[i + 1] = src[j + 1] * shade; data[i + 2] = src[j + 2] * shade;
+      }
+    }
+    return img;
+  }
+
   /** 개: Machado 외(2009) 제2색각 행렬(선형 RGB) + 약한 흐림. 사람 색각 모형을 빌린 근사 */
   function applyDogVision(img) {
-    mapPixels(img, (r, g, b) => {
+    return blurBy(dichromat(img), 500);
+  }
+
+  function dichromat(img) {
+    return mapPixels(img, (r, g, b) => {
       const R = LIN[r], G = LIN[g], B = LIN[b];
       return [
         toSrgb(0.367322 * R + 0.860646 * G - 0.227968 * B),
@@ -82,8 +138,6 @@ const VisionEngine = (() => {
         toSrgb(-0.011820 * R + 0.042940 * G + 0.968881 * B)
       ];
     });
-    const radius = Math.round(Math.max(img.width, img.height) / 500);
-    return radius > 0 ? boxBlur(img, radius) : img;
   }
 
   /** 벌: 빨강 정보를 버리고 초록·파랑만 사용 (자외선은 사진에 없어 표현하지 않음) */
@@ -133,10 +187,16 @@ const VisionEngine = (() => {
     snake: applySnakeVision,
     butterfly: applyButterflyVision,
     dog: applyDogVision,
-    mantis: applyMantisVision
+    mantis: applyMantisVision,
+    cow: (img) => blurBy(dichromat(img), 450),
+    cat: (img) => blurBy(dichromat(img), 220),
+    owl: (img) => mono(img, 0.05, 0.65, 0.30),
+    seal: (img) => blurBy(mono(img, 0.20, 0.72, 0.08), 350),
+    dragonfly: applyDragonflyVision
   };
 
   return {
+    dim,
     applyVision(animalId, imageData, heat) {
       return (FILTERS[animalId] || FILTERS.human)(imageData, heat);
     }

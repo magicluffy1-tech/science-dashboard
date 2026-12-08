@@ -14,6 +14,8 @@
   let heatMap = null;    // 예시 장면의 온도 지도
   let currentId = 'human';
   let errorTimer = null;
+  let humanView = null; // 현재 빛 조건에서 사람이 보는 화면
+  let frame = 0;
 
   // ─── 화면 ───
   function showScreen(id) {
@@ -96,7 +98,9 @@
     const result = $('#result-canvas');
     result.width = w;
     result.height = h;
+    $('#light-slider').value = 100;
     showScreen('result');
+    selectGroup('all');
     selectAnimal('human');
   }
 
@@ -178,17 +182,39 @@
     document.documentElement.style.setProperty('--active-color', animal.themeColor);
     document.documentElement.style.setProperty('--active-gradient', animal.themeGradient);
 
-    converted = new ImageData(new Uint8ClampedArray(original.data), original.width, original.height);
-    converted = VisionEngine.applyVision(id, converted, heatMap);
-
     const slider = $('#compare-slider');
     slider.value = 0; // 0 = 전체를 동물 시각으로
     slider.disabled = id === 'human';
     $('#model-note').textContent = id === 'human'
       ? '원본 사진 · 아래에서 동물을 골라 보세요'
-      : `${animal.level} 모형 · 막대를 밀면 선 왼쪽에 원본이 보여요`;
+      : `${animal.level} 모형 · 비교 막대를 밀면 선 왼쪽에 사람 시각이 보여요`;
     renderInfo(animal);
+    convert();
+  }
+
+  const copy = (img) => new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
+
+  /** 빛 조건과 동물에 맞춰 두 화면을 계산해 둠 */
+  function convert() {
+    if (!original) return;
+    const light = lightLevel();
+    humanView = VisionEngine.dim(copy(original), light);
+    // 뱀의 열 감지는 주변 빛의 영향을 받지 않음
+    const input = currentId === 'snake' ? copy(original)
+      : VisionEngine.dim(copy(original), light, NIGHT_GAIN[currentId] || 1);
+    converted = currentId === 'human' ? humanView : VisionEngine.applyVision(currentId, input, heatMap);
     render();
+  }
+
+  /** 막대 100 = 낮(1.0), 0 = 밤(0.02) */
+  const lightLevel = () => Math.pow(0.02, 1 - $('#light-slider').value / 100);
+
+  function selectGroup(id) {
+    const group = GROUPS.find(g => g.id === id);
+    $$('.group-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === id));
+    $$('.animal-btn').forEach(b => {
+      b.hidden = !!group.members && b.dataset.animal !== 'human' && !group.members.includes(b.dataset.animal);
+    });
   }
 
   /** 경계선 왼쪽은 사람, 오른쪽은 동물 */
@@ -199,7 +225,7 @@
     ctx.putImageData(converted, 0, 0);
     const split = Math.round(canvas.width * $('#compare-slider').value / 100);
     if (currentId !== 'human' && split > 0) {
-      ctx.putImageData(original, 0, 0, 0, 0, split, canvas.height);
+      ctx.putImageData(humanView, 0, 0, 0, 0, split, canvas.height);
       ctx.fillStyle = '#fff';
       ctx.fillRect(split - 1, 0, 3, canvas.height);
     }
@@ -243,7 +269,7 @@
     ctx.fillStyle = '#fff';
     ctx.font = `${size}px sans-serif`;
     const split = Number($('#compare-slider').value) > 0 && currentId !== 'human';
-    ctx.fillText(`${animal.name} 시각 모형 (${animal.level})${split ? ' · 왼쪽 사람 / 오른쪽 동물' : ''}`,
+    ctx.fillText(`${animal.name} 시각 모형 (${animal.level})${Number($('#light-slider').value) < 100 ? ' · 어두운 조건' : ''}${split ? ' · 왼쪽 사람 / 오른쪽 동물' : ''}`,
       size / 2, src.height + size * 1.3, out.width - size);
     ctx.fillText('실제 동물이 보는 모습과 다릅니다', size / 2, src.height + size * 2.5, out.width - size);
     out.toBlob(blob => {
@@ -258,7 +284,7 @@
 
   function goHome() {
     stopCamera();
-    original = converted = heatMap = null;
+    original = converted = humanView = heatMap = null;
     showScreen('home');
   }
 
@@ -295,6 +321,16 @@
       if (e.target.closest('.info-close')) $('#animal-info').classList.remove('visible');
     });
     $('#compare-slider').addEventListener('input', render);
+    $('#light-slider').addEventListener('input', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(convert);
+    });
+    $('#group-bar').innerHTML = GROUPS.map(g =>
+      `<button class="group-btn" data-group="${g.id}" aria-pressed="${g.id === 'all'}">${g.name}</button>`).join('');
+    $('#group-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.group-btn');
+      if (btn) selectGroup(btn.dataset.group);
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && $('#screen-camera').classList.contains('active')) goHome();
     });

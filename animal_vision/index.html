@@ -37,6 +37,11 @@
           <div class="preview-chip"><span>🦋</span><span>나비</span></div>
           <div class="preview-chip"><span>🐕</span><span>개</span></div>
           <div class="preview-chip"><span>🦐</span><span>갯가재</span></div>
+          <div class="preview-chip"><span>🐂</span><span>소</span></div>
+          <div class="preview-chip"><span>🐈</span><span>고양이</span></div>
+          <div class="preview-chip"><span>🦉</span><span>올빼미</span></div>
+          <div class="preview-chip"><span>🦭</span><span>물범</span></div>
+          <div class="preview-chip"><span>🪰</span><span>잠자리</span></div>
         </div>
 
         <div class="home-actions">
@@ -129,11 +134,17 @@
                  aria-label="경계선 위치: 왼쪽은 사람, 오른쪽은 동물">
           <span class="compare-label">동물</span>
         </div>
+        <div class="compare-row light-row">
+          <span class="compare-label">🌙 밤</span>
+          <input type="range" id="light-slider" min="0" max="100" value="100" aria-label="주변 밝기">
+          <span class="compare-label">낮 ☀️</span>
+        </div>
         <p id="model-note" aria-live="polite"></p>
       </div>
 
       <!-- 동물 선택 바 -->
       <div class="animal-bar-container">
+        <div id="group-bar" role="group" aria-label="동물 분류"></div>
         <div id="animal-bar" role="group" aria-label="동물 선택">
           <!-- JS에서 동적 생성 -->
         </div>

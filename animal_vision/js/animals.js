@@ -60,5 +60,63 @@ const ANIMALS = [
     model: '색상을 12칸 중 하나로 묶어 "비슷한 색은 같게 알아본다"는 가설을 단순하게 나타냈습니다. 자외선과 편광은 표현하지 않습니다.',
     question: '비슷한 두 색이 같은 색으로 묶인 곳을 찾아보세요.',
     source: ['Thoen 외, Science (2014)', 'https://research-information.bris.ac.uk/en/publications/a-different-form-of-color-vision-in-mantis-shrimp/']
+  },
+  {
+    id: 'cow', name: '소', nameEn: 'Cattle', emoji: '🐂',
+    themeColor: '#C98B5B', themeGradient: 'linear-gradient(135deg, #A0673C, #D9A577)',
+    spectrum: '청~황 중심', receptors: '원추세포 2종',
+    shortDesc: '2색 시각', level: '근거 있는 근사',
+    description: '소는 원추세포가 2종인 2색 시각 동물입니다. 사람처럼 빨강과 초록을 뚜렷하게 구별하기 어렵습니다.',
+    model: '사람의 적록 색각 이상 모형을 빌리고 약하게 흐리게 했습니다. 흐림 정도는 비교를 위한 설정값입니다.',
+    question: '투우사의 천이 파란색이라면 소의 반응이 달라질까요? 천의 색과 움직임 중 무엇이 중요할까요?',
+    source: ['Jacobs 외, Visual Neuroscience (1998)', 'https://www.cambridge.org/core/journals/visual-neuroscience/article/abs/photopigment-basis-for-dichromatic-color-vision-in-cows-goats-and-sheep/E270CD192AF4C864067FC49E3555743D']
+  },
+  {
+    id: 'cat', name: '고양이', nameEn: 'Cat', emoji: '🐈',
+    themeColor: '#F29E8E', themeGradient: 'linear-gradient(135deg, #E8786A, #F7B7A3)',
+    spectrum: '청~황 중심', receptors: '원추세포 + 많은 막대세포',
+    shortDesc: '어두운 곳에 강하고 덜 선명함', level: '단순화',
+    description: '고양이는 막대세포가 많고, 망막 뒤의 반사판(휘판)이 빛을 한 번 더 보내 줘 어두운 곳에서 잘 봅니다. 대신 세밀한 것을 보는 시력은 사람보다 낮습니다. 빛이 전혀 없으면 볼 수 없습니다.',
+    model: '2색 시각 근사에 흐림을 더하고, 어두울 때 사람보다 밝게 보이도록 했습니다. 흐림과 밝기 배율은 실제 측정값이 아닙니다.',
+    question: '빛 막대를 "밤"으로 옮기고 사람과 비교해 보세요.',
+    source: ['고양이와 사람의 어두운 곳 시각 비교 연구', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2724355']
+  },
+  {
+    id: 'owl', name: '올빼미', nameEn: 'Owl', emoji: '🦉',
+    themeColor: '#B7A98C', themeGradient: 'linear-gradient(135deg, #8D7B5C, #CBBE9F)',
+    spectrum: '종마다 다름', receptors: '막대세포 위주',
+    shortDesc: '적은 빛을 모으는 큰 눈', level: '단순화',
+    description: '올빼미는 큰 눈과 많은 막대세포로 적은 빛을 잘 모읍니다. 눈알을 거의 움직일 수 없어 머리를 돌려 주위를 봅니다.',
+    model: '야간의 막대세포 시각을 흑백으로 나타냈습니다. 올빼미에게도 원추세포가 있어 낮에 흑백으로만 본다는 뜻은 아닙니다.',
+    question: '어두워지면 사람 눈에서도 색이 사라지는 까닭은 무엇일까요?'
+  },
+  {
+    id: 'seal', name: '물범', nameEn: 'Seal', emoji: '🦭',
+    themeColor: '#7FB3C8', themeGradient: 'linear-gradient(135deg, #5A8EA3, #9CCBDD)',
+    spectrum: '원추세포 1종', receptors: '원추세포 1종 + 막대세포',
+    shortDesc: '원추세포만으로는 색 구별 불가', level: '단순화',
+    description: '조사된 물범과 고래류는 파란빛 담당 원추세포가 없습니다. 원추세포가 한 종류면 그 신호만으로는 색을 비교할 수 없습니다.',
+    model: '한 종류의 수용체가 받는 밝기처럼 흑백으로 나타냈습니다. 막대세포와의 상호작용이나 물속 환경은 표현하지 않습니다.',
+    question: '색상판에서 서로 구별되지 않는 칸을 찾아보세요.',
+    source: ['물범 색각 행동 연구, Animal Cognition', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4320766']
+  },
+  {
+    id: 'dragonfly', name: '잠자리', nameEn: 'Dragonfly', emoji: '🪰',
+    themeColor: '#7BD66F', themeGradient: 'linear-gradient(135deg, #4FB84A, #A6E58D)',
+    spectrum: '자외선 포함 (종마다 다름)', receptors: '겹눈 (수많은 낱눈)',
+    shortDesc: '낱눈이 모여 한 장면', level: '상상 표현',
+    description: '일부 잠자리의 겹눈 하나에는 낱눈이 약 3만 개 있습니다. 낱눈마다 같은 그림이 하나씩 보이는 것이 아니라, 각 낱눈이 맡은 방향의 빛이 모여 하나의 장면이 됩니다.',
+    model: '장면을 육각형 조각으로 나눠 원리를 과장해 보여줍니다. 조각 수와 크기는 실제와 다르며 색은 바꾸지 않았습니다.',
+    question: '"곤충은 같은 그림을 수백 개 본다"는 말은 왜 틀렸을까요?',
+    source: ['Natural History Museum, London', 'https://www.nhm.ac.uk/discover/amazing-eyes-vision-champions.html']
   }
 ];
+
+/** 분류 탭과 어두운 곳에서의 밝기 배율(비교용 설정값, 측정값 아님) */
+const GROUPS = [
+  { id: 'all', name: '전체' },
+  { id: 'color', name: '색', members: ['bee', 'butterfly', 'dog', 'cow', 'seal', 'mantis'] },
+  { id: 'night', name: '밤', members: ['cat', 'owl', 'snake'] },
+  { id: 'eye', name: '눈·감각', members: ['dragonfly', 'snake', 'mantis'] }
+];
+const NIGHT_GAIN = { cat: 5, owl: 8, dog: 2.5, cow: 2, seal: 3 };
