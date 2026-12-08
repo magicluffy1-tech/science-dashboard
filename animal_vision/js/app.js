@@ -19,10 +19,13 @@
   let pairMode = false;  // 직접 고른 두 사진 비교
   let liveId = 'human';
   let liveFrame = 0;
+  let navSeq = 0;        // 화면을 옮기면 증가. 늦게 도착한 사진을 버리는 데 사용
+  let small = null;      // 밝기 조절 중에 쓰는 작은 사본 { image, heat }
   const HFOV = 65;       // 카메라 긴 변의 화각을 65°로 가정
 
   // ─── 화면 ───
   function showScreen(id) {
+    navSeq++;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${id}`));
     if (id !== 'camera') cancelAnimationFrame(liveFrame);
     $('#animal-info').classList.remove('visible');
@@ -45,6 +48,7 @@
   }
 
   async function startCamera() {
+    navSeq++;
     stopCamera();
     const request = cameraRequest;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -70,7 +74,7 @@
       if (request !== cameraRequest) return;
       console.error('카메라 접근 실패:', err);
       stopCamera();
-      showScreen('home');
+      showScreen(original ? 'result' : 'home'); // 보던 사진이 있으면 유지
       showError('카메라에 접근할 수 없어요. 브라우저 권한을 확인해 주세요.');
     }
   }
@@ -85,7 +89,6 @@
     if (navigator.vibrate) navigator.vibrate(50);
     const chosen = liveId;
     loadSource(video, video.videoWidth, video.videoHeight);
-    stopCamera();
     selectAnimal(chosen);
   }
 
@@ -103,11 +106,10 @@
     ctx.drawImage(source, 0, 0, w, h);
     original = ctx.getImageData(0, 0, w, h);
     heatMap = heat;
+    small = null;
+    stopCamera(); // 화면을 그린 뒤에는 카메라를 끔
     setPairMode(false);
 
-    const result = $('#result-canvas');
-    result.width = w;
-    result.height = h;
     $('#light-slider').value = 100;
     showScreen('result');
     selectGroup('all');
@@ -128,7 +130,6 @@
   function liveLoop() {
     const video = $('#camera-video');
     const canvas = $('#live-canvas');
-    const started = performance.now();
     if (liveId !== 'human' && video.videoWidth) {
       const scale = Math.min(1, 420 / Math.max(video.videoWidth, video.videoHeight));
       const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
@@ -140,7 +141,6 @@
     } else {
       canvas.hidden = true;
     }
-    canvas.dataset.ms = Math.round(performance.now() - started);
     liveFrame = requestAnimationFrame(liveLoop);
   }
 
@@ -161,8 +161,10 @@
   async function comparePair() {
     const first = $('#pair-a').files[0], second = $('#pair-b').files[0];
     if (!first || !second) { showError('사진 두 장을 모두 골라 주세요.'); return; }
+    const seq = ++navSeq;
     try {
       const [a, b] = await Promise.all([readImage(first), readImage(second)]);
+      if (seq !== navSeq) return;
       loadSource(a, a.naturalWidth, a.naturalHeight);
       const c = document.createElement('canvas');
       c.width = original.width; c.height = original.height;
@@ -229,8 +231,15 @@
 
   function loadImageUrl(url, done) {
     const img = new Image();
-    img.onload = () => { loadSource(img, img.naturalWidth, img.naturalHeight); done && done(); };
-    img.onerror = () => { showError('이미지를 열 수 없어요. 다른 파일(JPG·PNG)을 골라 주세요.'); done && done(); };
+    const seq = ++navSeq;
+    img.onload = () => {
+      if (seq === navSeq) loadSource(img, img.naturalWidth, img.naturalHeight);
+      done && done();
+    };
+    img.onerror = () => {
+      if (seq === navSeq) showError('이미지를 열 수 없어요. 다른 파일(JPG·PNG)을 골라 주세요.');
+      done && done();
+    };
     img.src = url;
   }
 
@@ -317,16 +326,35 @@
 
   const copy = (img) => new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
 
-  /** 빛 조건과 동물에 맞춰 두 화면을 계산해 둠 */
-  function convert() {
+  /** 긴 변 420px 사본 (온도 지도 포함) */
+  function makeSmall() {
+    const k = Math.min(1, 420 / Math.max(original.width, original.height));
+    const w = Math.max(1, Math.round(original.width * k)), h = Math.max(1, Math.round(original.height * k));
+    const image = new ImageData(w, h);
+    const heat = heatMap && new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = Math.floor(y / k) * original.width + Math.floor(x / k);
+        image.data.set(original.data.subarray(p * 4, p * 4 + 4), (y * w + x) * 4);
+        if (heat) heat[y * w + x] = heatMap[p];
+      }
+    }
+    return { image, heat };
+  }
+
+  /** 빛 조건과 동물에 맞춰 두 화면을 계산. preview는 막대를 움직이는 동안의 빠른 계산 */
+  function convert(preview = false) {
     if (!original || pairMode) return;
+    if (preview && !small) small = makeSmall();
+    const source = preview ? small.image : original;
+    const heat = preview ? small.heat : heatMap;
     const light = lightLevel();
-    humanView = VisionEngine.dim(copy(original), light);
+    humanView = VisionEngine.dim(copy(source), light);
     // 뱀의 열 감지는 주변 빛의 영향을 받지 않음
-    const input = currentId === 'snake' ? copy(original)
-      : VisionEngine.dim(copy(original), light, NIGHT_GAIN[currentId] || 1);
+    const input = currentId === 'snake' ? copy(source)
+      : VisionEngine.dim(copy(source), light, NIGHT_GAIN[currentId] || 1);
     converted = currentId === 'human' ? humanView
-      : simulate(currentId, input, heatMap, $('#sharp-toggle').checked);
+      : simulate(currentId, input, heat, $('#sharp-toggle').checked);
     render();
   }
 
@@ -345,6 +373,10 @@
   function render() {
     if (!converted) return;
     const canvas = $('#result-canvas');
+    if (canvas.width !== converted.width || canvas.height !== converted.height) {
+      canvas.width = converted.width;
+      canvas.height = converted.height;
+    }
     const ctx = canvas.getContext('2d');
     ctx.putImageData(converted, 0, 0);
     const split = Math.round(canvas.width * $('#compare-slider').value / 100);
@@ -354,6 +386,9 @@
       ctx.fillRect(split - 1, 0, 3, canvas.height);
     }
   }
+
+  const refLink = (label, item) => (item && item.ref
+    ? `<p class="info-source">${label}: <a href="${item.ref[1]}" target="_blank" rel="noopener">${item.ref[0]}</a></p>` : '');
 
   function renderInfo(a) {
     const source = a.source
@@ -376,7 +411,9 @@
       ${fieldSvg(a.id)}
       <p class="info-desc"><strong>화면 표현 (${a.level})</strong><br>${a.model}</p>
       <p class="info-desc"><strong>생각해 보기</strong><br>${a.question}</p>
-      ${source}`;
+      ${source}
+      ${refLink('시력 수치 출처', ACUITY[a.id])}
+      ${refLink('시야 수치 출처', FIELD[a.id])}`;
   }
 
   /** 지금 보이는 화면에 동물 이름과 안내 문구를 붙여 저장 */
@@ -433,7 +470,7 @@
     $('#btn-retake').addEventListener('click', startCamera);
     $('#btn-gallery').addEventListener('click', () => $('#file-input').click());
     $('#file-input').addEventListener('change', handleFileSelect);
-    $('#sample-flower').addEventListener('click', () => loadImageUrl('test_flower.png'));
+    $('#sample-flower').addEventListener('click', () => loadImageUrl('test_flower.jpg'));
     $('#sample-color').addEventListener('click', colorSample);
     $('#sample-mouse').addEventListener('click', mouseSample);
     $('#btn-capture').addEventListener('click', capturePhoto);
@@ -457,7 +494,7 @@
       liveId = btn.dataset.animal;
       $$('.live-btn').forEach(b => b.setAttribute('aria-pressed', b === btn));
     });
-    $('#sharp-toggle').addEventListener('change', convert);
+    $('#sharp-toggle').addEventListener('change', () => convert());
     $('#btn-lab').addEventListener('click', () => { showScreen('lab'); drawLab(); });
     $('#lab-animal').innerHTML = ANIMALS.filter(a => a.id !== 'human' && ACUITY[a.id])
       .map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('');
@@ -465,14 +502,25 @@
     $('#lab-animal').addEventListener('change', drawLab);
     $('#lab-distance').addEventListener('input', drawLab);
     $('#btn-real').addEventListener('click', () => {
-      $$('#screen-real img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      $$('#screen-real img').forEach(img => {
+        if (img.naturalWidth) return;
+        const note = img.parentElement.querySelector('.img-error');
+        note.hidden = true;
+        img.hidden = false;
+        img.onerror = () => { img.hidden = true; note.hidden = false; };
+        img.src = img.dataset.src;
+      });
       showScreen('real');
     });
     $('#btn-pair').addEventListener('click', comparePair);
     $$('.btn-home').forEach(b => b.addEventListener('click', goHome));
     $('#light-slider').addEventListener('input', () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(convert);
+      frame = requestAnimationFrame(() => convert(true));
+    });
+    $('#light-slider').addEventListener('change', () => {
+      cancelAnimationFrame(frame);
+      convert();
     });
     $('#group-bar').innerHTML = GROUPS.map(g =>
       `<button class="group-btn" data-group="${g.id}" aria-pressed="${g.id === 'all'}">${g.name}</button>`).join('');
@@ -484,7 +532,7 @@
       if (document.hidden && $('#screen-camera').classList.contains('active')) goHome();
     });
 
-    if (new URLSearchParams(location.search).has('demo')) loadImageUrl('test_flower.png');
+    if (new URLSearchParams(location.search).has('demo')) loadImageUrl('test_flower.jpg');
   }
 
   document.addEventListener('DOMContentLoaded', init);

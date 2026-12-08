@@ -72,13 +72,42 @@ const VisionEngine = (() => {
     return img;
   }
 
+  /** 작은 σ용 가로·세로 가우시안 흐림 */
+  function gaussBlur(img, sigma) {
+    const { data, width: w, height: h } = img;
+    const r = Math.ceil(sigma * 3);
+    const kernel = [];
+    for (let k = -r; k <= r; k++) kernel.push(Math.exp(-k * k / (2 * sigma * sigma)));
+    const total = kernel.reduce((s, v) => s + v, 0);
+    const tmp = new Uint8ClampedArray(data);
+    const pass = (src, dst, dx, dy) => {
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let R = 0, G = 0, B = 0;
+          for (let k = -r; k <= r; k++) {
+            const j = (Math.min(h - 1, Math.max(0, y + k * dy)) * w + Math.min(w - 1, Math.max(0, x + k * dx))) * 4;
+            const q = kernel[k + r];
+            R += src[j] * q; G += src[j + 1] * q; B += src[j + 2] * q;
+          }
+          const i = (y * w + x) * 4;
+          dst[i] = R / total; dst[i + 1] = G / total; dst[i + 2] = B / total;
+        }
+      }
+    };
+    pass(data, tmp, 1, 0);
+    pass(tmp, data, 0, 1);
+    return img;
+  }
+
   /**
    * 시력(cpd)에 맞춘 흐림. ppd = 이미지에서 시야 1도에 해당하는 픽셀 수.
-   * cpd의 줄무늬 대비가 약 2%로 떨어지는 가우시안(σ = 0.445/cpd 도)을 상자 흐림 3회로 근사.
+   * cpd의 줄무늬 대비가 약 2%로 떨어지는 가우시안(σ = 0.445/cpd 도). 큰 σ는 상자 흐림 3회로 근사.
    */
   function acuityBlur(img, cpd, ppd) {
     if (!cpd) return img;
     const sigma = 0.445 / cpd * ppd;
+    if (sigma < 0.3) return img;              // 픽셀보다 훨씬 작은 흐림
+    if (sigma < 2) return gaussBlur(img, sigma); // 작은 흐림은 반올림 없이 직접 계산
     const radius = Math.min(Math.round((Math.sqrt(1 + 4 * sigma * sigma) - 1) / 2),
       Math.floor(Math.min(img.width, img.height) / 3));
     for (let i = 0; radius > 0 && i < 3; i++) boxBlur(img, radius);
@@ -131,11 +160,7 @@ const VisionEngine = (() => {
     return img;
   }
 
-  /** 개: Machado 외(2009) 제2색각 행렬(선형 RGB) + 약한 흐림. 사람 색각 모형을 빌린 근사 */
-  function applyDogVision(img) {
-    return dichromat(img);
-  }
-
+  /** 개·소·고양이: Machado 외(2009) 제2색각 행렬(선형 RGB). 사람 색각 모형을 빌린 근사 */
   function dichromat(img) {
     return mapPixels(img, (r, g, b) => {
       const R = LIN[r], G = LIN[g], B = LIN[b];
@@ -193,7 +218,7 @@ const VisionEngine = (() => {
     bee: applyBeeVision,
     snake: applySnakeVision,
     butterfly: applyButterflyVision,
-    dog: applyDogVision,
+    dog: dichromat,
     mantis: applyMantisVision,
     cow: dichromat,
     cat: dichromat,

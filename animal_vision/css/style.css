@@ -997,3 +997,7 @@ input:focus-visible {
 .madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
 .madeby b{font-weight:700}
 @media print{.madeby{display:none}}
+
+.img-error { padding: 16px; border: 1px dashed var(--border-glass); border-radius: var(--radius-sm); }
+.img-error[hidden], .page-body img[hidden] { display: none; }
+.live-note { font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 3px 10px; border-radius: var(--radius-full); }

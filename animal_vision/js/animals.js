@@ -47,7 +47,7 @@ const ANIMALS = [
     spectrum: '청~황 중심', receptors: '원추세포 2종 (약 429·555 nm)',
     shortDesc: '2색 시각', level: '근거 있는 근사',
     description: '개는 원추세포가 2종이어서 사람이 초록·노랑·빨강으로 구별하는 색들을 잘 구별하지 못합니다. 세밀한 것을 보는 시력은 사람보다 낮습니다.',
-    model: '사람의 적록 색각 이상 모형(Machado 2009)을 빌리고 시력 값에 따라 흐리게 했습니다. 야간 시력은 표현하지 않습니다.',
+    model: '사람의 적록 색각 이상 모형(Machado 2009)을 빌리고 시력 값에 따라 흐리게 했습니다. 밤 막대에서 사람보다 밝게 보이는 정도는 비교용 설정값입니다.',
     question: '빨간 공을 초록 잔디에 던지면 개가 찾기 쉬울까요?',
     source: ['Neitz 외, Visual Neuroscience (1989)', 'https://doi.org/10.1017/S0952523800004430']
   },
@@ -125,23 +125,26 @@ const NIGHT_GAIN = { cat: 5, owl: 8, dog: 2.5, cow: 2, seal: 3 };
  * 시력(cycles/degree). est: true 는 문헌값이 아닌 어림 설정값.
  * 뱀·갯가재는 비교할 값을 확인하지 못해 흐림을 넣지 않고, 잠자리는 겹눈 조각 표현을 사용.
  */
+const REF_CAVES = ['Caves 외 연구 소개, Duke University (2018)', 'https://today.duke.edu/2018/05/details-look-sharp-people-may-be-blurry-their-pets'];
+const REF_LIST = ['동물 시력 수치 모음, Empirical Imaging', 'https://www.empiricalimaging.com/knowledge-base/list-of-animal-spatial-acuities/'];
+const REF_FIELD = ['P. E. Miller, 개·고양이의 시각, VIN', 'https://vin.com/doc/?id=3844144'];
 const ACUITY = {
-  human: { cpd: 60 },
-  cat: { cpd: 8.5, note: '사람의 약 1/7' },
-  dog: { cpd: 10, est: true, note: '연구마다 차이가 큼' },
-  cow: { cpd: 2.6, note: '행동 실험(세로 줄무늬)' },
-  owl: { cpd: 11, note: '올빼미(Strix aluco), 밝은 조건' },
+  human: { cpd: 60, ref: REF_CAVES },
+  cat: { cpd: 8.5, note: '사람의 약 1/7', ref: REF_CAVES },
+  dog: { cpd: 10, est: true, note: '연구마다 차이가 큼', ref: REF_CAVES },
+  cow: { cpd: 2.6, note: '행동 실험(세로 줄무늬)', ref: ['Rehkämper 외(2000)를 인용한 비교 자료', 'https://www.researchgate.net/figure/Crescent-ordered-list-of-the-visual-acuity-of-different-species-We-estimated-a-mean_fig1_262598475'] },
+  owl: { cpd: 11, note: '올빼미(Strix aluco), 밝은 조건', ref: REF_LIST },
   seal: { cpd: 5, est: true },
-  bee: { cpd: 0.5, note: '일벌' },
-  butterfly: { cpd: 0.5, note: '독나비류(Heliconius) 측정값' },
-  dragonfly: { cpd: 2, note: '왕잠자리류', noBlur: true }
+  bee: { cpd: 0.5, note: '일벌', ref: REF_LIST },
+  butterfly: { cpd: 0.5, note: '독나비류(Heliconius) 측정값', ref: ['Heliconius 시력 연구, PMC', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10716659/'] },
+  dragonfly: { cpd: 2, note: '왕잠자리류', noBlur: true, ref: REF_LIST }
 };
 
 /** 좌우 시야(도). 값을 확인한 동물만 표시. */
 const FIELD = {
-  human: { deg: 180 },
-  cat: { deg: 200 },
-  dog: { deg: 240, note: '품종에 따라 다름' },
+  human: { deg: 180, ref: REF_FIELD },
+  cat: { deg: 200, ref: REF_FIELD },
+  dog: { deg: 240, note: '품종에 따라 다름', ref: REF_FIELD },
   cow: { deg: 330, note: '어림값 · 뒤쪽 몸에 가린 부분 제외' },
-  dragonfly: { deg: 355, note: '거의 360°' }
+  dragonfly: { deg: 355, note: '거의 360° (어림값)' }
 };
