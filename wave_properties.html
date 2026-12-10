@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>파동의 특성 시뮬레이션 v2.2.2</title>
+<style>
+  :root{
+    --bg:#0a0f1e; --panel:#121a30; --panel2:#0e1528; --line:#26335c;
+    --ink:#eef2ff; --sub:#a7b3d9; --dim:#7c89b5;
+    --violet:#8b7cff; --violet2:#6d5cff; --cyan:#38d6e8; --amber:#ffb84d; --pink:#ff7aa8;
+    --good:#3ddc97; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    line-height:1.55;
+  }
+  button,input,textarea{font:inherit}
+  button{min-height:44px; cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:10px 16px 24px}
+
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px;margin:2px 2px 10px}
+  header.top h1{font-size:clamp(22px,3.2vw,30px);line-height:1.18;margin:0;font-weight:800;letter-spacing:-.02em}
+  header.top h1 .hl{color:var(--violet)}
+  header.top p{margin:0;color:var(--sub);font-size:14px;max-width:560px}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .steps span{border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+    padding:5px 11px;font-size:13px;color:var(--sub)}
+  .steps b{color:var(--ink)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:12px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .panel h2{font-size:17px;margin:0 0 2px;font-weight:750}
+  .panel .desc{color:var(--sub);font-size:13.5px;margin:0 0 10px}
+
+  /* ---------- stage ---------- */
+  .stage-wrap{position:relative;border-radius:14px;overflow:hidden;background:#0b1226;border:1px solid var(--line)}
+  canvas#wave{display:block;width:100%;height:260px}
+  @media (max-width:560px){canvas#wave{height:260px}}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--sub);background:var(--panel2)}
+  .legend .sw{display:inline-block;width:22px;height:0;vertical-align:middle;margin-right:6px}
+  .legend .solid{border-top:3px solid var(--cyan);border-radius:2px}
+  .legend .dash{border-top:3px dashed #8fa0cc}
+  .stage-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .btn{border:1px solid var(--line);background:#182242;color:var(--ink);border-radius:12px;
+    padding:10px 16px;font-size:14.5px;font-weight:650}
+  .btn:hover{border-color:var(--violet)}
+  .btn[aria-pressed="true"]{background:var(--violet2);border-color:var(--violet2);color:#fff}
+  .btn.primary{background:var(--violet2);border-color:var(--violet2);color:#fff}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .ref-note{color:var(--dim);font-size:12.5px;margin:6px 2px 0}
+
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .readout{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .readout .k{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .readout .v{font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.25}
+  .readout .v small{font-size:14px;color:var(--sub);font-weight:600}
+  .readout.amp .v{color:var(--amber)} .readout.lam .v{color:var(--cyan)} .readout.fre .v{color:var(--violet)}
+  .tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .tag.on{color:#0a0f1e;background:var(--good);border-color:var(--good)}
+  .tag.auto{color:#0a0f1e;background:var(--cyan);border-color:var(--cyan)}
+
+  /* experiment row (실험 카드 5개, 캔버스 바로 위 한 줄) */
+  .exp-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .exp-row .btn{flex:1 1 118px;padding:11px 8px;font-size:13.5px;white-space:nowrap}
+  .exp-row .btn[aria-pressed="true"]{background:var(--violet2);border-color:var(--violet2);color:#fff}
+
+  /* experiment banner */
+  .xbanner{display:none;margin-top:10px;border:1px solid var(--violet);background:#171233;
+    border-radius:14px;padding:12px 14px}
+  .xbanner.open{display:block}
+  .xbanner .qt{font-size:17px;font-weight:750;margin:0 0 6px;line-height:1.45}
+  .xbanner .qd{color:var(--sub);font-size:14px;margin:0 0 12px}
+  .xbanner .doing{font-size:14px;color:var(--cyan);font-weight:700;margin:0 0 10px}
+  .xbanner .why{display:none;font-size:16.5px;font-weight:750;margin:0 0 12px;color:#ffe1a8}
+  .xbanner .why.show{display:block}
+  .xbanner .explain{display:none;background:#0e2a20;border:1px solid #1f5c43;border-radius:12px;
+    padding:13px 15px;font-size:15px;margin:0 0 12px}
+  .xbanner .explain.show{display:block}
+  .xbanner .row{display:flex;gap:10px;flex-wrap:wrap}
+
+  .notice{display:none;margin-top:12px;font-size:14px;color:#ffe1a8;background:#2a2110;
+    border:1px solid #6b5518;border-radius:12px;padding:11px 14px}
+  .notice.show{display:block}
+
+  /* tabs (파동 실험 / 진짜 소리) */
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tabs .btn[aria-pressed="true"]{background:var(--violet2);border-color:var(--violet2);color:#fff}
+  /* real sound view */
+  .real-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+  @media (max-width:880px){.real-grid{grid-template-columns:1fr}}
+  canvas#realWave{display:block;width:100%;height:220px;background:#0b1226;
+    border:1px solid var(--line);border-radius:14px}
+  .real-read{display:grid;gap:8px;margin-top:12px;font-size:15px}
+  .meter{display:inline-block;width:150px;height:10px;background:#1c2850;border-radius:99px;
+    overflow:hidden;vertical-align:middle}
+  .meter i{display:block;height:100%;width:0%;background:var(--amber)}
+  #realView .why{font-size:16px;font-weight:750;color:#ffe1a8;margin:12px 0 0;line-height:1.5}
+  #realView input[type=file]{font-size:14px;color:var(--sub)}
+  #realView h3{margin:0 0 8px;font-size:16px}
+
+  /* ---------- controls ---------- */
+  .mode-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mode-row .btn{padding:12px 8px}
+  .mode-note{color:var(--sub);font-size:13.5px;margin:10px 2px 0}
+  .ctrl{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--panel2)}
+  .ctrl.active{border-color:var(--good)}
+  .ctrl-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .ctrl-head .name{font-size:16px;font-weight:750}
+  .ctrl-head .sym{font-weight:800}
+  .ctrl.amp .sym{color:var(--amber)} .ctrl.lam .sym{color:var(--cyan)} .ctrl.fre .sym{color:var(--violet)}
+  .ctrl-head .val{margin-left:auto;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+  .ctrl-head .val small{color:var(--sub);font-size:13px;font-weight:600}
+  .lock-btn{margin-left:auto}
+  .ctrl-head .val + .lock-btn{margin-left:0}
+  .lock-btn{border:1px solid var(--line);background:#182242;color:var(--sub);border-radius:999px;
+    padding:6px 13px;font-size:13px;font-weight:700;min-height:36px}
+  .ctrl.active .lock-btn{background:var(--good);border-color:var(--good);color:#06251a}
+  .ctrl p{margin:1px 0 4px;color:var(--dim);font-size:12.5px}
+  input[type=range]{width:100%;height:28px;accent-color:var(--violet);margin:0}
+  .ctrl.amp input[type=range]{accent-color:var(--amber)}
+  .ctrl.lam input[type=range]{accent-color:var(--cyan)}
+  input[type=range]:disabled{opacity:.35}
+  .range-ends{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:-4px}
+
+  .sound{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  .sound h3{margin:0 0 4px;font-size:16px}
+  .sound p{color:var(--sub);font-size:13px;margin:0 0 8px}
+  .sound .map{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:8px 12px;font-size:13.5px;margin-bottom:8px}
+  .sound .map b{color:var(--violet)}
+  .sound .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .sound .state{color:var(--dim);font-size:13px}
+
+  /* ---------- below sections ---------- */
+  section.block{margin-top:10px}
+  /* compare strip + interpretation */
+  .compare{margin-top:10px;border:1px solid var(--line);background:var(--panel2);
+    border-radius:12px;padding:10px 14px}
+  .compare .cmp-line{font-size:16px;font-weight:650;line-height:1.6}
+  .compare .cmp-line .chg{color:var(--amber)}
+  .compare .interp{margin-top:12px}
+  /* folded sections (default collapsed) */
+  details.fold summary{font-size:18px;font-weight:750;cursor:pointer;list-style:none}
+  details.fold summary::-webkit-details-marker{display:none}
+  details.fold summary .fold-hint{font-size:13px;font-weight:600;color:var(--dim);margin-left:8px}
+  details.fold .desc{margin-top:10px}
+
+  .share-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.share-grid{grid-template-columns:1fr}}
+  label.flabel{display:block;font-size:14px;font-weight:700;margin:0 0 7px}
+  textarea,input[type=text]{width:100%;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;color:var(--ink);padding:12px 14px;font-size:15px}
+  textarea{min-height:46px;resize:vertical}
+  .code-box{background:#0b1226;border:1px dashed var(--violet);border-radius:12px;padding:13px 15px;
+    font-size:15px;margin:12px 0;word-break:break-all}
+  .code-box .code{font-weight:800;color:var(--cyan);letter-spacing:.02em}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .msg{font-size:13.5px;color:var(--dim)}
+  .msg.ok{color:var(--good)} .msg.err{color:var(--pink)}
+
+  .concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .concept{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:16px}
+  .concept .sym{font-size:26px;font-weight:800}
+  .concept.c1 .sym{color:var(--amber)} .concept.c2 .sym{color:var(--cyan)} .concept.c3 .sym{color:var(--violet)}
+  .concept h3{margin:4px 0 6px;font-size:16px}
+  .concept p{margin:0;color:var(--sub);font-size:14px}
+  footer{color:var(--dim);font-size:13px;margin:22px 2px 0}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>파동의 특성 <span class="hl">진폭 · 파장 · 진동수</span></h1>
+      <p>실험 카드 하나를 골라 눌러 보세요. 파형이 천천히 바뀌는 것을 같이 보고, 왜 그런지 이야기한 뒤 우리 반 해석을 적어 공유합니다.</p>
+    </div>
+    <div class="steps" aria-label="탐구 순서">
+      <span><b>1</b> 실험하기</span><span><b>2</b> 천천히 보기</span><span><b>3</b> 왜 그럴까?</span><span><b>4</b> 해석 공유</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="group" aria-label="화면 전환">
+    <button type="button" class="btn" id="tabWave" aria-pressed="true">파동 실험 화면</button>
+    <button type="button" class="btn" id="tabReal" aria-pressed="false">진짜 소리 화면</button>
+  </div>
+
+  <div id="waveView">
+  <div class="layout">
+    <!-- ===== stage ===== -->
+    <section class="panel" aria-label="파형 화면">
+      <div class="exp-row" id="expRow" role="group" aria-label="실험 카드"></div>
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="wave" aria-label="횡파 파형 그래프. 격자 한 칸이 1칸입니다."></canvas>
+        <div class="legend">
+          <span><span class="sw solid"></span>지금 파동</span>
+          <span><span class="sw dash"></span>기준 파형 (위상 고정, 멈춰 있음)</span>
+          <span>격자 한 칸 = 1칸</span>
+        </div>
+      </div>
+
+      <div class="readouts" aria-label="현재 값">
+        <div class="readout amp"><div class="k">진폭 A <span class="tag" id="tagAmp">고정</span></div>
+          <div class="v"><span id="rAmp">2.5</span> <small>칸</small></div></div>
+        <div class="readout lam"><div class="k">파장 λ <span class="tag" id="tagLam">고정</span></div>
+          <div class="v"><span id="rLam">8.0</span> <small>칸</small></div></div>
+        <div class="readout fre"><div class="k">진동수 f <span class="tag" id="tagFre">고정</span></div>
+          <div class="v"><span id="rFre">1.0</span> <small>Hz</small></div></div>
+      </div>
+
+      <div class="xbanner" id="xBanner" aria-live="polite">
+        <p class="qt" id="xTitle"></p>
+        <p class="qd" id="xDesc"></p>
+        <p class="doing" id="xDoing" style="display:none">바뀌는 중이에요. 파형이 어떻게 달라지는지 같이 보세요.</p>
+        <p class="why" id="xWhy"></p>
+        <p class="explain" id="xExplain"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="xExplainBtn" style="display:none">설명 보기</button>
+          <button type="button" class="btn" id="xReplayBtn" style="display:none">다시 보기</button>
+          <button type="button" class="btn" id="xSoundBeforeBtn" style="display:none">전 소리 1초 듣기</button>
+          <button type="button" class="btn" id="xSoundAfterBtn" style="display:none">후 소리 1초 듣기</button>
+          <button type="button" class="btn" id="xCloseBtn">실험 닫기</button>
+        </div>
+      </div>
+
+      <div class="compare" id="compareStrip" hidden>
+        <div class="cmp-line" id="cmpLine"></div>
+        <div class="interp">
+          <label class="flabel" for="interpretation">우리 반 해석 — 학생들이 말한 것을 받아 적어요</label>
+          <textarea id="interpretation" maxlength="200" placeholder="예: 진동수를 2배로 하니 마루 사이 간격이 절반으로 줄었다. (실험마다 따로 저장돼요)"></textarea>
+        </div>
+      </div>
+
+      <div class="notice" id="notice" role="status"></div>
+
+      <div class="stage-tools">
+        <button type="button" class="btn" id="playBtn" aria-pressed="true">파동 멈추기</button>
+        <button type="button" class="btn" id="refSetBtn">지금 파형을 기준으로</button>
+        <button type="button" class="btn" id="refToggleBtn" aria-pressed="true">기준 파형 보이기</button>
+      </div>
+      <p class="ref-note">기준 파형은 실험 시작 상태로 위상이 고정되어 멈춰 있습니다.
+        실험이 끝나면 파동도 멈춰 점선(전)과 실선(후)이 겹쳐 보이니, 마루의 높이와 마루 사이 간격으로 비교하세요.</p>
+    </section>
+
+    <!-- ===== controls ===== -->
+    <section class="panel" aria-label="변인 조절">
+      <h2>한 가지만 바꾸기</h2>
+      <p class="desc">바꿀 변인 하나만 열고 나머지는 고정합니다. 그래야 무엇 때문에 파형이 달라졌는지 알 수 있어요.</p>
+
+      <div class="mode-row" role="group" aria-label="매질 모드">
+        <button type="button" class="btn" id="modeSame" aria-pressed="true">같은 매질 (속력 일정)</button>
+        <button type="button" class="btn" id="modeFree" aria-pressed="false">자유 모드</button>
+      </div>
+      <p class="mode-note" id="modeNote">지금은 <b>같은 매질</b>입니다. 속력이 일정해서 진동수를 바꾸면 파장이,
+        파장을 바꾸면 진동수가 자동으로 따라 바뀝니다.</p>
+
+      <div class="ctrl amp" id="ctrlAmp">
+        <div class="ctrl-head"><span class="name">진폭</span><span class="sym">A</span>
+          <span class="val"><span id="vAmp">2.5</span> <small>칸</small></span>
+          <button type="button" class="lock-btn" data-lock="amp">이것만 바꾸기</button></div>
+        <p>중심에서 마루까지의 거리. 소리에서는 크기를 정합니다.</p>
+        <input type="range" id="ampRange" min="1" max="5" step="0.5" value="2.5" aria-label="진폭 (칸)">
+        <div class="range-ends"><span>1칸</span><span>5칸</span></div>
+      </div>
+
+      <div class="ctrl fre" id="ctrlFre">
+        <div class="ctrl-head"><span class="name">진동수</span><span class="sym">f</span>
+          <span class="val"><span id="vFre">1.0</span> <small>Hz</small></span>
+          <button type="button" class="lock-btn" data-lock="fre">이것만 바꾸기</button></div>
+        <p>1초 동안 진동하는 횟수. 소리에서는 음높이를 정합니다.</p>
+        <input type="range" id="freRange" min="0.5" max="2.5" step="0.1" value="1" aria-label="진동수 (Hz)">
+        <div class="range-ends"><span>0.5Hz</span><span>2.5Hz</span></div>
+      </div>
+
+      <div class="ctrl lam" id="ctrlLam">
+        <div class="ctrl-head"><span class="name">파장</span><span class="sym">λ</span>
+          <span class="val"><span id="vLam">8.0</span> <small>칸</small></span>
+          <button type="button" class="lock-btn" data-lock="lam">이것만 바꾸기</button></div>
+        <p>이웃한 마루와 마루 사이의 거리. 격자 칸 수로 세어 보세요.</p>
+        <input type="range" id="lamRange" min="3.2" max="16" step="0.1" value="8" aria-label="파장 (칸)">
+        <div class="range-ends"><span>3.2칸</span><span>16칸</span></div>
+      </div>
+
+      <div class="sound">
+        <h3>소리로 듣기 (1초)</h3>
+        <p>화면 파동은 눈으로 보기 쉽게 천천히 움직이는 모형이라 그대로는 들리지 않습니다.
+           소리는 귀로 듣는 실제 높이로 높여 들려줍니다. 화면의 진동수 숫자와 소리의 높이는 같지 않아요.</p>
+        <div class="map">화면 진동수 <b id="mapFre">1.0Hz</b> → 소리 음높이 <b id="mapSound">보통</b>
+          · 진폭이 클수록 소리가 큽니다</div>
+        <div class="row">
+          <button type="button" class="btn primary" id="soundBtn">지금 소리 1초 듣기</button>
+          <button type="button" class="btn" id="soundRefBtn">처음 파동의 소리 1초</button>
+          <span class="state" id="soundState">볼륨을 먼저 낮춰 두세요.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== share code ===== -->
+  <details class="panel block fold" id="shareFold" aria-label="내 파동 공유">
+    <summary>내 파동 공유하기 <span class="fold-hint">펼치기</span></summary>
+    <p class="desc">만든 파동을 코드로 바꿔 모둠·학급에 알려 주세요. 코드를 입력하면 같은 파형이 그대로 복원됩니다.</p>
+    <div class="share-grid">
+      <div>
+        <div class="code-box" id="codeBox">지금 파동 코드 <span class="code" id="codeText"></span>
+          <div style="color:var(--sub);font-size:13.5px;margin-top:4px" id="codeHuman"></div></div>
+        <div class="row">
+          <button type="button" class="btn primary" id="copyBtn">코드와 해석 복사하기</button>
+          <span class="msg" id="copyMsg" role="status"></span>
+        </div>
+      </div>
+      <div>
+        <label class="flabel" for="codeInput">받은 코드로 파형 불러오기</label>
+        <input type="text" id="codeInput" placeholder="예: A2.5-L8-F1-M" autocomplete="off" spellcheck="false">
+        <p class="msg" style="margin:8px 0 12px">A 진폭 · L 파장 · F 진동수 · M 같은 매질 / X 자유 모드</p>
+        <div class="row">
+          <button type="button" class="btn" id="restoreBtn">이 코드의 파형 열기</button>
+          <span class="msg" id="restoreMsg" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ===== concepts ===== -->
+  <details class="block fold" aria-label="개념 정리">
+    <summary>개념 정리 <span class="fold-hint">펼치기</span></summary>
+    <div class="concepts" style="margin-top:12px">
+      <div class="concept c1"><div class="sym">A</div><h3>진폭</h3>
+        <p>중심에서 마루까지의 거리입니다. 클수록 파동이 전하는 에너지가 크고, 소리는 크게 들립니다.</p></div>
+      <div class="concept c2"><div class="sym">λ</div><h3>파장</h3>
+        <p>이웃한 마루와 마루 사이의 거리입니다. 격자 칸 수로 직접 세어 확인할 수 있어요.</p></div>
+      <div class="concept c3"><div class="sym">f</div><h3>진동수</h3>
+        <p>1초 동안 진동하는 횟수(Hz)입니다. 클수록 소리의 음높이가 높습니다.
+           같은 매질에서는 속력이 일정해, 진동수가 커지면 파장은 짧아집니다.</p></div>
+    </div>
+  </details>
+
+  </div>
+
+  <!-- ===== real sound view ===== -->
+  <div id="realView" hidden>
+  <section class="panel" aria-label="진짜 소리 화면">
+    <h2>진짜 소리 — 실제 소리의 파형 보기</h2>
+    <p class="desc">이 화면은 <b>진짜 소리</b> 화면입니다. 지금 보는 파형은 실제 소리를 그대로 그린 것이에요.
+      위쪽 파동 실험 화면의 파형은 눈으로 보려고 천천히 만든 모형이니 헷갈리지 마세요.</p>
+    <p class="desc" style="color:var(--good)">소리는 저장되지 않아요. 마이크 소리는 이 기기 안에서만 분석하고, 녹음하거나 보내지 않습니다.</p>
+    <p class="desc">모둠당 1대(또는 이어폰)로 듣고, 마이크는 한 번에 한 모둠씩 켜요.</p>
+    <p class="desc" id="realHttpsNote">마이크는 보안 주소(https)에서만 열립니다. 드라이브 미리보기로 열면 마이크가 막힐 수 있으니, 공개 앱 링크로 열어 주세요.</p>
+
+    <div class="real-grid">
+      <div>
+        <canvas id="realWave" aria-label="실제 소리 파형"></canvas>
+        <div class="real-read">
+          <div>크기 <span class="meter"><i id="realAmpBar"></i></span> <b id="realAmpText">—</b></div>
+          <div>높낮이 <b id="realPitchText">—</b> <span id="realPitchWord"></span></div>
+          <div>음색 <span>파형 모양 그 자체예요. 같은 높이·같은 크기인데 모양이 다르면 음색이 다른 거예요.</span></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn primary" id="micBtn">내 목소리 듣기 (마이크 켜기)</button>
+          <button type="button" class="btn" id="micFreezeBtn" style="display:none">멈춰서 보기</button>
+          <button type="button" class="btn" id="micStopBtn" style="display:none">마이크 끄기</button>
+          <button type="button" class="btn" id="realClearBtn" style="display:none">파형 지우기</button>
+        </div>
+        <p class="msg" id="realMsg" role="status"></p>
+      </div>
+      <div>
+        <h3>악기 소리 — 같은 높이·같은 크기로 듣기</h3>
+        <p class="desc">모두 높이 440Hz, 같은 크기로 맞춥니다. 높이와 크기가 같은데 파형 모양이 어떻게 다른지 보세요.
+          악기 소리는 실제 녹음이 아니라, 악기마다 다른 배음(파형 모양)을 흉내 낸 합성 소리예요.
+          실제 녹음은 아래 [내 파일 불러오기]로 들어 보세요.</p>
+        <div class="row" id="instRow">
+          <button type="button" class="btn" data-inst="piano">피아노</button>
+          <button type="button" class="btn" data-inst="recorder">리코더</button>
+          <button type="button" class="btn" data-inst="guitar">기타</button>
+          <button type="button" class="btn" data-inst="violin">바이올린</button>
+          <button type="button" class="btn" data-inst="voice">목소리 '아~'</button>
+        </div>
+        <p class="msg" id="instMsg" role="status"></p>
+        <h3 style="margin-top:16px">실제 소리로 하는 실험</h3>
+        <div class="row" id="realExpRow">
+          <button type="button" class="btn" data-rexp="a">같은 높이로 크게·작게 말해 보자</button>
+          <button type="button" class="btn" data-rexp="b">낮은 소리에서 높은 소리로 올려 보자</button>
+          <button type="button" class="btn" data-rexp="c">같은 높이로 다른 악기를 들어 보자</button>
+        </div>
+        <p class="why" id="realExpWhy" style="display:none"></p>
+        <h3 style="margin-top:16px">내 파일 불러오기</h3>
+        <p class="desc">기기에 있는 소리 파일(녹음, 악기 연주)을 골라 파형을 봅니다. 파일은 이 기기 안에서만 열고, 보내지 않습니다.</p>
+        <input type="file" id="realFile" accept="audio/*">
+        <p class="msg" id="fileMsg" role="status"></p>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <footer>중학교 2학년 빛과 파동 · 파동의 특성 탐구용 모형입니다. 길이 단위는 격자 칸으로 통일했습니다. 진짜 소리 화면에서는 실제 소리를 씁니다. v2.2.2</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var V = 8; /* 같은 매질의 속력 (칸/초). f=1Hz일 때 λ=8칸 */
+  var state = {
+    amp:2.5, fre:1.0, lam:8.0,
+    mode:"same", lock:"fre",
+    playing:true, showRef:true,
+    ref:{amp:2.5, lam:8.0},
+    animating:false, experiment:null, expFrom:null, expTo:null, expFromSound:null
+  };
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n,d){ return n.toFixed(d); };
+  var clamp = function(n,a,b){ return Math.min(b,Math.max(a,n)); };
+  /* 화면 진동수를 소리 음높이 말로 바꾼다. 실제 Hz 숫자는 화면에 보이지 않게 한다. */
+  var pitchLabel = function(f){ return f < 0.9 ? "낮음" : (f < 1.7 ? "보통" : "높음"); };
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    state.playing = false;
+  }
+
+  /* ---------- notice ---------- */
+  var noticeHide = null;
+  function notice(text){
+    var el = $("notice");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(noticeHide);
+    noticeHide = setTimeout(function(){ el.classList.remove("show"); }, 6000);
+  }
+
+  /* ---------- core state sync ---------- */
+  function enforceSame(changed){
+    if (state.mode !== "same") return;
+    if (changed === "lam"){ state.fre = clamp(V / state.lam, 0.5, 2.5); state.lam = V / state.fre; }
+    else { state.lam = V / state.fre; }
+  }
+  function tagFor(key){
+    if (state.lock === key) return ["바꾸는 중","tag on"];
+    if (state.mode === "same" &&
+        ((state.lock === "fre" && key === "lam") || (state.lock === "lam" && key === "fre")))
+      return ["자동으로 바뀜","tag auto"];
+    return ["고정","tag"];
+  }
+  function syncUI(){
+    $("ampRange").value = state.amp;
+    $("freRange").value = state.fre;
+    $("lamRange").value = state.lam;
+    $("rAmp").textContent = fmt(state.amp,1); $("vAmp").textContent = fmt(state.amp,1);
+    $("rLam").textContent = fmt(state.lam,1); $("vLam").textContent = fmt(state.lam,1);
+    $("rFre").textContent = fmt(state.fre,1); $("vFre").textContent = fmt(state.fre,1);
+    $("mapFre").textContent = fmt(state.fre,1) + "Hz";
+    $("mapSound").textContent = pitchLabel(state.fre);
+
+    [["amp","Amp"],["lam","Lam"],["fre","Fre"]].forEach(function(pair){
+      var t = tagFor(pair[0]);
+      var el = $("tag" + pair[1]);
+      el.textContent = t[0]; el.className = t[1];
+      $("ctrl" + pair[1]).classList.toggle("active", state.lock === pair[0]);
+    });
+    $("ampRange").disabled = state.animating || state.lock !== "amp";
+    $("freRange").disabled = state.animating || state.lock !== "fre";
+    $("lamRange").disabled = state.animating || state.lock !== "lam";
+    document.querySelectorAll("#expRow .btn").forEach(function(b){ b.disabled = state.animating; });
+    document.querySelectorAll(".lock-btn").forEach(function(b){ b.disabled = state.animating; });
+    $("modeSame").disabled = state.animating;
+    $("modeFree").disabled = state.animating;
+    $("playBtn").disabled = state.animating;
+    $("soundBtn").disabled = state.animating;
+    $("soundRefBtn").disabled = state.animating;
+    $("refSetBtn").disabled = state.animating;
+    $("refToggleBtn").disabled = state.animating;
+    $("copyBtn").disabled = state.animating;
+    $("restoreBtn").disabled = state.animating;
+    document.querySelectorAll(".lock-btn").forEach(function(b){
+      var on = b.getAttribute("data-lock") === state.lock;
+      b.textContent = on ? "바꾸는 중" : "이것만 바꾸기";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("modeSame").setAttribute("aria-pressed", state.mode === "same" ? "true" : "false");
+    $("modeFree").setAttribute("aria-pressed", state.mode === "free" ? "true" : "false");
+    $("modeNote").innerHTML = state.mode === "same"
+      ? "지금은 <b>같은 매질</b>입니다. 속력이 일정해서 진동수를 바꾸면 파장이, 파장을 바꾸면 진동수가 자동으로 따라 바뀝니다."
+      : "지금은 <b>자유 모드</b>입니다. 파장과 진동수를 따로 정할 수 있어 매질이 달라진 경우처럼 속력도 함께 달라집니다.";
+    updateCode();
+  }
+
+  /* ---------- canvas ---------- */
+  var canvas = $("wave"), ctx = canvas.getContext("2d");
+  var X_MAX = 24, Y_MAX = 6.5, phase = 0, lastT = null;
+  function resize(){
+    var r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+  }
+  window.addEventListener("resize", resize);
+
+  function draw(now){
+    if (lastT === null) lastT = now;
+    var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (state.playing) phase += 2 * Math.PI * state.fre * dt;
+
+    var W = canvas.width, H = canvas.height;
+    if (!W || !H){ requestAnimationFrame(draw); return; }
+    var padL = W * 0.045, padR = W * 0.045, padT = H * 0.10, padB = H * 0.12;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var xToPx = function(x){ return padL + (x / X_MAX) * plotW; };
+    var yToPx = function(y){ return padT + ((Y_MAX - y) / (2 * Y_MAX)) * plotH; };
+    var dpr = window.devicePixelRatio || 1;
+
+    ctx.clearRect(0,0,W,H);
+    /* grid: 1칸 */
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx <= X_MAX; gx++){
+      ctx.strokeStyle = gx % 4 === 0 ? "rgba(120,140,200,.28)" : "rgba(120,140,200,.10)";
+      ctx.beginPath(); ctx.moveTo(xToPx(gx), padT); ctx.lineTo(xToPx(gx), padT + plotH); ctx.stroke();
+    }
+    for (var gy = -6; gy <= 6; gy++){
+      ctx.strokeStyle = gy === 0 ? "rgba(180,195,240,.55)" : "rgba(120,140,200,.12)";
+      ctx.beginPath(); ctx.moveTo(padL, yToPx(gy)); ctx.lineTo(padL + plotW, yToPx(gy)); ctx.stroke();
+    }
+    /* axis labels */
+    ctx.fillStyle = "#7c89b5";
+    ctx.font = (11 * dpr) + "px Pretendard, sans-serif";
+    ctx.textAlign = "center";
+    for (var lx = 0; lx <= X_MAX; lx += 4) ctx.fillText(lx + "칸", xToPx(lx), H - padB * 0.35);
+    ctx.textAlign = "left";
+    ctx.fillText("마루", padL + 4 * dpr, yToPx(state.amp) - 6 * dpr);
+    ctx.fillText("골", padL + 4 * dpr, yToPx(-state.amp) + 14 * dpr);
+
+    function wavePath(amp, lam, ph){
+      ctx.beginPath();
+      for (var px = 0; px <= plotW; px += 2){
+        var x = (px / plotW) * X_MAX;
+        var y = amp * Math.sin(2 * Math.PI * x / lam - ph);
+        var cx = padL + px, cy = yToPx(y);
+        if (px === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      }
+    }
+    /* reference: phase fixed at 0, never follows current wave */
+    if (state.showRef){
+      ctx.save();
+      ctx.setLineDash([5 * dpr, 4 * dpr]);
+      ctx.strokeStyle = "rgba(175,190,235,.9)";
+      ctx.lineWidth = 2.4 * dpr;
+      wavePath(state.ref.amp, state.ref.lam, 0);
+      ctx.stroke();
+      ctx.restore();
+      for (var rk = 0; rk < 10; rk++){
+        var rx = state.ref.lam * (0.25 + rk);
+        if (rx > X_MAX) break;
+        ctx.beginPath();
+        ctx.arc(xToPx(rx), yToPx(state.ref.amp), 4.5 * dpr, 0, 2*Math.PI);
+        ctx.fillStyle = "#dbe4ff"; ctx.fill();
+        ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = "#5a6ca8"; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(xToPx(rx + state.ref.lam / 2), yToPx(-state.ref.amp), 4.5 * dpr, 0, 2*Math.PI);
+        ctx.fillStyle = "#dbe4ff"; ctx.fill();
+        ctx.strokeStyle = "#5a6ca8"; ctx.stroke();
+      }
+    }
+    /* current wave */
+    ctx.strokeStyle = "#38d6e8";
+    ctx.lineWidth = 3.2 * dpr;
+    ctx.lineJoin = "round";
+    wavePath(state.amp, state.lam, phase);
+    ctx.stroke();
+
+    /* crest positions of current wave */
+    var crests = [];
+    var k0 = Math.floor((phase - Math.PI/2) / (2*Math.PI)) - 1;
+    for (var k = k0; k < k0 + 12; k++){
+      var cxk = state.lam * ((Math.PI/2 + phase) / (2*Math.PI) + k);
+      if (cxk >= 0 && cxk <= X_MAX) crests.push(cxk);
+    }
+    ctx.fillStyle = "#ffb84d";
+    crests.forEach(function(cxk){
+      ctx.beginPath();
+      ctx.arc(xToPx(cxk), yToPx(state.amp), 4 * dpr, 0, 2*Math.PI);
+      ctx.fill();
+    });
+
+    /* amplitude arrow at a crest near centre */
+    if (crests.length){
+      var mid = crests.reduce(function(a,b){ return Math.abs(b-12) < Math.abs(a-12) ? b : a; });
+      var ax = xToPx(mid);
+      ctx.strokeStyle = "#ffb84d"; ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.moveTo(ax, yToPx(0)); ctx.lineTo(ax, yToPx(state.amp)); ctx.stroke();
+      ctx.fillStyle = "#ffb84d"; ctx.textAlign = "left";
+      ctx.font = "700 " + (12.5 * dpr) + "px Pretendard, sans-serif";
+      ctx.fillText("진폭 " + fmt(state.amp,1) + "칸", ax + 8 * dpr, yToPx(state.amp/2));
+    }
+    /* wavelength double arrow between first two crests (fallback to troughs if <2 crests visible) */
+    var troughs = [];
+    for (var tk = k0; tk < k0 + 12; tk++){
+      var txk = state.lam * ((3*Math.PI/2 + phase) / (2*Math.PI) + tk);
+      if (txk >= 0 && txk <= X_MAX) troughs.push(txk);
+    }
+    var lamPair = crests.length >= 2 ? [crests[0], crests[1], yToPx(state.amp) - 16 * dpr]
+                : (troughs.length >= 2 ? [troughs[0], troughs[1], yToPx(-state.amp) + 20 * dpr] : null);
+    if (lamPair){
+      var x1 = xToPx(lamPair[0]), x2 = xToPx(lamPair[1]), ay = lamPair[2];
+      ctx.strokeStyle = "#38d6e8"; ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(x1, ay); ctx.lineTo(x2, ay);
+      ctx.moveTo(x1, ay - 5*dpr); ctx.lineTo(x1, ay + 5*dpr);
+      ctx.moveTo(x2, ay - 5*dpr); ctx.lineTo(x2, ay + 5*dpr);
+      ctx.stroke();
+      ctx.fillStyle = "#38d6e8"; ctx.textAlign = "center";
+      ctx.font = "700 " + (12.5 * dpr) + "px Pretendard, sans-serif";
+      ctx.fillText("파장 λ = " + fmt(state.lam,1) + "칸", (x1+x2)/2, ay + (crests.length >= 2 ? -7*dpr : 14*dpr));
+    }
+    requestAnimationFrame(draw);
+  }
+
+  /* ---------- controls ---------- */
+  document.querySelectorAll(".lock-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.lock = b.getAttribute("data-lock");
+      syncUI();
+    });
+  });
+  $("ampRange").addEventListener("input", function(e){ state.amp = parseFloat(e.target.value); syncUI(); });
+  $("freRange").addEventListener("input", function(e){
+    state.fre = parseFloat(e.target.value); enforceSame("fre"); syncUI();
+  });
+  $("lamRange").addEventListener("input", function(e){
+    state.lam = parseFloat(e.target.value); enforceSame("lam"); syncUI();
+  });
+  $("modeSame").addEventListener("click", function(){
+    if (state.mode === "same") return;
+    state.mode = "same"; enforceSame("fre"); syncUI();
+    notice("같은 매질 모드로 바꿨어요. 진동수는 그대로 두고 파장이 속력 일정 조건에 맞게 조정됐습니다.");
+  });
+  $("modeFree").addEventListener("click", function(){
+    if (state.mode === "free") return;
+    state.mode = "free"; syncUI();
+    notice("자유 모드로 바꿨어요. 이제 파장과 진동수를 따로 정할 수 있습니다.");
+  });
+
+  $("playBtn").addEventListener("click", function(){
+    state.playing = !state.playing;
+    this.textContent = state.playing ? "파동 멈추기" : "파동 움직이기";
+    this.setAttribute("aria-pressed", state.playing ? "true" : "false");
+  });
+  if (!state.playing){
+    $("playBtn").textContent = "파동 움직이기";
+    $("playBtn").setAttribute("aria-pressed", "false");
+  }
+  $("refSetBtn").addEventListener("click", function(){
+    state.ref = { amp: state.amp, lam: state.lam };
+    state.showRef = true;
+    $("refToggleBtn").setAttribute("aria-pressed", "true");
+    $("refToggleBtn").textContent = "기준 파형 보이기";
+    notice("지금 파형(진폭 " + fmt(state.amp,1) + "칸 · 파장 " + fmt(state.lam,1) +
+           "칸)을 기준으로 고정했어요. 기준 파형은 움직이지 않습니다.");
+  });
+  $("refToggleBtn").addEventListener("click", function(){
+    state.showRef = !state.showRef;
+    this.setAttribute("aria-pressed", state.showRef ? "true" : "false");
+    this.textContent = state.showRef ? "기준 파형 보이기" : "기준 파형 숨기기";
+  });
+
+  /* ---------- sound: exactly 1 second ---------- */
+  var audioCtx = null, soundBusy = false;
+  function playSound(freq, amp, label){
+    if (soundBusy) return;
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }catch(e){
+      $("soundState").textContent = "이 기기에서는 소리를 재생할 수 없어요.";
+      return;
+    }
+    soundBusy = true;
+    var t = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    var vol = clamp(0.02 + (amp - 1) / 4 * 0.105, 0.02, 0.125);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.05);
+    gain.gain.setValueAtTime(vol, t + 0.85);
+    gain.gain.linearRampToValueAtTime(0, t + 1.0);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 1.0);
+    $("soundState").textContent = label + " 재생 중… 1초 뒤 자동으로 멈춥니다.";
+    setTimeout(function(){
+      soundBusy = false;
+      $("soundState").textContent = "멈췄어요. 값을 바꿔 다시 들어 보세요.";
+    }, 1050);
+  }
+  $("soundBtn").addEventListener("click", function(){
+    playSound(state.fre * 220, state.amp,
+      "지금 소리 (음높이 " + pitchLabel(state.fre) + ") · 화면 진동수 " + fmt(state.fre,1) + "Hz");
+  });
+  $("soundRefBtn").addEventListener("click", function(){
+    playSound(220, 2.5, "처음 파동의 소리 (음높이 보통)");
+  });
+
+  /* ---------- experiment cards ---------- */
+  var EXPERIMENTS = [
+    { short:"실험 1 · 진폭 2배",
+      title:"실험 1 · 진폭만 2배로 키워 보자",
+      desc:"시작: 진폭 2.5칸 · 파장 8칸 · 진동수 1Hz. 진폭만 5칸으로 바꿉니다.",
+      mode:null, lock:"amp", sound:false,
+      base:{amp:2.5, fre:1.0, lam:8.0}, target:{amp:5.0},
+      why:"왜 마루는 높아지고, 마루 사이 간격은 그대로일까요?",
+      explain:"마루는 더 높아지고 골은 더 깊어졌어요. 파장과 진동수는 그대로입니다. 진폭은 중심에서 마루까지의 거리예요." },
+    { short:"실험 2 · 진동수 2배",
+      title:"실험 2 · 같은 매질에서 진동수를 2배로 올려 보자",
+      desc:"시작: 진동수 1Hz · 파장 8칸 (같은 매질). 진동수만 2Hz로 바꿉니다.",
+      mode:"same", lock:"fre", sound:false,
+      base:{amp:2.5, fre:1.0, lam:8.0}, target:{fre:2.0},
+      why:"왜 진동수가 커지면 마루 사이 간격이 좁아질까요?",
+      explain:"파장이 8칸에서 4칸으로 절반이 됐어요. 같은 매질에서는 속력이 일정해서, 진동수가 커진 만큼 파장이 짧아집니다." },
+    { short:"실험 3 · 진동수 절반",
+      title:"실험 3 · 같은 매질에서 진동수를 절반으로 낮춰 보자",
+      desc:"시작: 진동수 2Hz · 파장 4칸 (같은 매질). 진동수만 1Hz로 바꿉니다. 실험 2와 짝을 이룹니다.",
+      mode:"same", lock:"fre", sound:false,
+      base:{amp:2.5, fre:2.0, lam:4.0}, target:{fre:1.0},
+      why:"왜 진동수가 작아지면 마루 사이 간격이 넓어질까요?",
+      explain:"파장이 4칸에서 8칸으로 2배가 됐어요. 같은 매질에서는 속력이 일정해서, 진동수가 작아진 만큼 파장이 길어집니다." },
+    { short:"실험 4 · 진동수↑ 소리",
+      title:"실험 4 · 진동수를 높여 소리를 들어 보자",
+      desc:"시작: 진동수 1Hz. 진동수만 2Hz로 바꿉니다. 끝난 뒤 배너에서 전 소리와 후 소리를 번갈아 들어 비교하세요.",
+      mode:"same", lock:"fre", sound:true,
+      base:{amp:2.5, fre:1.0, lam:8.0}, target:{fre:2.0},
+      why:"왜 소리의 높이가 달라졌을까요?",
+      explain:"음높이가 높아졌어요. 진동수가 소리의 높낮이를 정합니다. 소리는 듣기 쉽게 높여 들려준 것이에요." },
+    { short:"실험 5 · 진폭↑ 소리",
+      title:"실험 5 · 진폭을 키워 소리를 들어 보자",
+      desc:"시작: 진폭 2칸 · 진동수 1Hz. 진폭만 4.5칸으로 바꿉니다. 끝난 뒤 배너에서 전 소리와 후 소리를 번갈아 들어 비교하세요.",
+      mode:null, lock:"amp", sound:true,
+      base:{amp:2.0, fre:1.0, lam:8.0}, target:{amp:4.5},
+      why:"왜 소리가 더 크게 들릴까요?",
+      explain:"소리가 더 크게 들려요. 진폭이 소리의 크기를 정하고, 음높이는 진동수가 정하므로 변하지 않았습니다." }
+  ];
+  var expRow = $("expRow");
+  EXPERIMENTS.forEach(function(exp){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.textContent = exp.short;
+    b.setAttribute("aria-label", exp.title + ". " + exp.desc);
+    b.addEventListener("click", function(){ runExperiment(exp); });
+    exp.btn = b;
+    expRow.appendChild(b);
+  });
+
+  /* 2초 전환: 값이 한 번에 튀지 않고 천천히 바뀐다.
+     전환 중에는 다른 실험·슬라이더·모드·재생·소리 입력을 받지 않는다(무시).
+     이유: 전환의 목적이 '바뀌는 과정을 눈으로 따라가는 것'인데, 중간에 다른 실험을
+     누르면 어느 실험의 변화인지 알 수 없고, 즉시 끝내면 '천천히 보기' 자체가 깨진다. */
+  var animFrame = null;
+  function finishExperiment(from, to, driveLam){
+    state.amp = to.amp; state.fre = to.fre; state.lam = to.lam;
+    enforceSame(driveLam ? "lam" : "fre");
+    to = { amp: state.amp, fre: state.fre, lam: state.lam };
+    state.expTo = to;
+    state.animating = false;
+    phase = 0; state.playing = false;
+    $("playBtn").textContent = "파동 움직이기";
+    $("playBtn").setAttribute("aria-pressed", "false");
+    syncUI();
+    var exp = state.experiment;
+    $("xWhy").textContent = "왜 그럴까? " + exp.why;
+    $("xWhy").classList.add("show");
+    $("xDoing").style.display = "none";
+    $("xExplain").classList.remove("show");
+    $("xExplainBtn").style.display = "";
+    $("xExplainBtn").textContent = "설명 보기";
+    $("xReplayBtn").style.display = "";
+    if (exp.sound){ $("xSoundBeforeBtn").style.display = ""; $("xSoundAfterBtn").style.display = ""; }
+    renderCompare(from, to);
+    $("compareStrip").hidden = false;
+  }
+  function animateExperiment(from, to){
+    state.animating = true;
+    state.playing = true;
+    $("playBtn").textContent = "파동 멈추기";
+    $("playBtn").setAttribute("aria-pressed", "true");
+    $("xDoing").style.display = "";
+    $("xWhy").classList.remove("show");
+    $("xExplain").classList.remove("show");
+    $("xExplainBtn").style.display = "none";
+    $("xReplayBtn").style.display = "none";
+    $("xSoundBeforeBtn").style.display = "none";
+    $("xSoundAfterBtn").style.display = "none";
+    syncUI();
+    var driveLam = to.lam !== from.lam;
+    var start = null;
+    function step(ts){
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / 2000);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      state.amp = from.amp + (to.amp - from.amp) * e;
+      if (driveLam){
+        state.lam = from.lam + (to.lam - from.lam) * e;
+        enforceSame("lam");
+      } else {
+        state.fre = from.fre + (to.fre - from.fre) * e;
+        enforceSame("fre");
+      }
+      syncUI();
+      if (p < 1){ animFrame = requestAnimationFrame(step); }
+      else { finishExperiment(from, to, driveLam); }
+    }
+    animFrame = requestAnimationFrame(step);
+  }
+  /* ---------- 우리 반 해석: 실험마다 따로 저장 (#24) ---------- */
+  var interpretations = {};
+  function saveInterpretation(){
+    if (state.experiment) interpretations[EXPERIMENTS.indexOf(state.experiment)] = $("interpretation").value;
+  }
+  function loadInterpretation(){
+    if (state.experiment) $("interpretation").value = interpretations[EXPERIMENTS.indexOf(state.experiment)] || "";
+  }
+  $("interpretation").addEventListener("input", function(){ saveInterpretation(); });
+
+  function runExperiment(exp){
+    if (state.animating) return; /* 전환 중 입력은 무시한다 */
+    saveInterpretation();
+    if (animFrame){ cancelAnimationFrame(animFrame); animFrame = null; }
+    EXPERIMENTS.forEach(function(e){
+      e.btn.setAttribute("aria-pressed", e === exp ? "true" : "false");
+    });
+    var modeChanged = exp.mode && exp.mode !== state.mode;
+    if (exp.mode) state.mode = exp.mode;
+    state.amp = exp.base.amp; state.fre = exp.base.fre; state.lam = exp.base.lam;
+    enforceSame("fre");
+    state.lock = exp.lock;
+    state.experiment = exp;
+    loadInterpretation();
+    state.ref = { amp: exp.base.amp, lam: state.lam };
+    state.showRef = true;
+    $("refToggleBtn").setAttribute("aria-pressed", "true");
+    $("refToggleBtn").textContent = "기준 파형 보이기";
+    var from = { amp: state.amp, fre: state.fre, lam: state.lam };
+    var to = {
+      amp: exp.target.amp !== undefined ? exp.target.amp : state.amp,
+      fre: exp.target.fre !== undefined ? exp.target.fre : state.fre,
+      lam: exp.target.lam !== undefined ? exp.target.lam : state.lam
+    };
+    state.expFrom = from; state.expTo = to;
+    /* 전 소리는 실험 시작 때 저장한 값으로 낸다 (#23, #25: 실험 5의 전 소리도 시작 진폭 2칸 기준) */
+    state.expFromSound = { amp: from.amp, fre: from.fre };
+    $("xTitle").textContent = exp.title;
+    $("xDesc").textContent = exp.desc + " 지금 보이는 파형이 시작 상태이고, 점선이 그 기준입니다.";
+    $("xExplain").textContent = exp.explain;
+    $("xBanner").classList.add("open");
+    if (modeChanged)
+      notice("이 실험은 같은 매질 전제라서, 매질 모드를 '같은 매질'로 바꿨어요.");
+    animateExperiment(from, to);
+  }
+  $("xExplainBtn").addEventListener("click", function(){
+    var el = $("xExplain");
+    var show = !el.classList.contains("show");
+    el.classList.toggle("show", show);
+    $("xExplainBtn").textContent = show ? "설명 닫기" : "설명 보기";
+  });
+  $("xReplayBtn").addEventListener("click", function(){
+    if (!state.experiment || state.animating) return;
+    var from = state.expFrom, to = state.expTo;
+    state.amp = from.amp; state.fre = from.fre; state.lam = from.lam;
+    enforceSame("fre");
+    animateExperiment(from, to);
+  });
+  $("xSoundBeforeBtn").addEventListener("click", function(){
+    var s = state.expFromSound || { amp: state.amp, fre: state.fre };
+    playSound(s.fre * 220, s.amp,
+      "실험 전 소리 (음높이 " + pitchLabel(s.fre) + ") · 화면 진동수 " + fmt(s.fre,1) + "Hz");
+  });
+  $("xSoundAfterBtn").addEventListener("click", function(){
+    playSound(state.fre * 220, state.amp,
+      "실험 후 소리 (음높이 " + pitchLabel(state.fre) + ") · 화면 진동수 " + fmt(state.fre,1) + "Hz");
+  });
+  $("xCloseBtn").addEventListener("click", function(){
+    if (state.animating) return;
+    saveInterpretation();
+    state.experiment = null;
+    EXPERIMENTS.forEach(function(e){ e.btn.setAttribute("aria-pressed", "false"); });
+    $("xBanner").classList.remove("open");
+    $("compareStrip").hidden = true;
+  });
+
+  /* ---------- 전·후 비교 줄 ---------- */
+  function renderCompare(from, to){
+    function cell(label, a, b, unit){
+      var changed = Math.abs(a - b) > 0.001;
+      return label + " " + fmt(a,1) + unit + " → " +
+        (changed ? "<b class=\"chg\">" + fmt(b,1) + unit + "</b>" : fmt(b,1) + unit);
+    }
+    $("cmpLine").innerHTML = "실험 전 → 후 · " +
+      cell("진폭", from.amp, to.amp, "칸") + " · " +
+      cell("파장", from.lam, to.lam, "칸") + " · " +
+      cell("진동수", from.fre, to.fre, "Hz");
+  }
+
+  /* ---------- share code ---------- */
+  function fmtCode(n){ return String(Number(n.toFixed(2))); }
+  function codeOf(){
+    return "A" + fmtCode(state.amp) + "-L" + fmtCode(state.lam) + "-F" + fmtCode(state.fre) +
+           "-" + (state.mode === "same" ? "M" : "X");
+  }
+  function updateCode(){
+    $("codeText").textContent = codeOf();
+    $("codeHuman").textContent =
+      "진폭 " + fmt(state.amp,1) + "칸 · 파장 " + fmt(state.lam,1) + "칸 · 진동수 " +
+      fmt(state.fre,1) + "Hz · " + (state.mode === "same" ? "같은 매질" : "자유 모드");
+  }
+  function fallbackCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+  $("copyBtn").addEventListener("click", function(){
+    var interp = $("interpretation").value.trim();
+    var text = "[내 파동] " + $("codeHuman").textContent + "\n코드: " + codeOf() +
+               (interp ? "\n우리 반 해석: " + interp : "");
+    var done = function(ok){
+      var m = $("copyMsg");
+      m.textContent = ok ? "복사했어요. 모둠 채팅이나 학습지에 붙여 넣으세요."
+                         : "복사가 막혔어요. 위 코드를 직접 적어 알려 주세요.";
+      m.className = "msg " + (ok ? "ok" : "err");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); });
+    } else done(fallbackCopy(text));
+  });
+  function restoreFromCode(raw){
+    var m = String(raw).toUpperCase().match(/A\s*([\d.]+)\s*[- ]\s*L\s*([\d.]+)\s*[- ]\s*F\s*([\d.]+)\s*[- ]\s*([MX])/);
+    if (!m) return false;
+    var amp = clamp(parseFloat(m[1]), 1, 5);
+    var lam = clamp(parseFloat(m[2]), 3.2, 16);
+    var fre = clamp(parseFloat(m[3]), 0.5, 2.5);
+    if ([amp,lam,fre].some(function(n){ return isNaN(n); })) return false;
+    state.mode = m[4] === "M" ? "same" : "free";
+    state.amp = amp; state.fre = fre; state.lam = lam;
+    if (state.mode === "same"){
+      if (Math.abs(lam * 10 - Math.round(lam * 10)) < 1e-6 && Math.abs(V / fre - lam) > 0.02){
+        enforceSame("lam");
+      } else {
+        enforceSame("fre");
+      }
+    }
+    saveInterpretation();
+    state.experiment = null;
+    $("xBanner").classList.remove("open");
+    $("compareStrip").hidden = true;
+    syncUI();
+    return true;
+  }
+  $("restoreBtn").addEventListener("click", function(){
+    var ok = restoreFromCode($("codeInput").value);
+    var m = $("restoreMsg");
+    m.textContent = ok ? "코드의 파형을 열었어요. 만든 모둠과 같은 파형인지 비교해 보세요."
+                       : "코드를 읽지 못했어요. A2.5-L8-F1-M 같은 모양인지 확인하세요.";
+    m.className = "msg " + (ok ? "ok" : "err");
+  });
+  $("codeInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter") $("restoreBtn").click();
+  });
+
+  /* ---------- tabs: 파동 실험 / 진짜 소리 ---------- */
+  function showTab(which){
+    $("waveView").hidden = which !== "wave";
+    $("realView").hidden = which !== "real";
+    $("tabWave").setAttribute("aria-pressed", which === "wave" ? "true" : "false");
+    $("tabReal").setAttribute("aria-pressed", which === "real" ? "true" : "false");
+    if (which === "real"){
+      sizeRealCanvas(); /* 캔버스 크기를 다시 정하면 그림이 지워지므로, 멈춰 있던 파형은 다시 그린다 (v2.2.2) */
+      if (realState.active && !realState.frozen){
+        if (!realState.rafId) realState.rafId = requestAnimationFrame(drawReal);
+      } else if (realState.lastDraw){
+        drawWaveform.apply(null, realState.lastDraw);
+      }
+    }
+  }
+  $("tabWave").addEventListener("click", function(){ showTab("wave"); });
+  $("tabReal").addEventListener("click", function(){ showTab("real"); });
+
+  /* ---------- real sound (진짜 소리, #26~#28, v2.2.2 수정) ----------
+     실제 소리를 분석한다. 마이크 소리는 기기 안에서만 분석하고 저장·전송하지 않는다.
+     악기 소리는 실제 녹음이 아니라 배음(파형 모양)을 흉내 낸 합성 소리이다.
+     실제 녹음은 [내 파일 불러오기]로 연다. */
+  var realState = { analyser:null, source:null, stream:null, rafId:null,
+                    frozen:false, active:false, lastPitch:0, pitchAt:0,
+                    sourceType:null, instKey:null, fileBuf:null,
+                    snapBuf:null, snapPeriod:0, snapSource:null, snapTimer:null, endTimer:null,
+                    ghostBuf:null, ghostPeriod:0, lastDraw:null };
+  var realBuf = null;
+  var INST_PITCH = 440;
+  var FILE_MAX_SEC = 10;
+  /* 화면 세로 배율. 악기는 크기가 같으므로 같은 배율로 그려야 크기 비교가 맞다.
+     마이크·파일도 고정 배율이라 '크게·작게 말하기'에서 파형 높이 차이가 그대로 보인다.
+     마이크 배율 3은 가정값이다(확인 필요: 학교 태블릿 마이크 크기). */
+  var DISPLAY_GAIN = { inst: 8, mic: 3, file: 3 };
+  function ensureAudio(){
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }catch(e){ return null; }
+  }
+  function ensureRealAnalyser(ctx){
+    if (!realState.analyser){
+      realState.analyser = ctx.createAnalyser();
+      realState.analyser.fftSize = 2048;
+    }
+    return realState.analyser;
+  }
+  function sizeRealCanvas(){
+    var c = $("realWave");
+    if (!c.getBoundingClientRect) return;
+    var r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (r.width > 0){ c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  }
+  /* 실수(-1~1) 파형을 읽는다. 8비트(256단계)로 읽으면 작은 소리가 계단처럼 그려져 음색 차이가 안 보인다 (v2.2.2) */
+  function readWave(an){
+    if (!realBuf || realBuf.length !== an.fftSize) realBuf = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(realBuf);
+    return realBuf;
+  }
+  /* 기본 진동수 추정: 자기상관(autocorrelation). 50~1000Hz 범위만 본다. */
+  function estimatePitch(buf, sampleRate){
+    var SIZE = buf.length, rms = bufRms(buf), j;
+    if (rms < 0.01) return { freq: 0, rms: rms };
+    var minP = Math.floor(sampleRate / 1000), maxP = Math.ceil(sampleRate / 50);
+    var bestOffset = -1, bestCorr = 0;
+    for (var lag = minP; lag <= maxP; lag++){
+      var c = 0;
+      for (j = 0; j < SIZE - lag; j++) c += buf[j] * buf[j + lag];
+      if (c > bestCorr){ bestCorr = c; bestOffset = lag; }
+    }
+    if (bestOffset < 0) return { freq: 0, rms: rms };
+    return { freq: sampleRate / bestOffset, rms: rms };
+  }
+  var pitchWord = function(f){ return f < 200 ? "낮음" : (f < 500 ? "보통" : "높음"); };
+  /* 파형 그리기: 시작점 맞춤(위로 올라가며 0을 지나는 점) + 추정 주기 3개분 확대 (#33).
+     높이를 못 찾으면 전체를 그린다. */
+  function findRiseStart(buf){
+    for (var i = 1; i < buf.length; i++){
+      if (buf[i - 1] < 0 && buf[i] >= 0) return i;
+    }
+    return 0;
+  }
+  function strokeWave(g, buf, period, gain, W, H){
+    var start = findRiseStart(buf);
+    var len = (period > 0) ? Math.min(Math.round(period * 3), buf.length - start) : (buf.length - start);
+    if (len < 10){ start = 0; len = buf.length; }
+    g.beginPath();
+    for (var i = 0; i < len; i++){
+      var x = i / (len - 1) * W;
+      var y = H / 2 - clamp(buf[start + i] * gain, -1, 1) * (H / 2) * 0.92;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  function drawWaveform(buf, period, showGhost, gain){
+    var c = $("realWave"), g = c.getContext("2d");
+    var W = c.width, H = c.height;
+    if (!W || !H) return;
+    realState.lastDraw = [buf, period, showGhost, gain];
+    var dpr = window.devicePixelRatio || 1;
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = "rgba(120,140,200,.25)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    /* #36: 앞서 붙잡은 악기 파형(점선)을 먼저 그려 지금 파형(실선)과 겹쳐 비교한다 */
+    if (showGhost && realState.ghostBuf){
+      g.strokeStyle = "rgba(255,225,168,.9)"; g.lineWidth = 2 * dpr;
+      g.setLineDash([6 * dpr, 5 * dpr]);
+      strokeWave(g, realState.ghostBuf, realState.ghostPeriod, DISPLAY_GAIN.inst, W, H);
+      g.setLineDash([]);
+    }
+    g.strokeStyle = "#38d6e8"; g.lineWidth = 2.5 * dpr;
+    strokeWave(g, buf, period, gain, W, H);
+  }
+  function bufRms(buf){
+    var sum = 0;
+    for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    return Math.sqrt(sum / buf.length);
+  }
+  function currentPeriod(){
+    return realState.lastPitch > 0 ? audioCtx.sampleRate / realState.lastPitch : 0;
+  }
+  function drawReal(){
+    if (!realState.active || realState.frozen) return;
+    var c = $("realWave");
+    if (!c.width || !c.height){ realState.rafId = null; return; } /* 숨겨진 탭에서는 그리지 않고, 탭을 열 때 다시 시작한다 */
+    var buf = readWave(realState.analyser);
+    var rms = bufRms(buf);
+    $("realAmpBar").style.width = Math.round(clamp(rms * 4, 0, 1) * 100) + "%";
+    $("realAmpText").textContent = rms < 0.01 ? "조용함" : (rms < 0.08 ? "작음" : (rms < 0.2 ? "보통" : "큼"));
+    var now = Date.now();
+    /* #35(⑤): 높낮이 계산(자기상관)은 0.15초에 한 번만 한다.
+       악기는 높이가 440Hz로 정해져 있으므로 계산하지 않는다 (v2.2.2). */
+    if (realState.sourceType !== "inst" && now - realState.pitchAt >= 150){
+      realState.pitchAt = now;
+      var est = estimatePitch(buf, audioCtx.sampleRate);
+      if (est.freq > 0){
+        realState.lastPitch = est.freq;
+        $("realPitchText").textContent = "약 " + Math.round(est.freq) + "Hz";
+        $("realPitchWord").textContent = "(" + pitchWord(est.freq) + ")";
+      }
+    }
+    drawWaveform(buf, currentPeriod(), false, DISPLAY_GAIN[realState.sourceType] || 3);
+    realState.rafId = requestAnimationFrame(drawReal);
+  }
+  /* #32: 선명한 구간의 파형을 붙잡아 두는 스냅샷. 소리가 끝나도 화면에 남는다. */
+  function captureSnapshot(source){
+    if (!realState.analyser) return;
+    var buf = readWave(realState.analyser);
+    var period = currentPeriod();
+    if (source !== "inst"){ realState.ghostBuf = null; realState.ghostPeriod = 0; }
+    realState.snapBuf = new Float32Array(buf);
+    realState.snapPeriod = period;
+    realState.snapSource = source;
+    realState.frozen = true;
+    if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+    drawWaveform(realState.snapBuf, period, source === "inst", DISPLAY_GAIN[source]);
+    var fb = $("micFreezeBtn");
+    fb.style.display = "";
+    fb.textContent = "다시 보기";
+    $("realClearBtn").style.display = "";
+  }
+  function clearSnapshot(){
+    realState.snapBuf = null; realState.snapPeriod = 0; realState.snapSource = null;
+    realState.ghostBuf = null; realState.ghostPeriod = 0;
+    realState.frozen = false; realState.lastDraw = null;
+    var c = $("realWave"), g = c.getContext("2d");
+    if (c.width && c.height) g.clearRect(0, 0, c.width, c.height);
+    var fb = $("micFreezeBtn");
+    fb.style.display = "none";
+    fb.textContent = "멈춰서 보기";
+    $("realClearBtn").style.display = "none";
+  }
+  function stopRealSource(){
+    realState.active = false; realState.frozen = false;
+    /* 앞 소리의 예약(스냅샷·종료)을 모두 지운다. 남아 있으면 뒤에 켠 마이크 그리기를 끈다 (v2.2.2) */
+    if (realState.snapTimer){ clearTimeout(realState.snapTimer); realState.snapTimer = null; }
+    if (realState.endTimer){ clearTimeout(realState.endTimer); realState.endTimer = null; }
+    realState.snapBuf = null; realState.snapPeriod = 0; realState.snapSource = null;
+    $("realClearBtn").style.display = "none";
+    if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+    if (realState.source){
+      try{ if (realState.source.stop) realState.source.stop(); }catch(e){}
+      try{ realState.source.disconnect(); }catch(e){}
+      realState.source = null;
+    }
+    if (realState.stream){
+      realState.stream.getTracks().forEach(function(t){ t.stop(); });
+      realState.stream = null;
+    }
+    /* 마이크가 꺼졌으므로 마이크 버튼도 꺼진 상태로 되돌린다 (v2.2.2) */
+    $("micBtn").style.display = "";
+    $("micStopBtn").style.display = "none";
+    $("micFreezeBtn").style.display = "none";
+    $("micFreezeBtn").textContent = "멈춰서 보기";
+  }
+  function realMsg(t){ $("realMsg").textContent = t; }
+
+  /* --- 마이크: 내 목소리 --- */
+  $("micBtn").addEventListener("click", function(){
+    if (!window.isSecureContext)
+      realMsg("마이크는 보안 주소(https)에서만 열립니다. 지금 주소에서는 마이크가 막힐 수 있어요. 공개 앱 링크로 열어 주세요.");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      realMsg("이 브라우저에서는 마이크를 열 수 없어요. 악기 소리와 내 파일 불러오기로 소리의 3요소를 볼 수 있어요.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      var ctx = ensureAudio();
+      if (!ctx){ realMsg("소리 장치를 열지 못했어요."); return; }
+      stopInstrument(); stopRealSource();
+      realState.ghostBuf = null; realState.ghostPeriod = 0;
+      realState.sourceType = "mic"; realState.lastPitch = 0; realState.pitchAt = 0;
+      realState.stream = stream;
+      realState.source = ctx.createMediaStreamSource(stream);
+      realState.source.connect(ensureRealAnalyser(ctx));
+      realState.active = true; realState.frozen = false;
+      sizeRealCanvas();
+      $("micBtn").style.display = "none";
+      $("micFreezeBtn").style.display = "";
+      $("micFreezeBtn").textContent = "멈춰서 보기";
+      $("micStopBtn").style.display = "";
+      realMsg("마이크를 켰어요. 말을 해 보세요. 파형이 실시간으로 그려집니다.");
+      if (realState.rafId) cancelAnimationFrame(realState.rafId);
+      realState.rafId = requestAnimationFrame(drawReal);
+    }).catch(function(){
+      realMsg("마이크를 열지 못했어요. 권한을 허용했는지 확인해 주세요. 안 되면 악기 소리와 내 파일 불러오기를 써 보세요.");
+    });
+  });
+  $("micFreezeBtn").addEventListener("click", function(){
+    /* 붙잡은 파형이 있으면 같은 소리를 다시 들려준다 (v2.2.2, 선생님 결정) */
+    if (realState.snapBuf){
+      if (realState.snapSource === "inst" && realState.instKey){ playInstrument(realState.instKey, true); }
+      else if (realState.snapSource === "file" && realState.fileBuf){ playFileBuffer(realState.fileBuf); }
+      return;
+    }
+    if (!realState.active) return;
+    realState.frozen = !realState.frozen;
+    this.textContent = realState.frozen ? "다시 보기" : "멈춰서 보기";
+    if (!realState.frozen){ realState.rafId = requestAnimationFrame(drawReal); }
+    else if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+  });
+  $("realClearBtn").addEventListener("click", function(){
+    clearSnapshot();
+    realMsg("붙잡은 파형을 지웠어요.");
+  });
+  $("micStopBtn").addEventListener("click", function(){
+    stopRealSource();
+    realMsg("마이크를 껐어요.");
+  });
+
+  /* --- 악기 소리: 같은 높이 440Hz, 같은 크기, 배음만 다르게 합성 --- */
+  var INSTRUMENTS = {
+    piano:    { label:"피아노",        harm:[1, 0.5, 0.28, 0.14, 0.07],        attack:0.005, decay:2.0 },
+    recorder: { label:"리코더",        harm:[1, 0.18, 0.06],                   attack:0.08,  decay:2.0 },
+    guitar:   { label:"기타",         harm:[1, 0.62, 0.42, 0.26, 0.15],       attack:0.003, decay:1.6 },
+    violin:   { label:"바이올린",      harm:[1, 0.85, 0.62, 0.45, 0.3, 0.2],   attack:0.25,  decay:2.0 },
+    voice:    { label:"목소리 '아~'", harm:[1, 0.9, 0.72, 0.5, 0.34, 0.2],    attack:0.12,  decay:2.0 }
+  };
+  var instNodes = null;
+  function stopInstrument(){
+    if (!instNodes) return;
+    instNodes.oscs.forEach(function(o){ try{ o.stop(); }catch(e){} });
+    try{ instNodes.master.disconnect(); }catch(e){}
+    instNodes = null;
+  }
+  function playInstrument(key, keepGhost){
+    var def = INSTRUMENTS[key]; if (!def) return;
+    var ctx = ensureAudio();
+    if (!ctx){ $("instMsg").textContent = "소리 장치를 열지 못했어요."; return; }
+    /* #36: 새 악기를 누르면 앞서 붙잡은 파형을 점선(기준)으로 남긴다.
+       '다시 보기'로 같은 악기를 다시 들을 때는 점선을 그대로 둔다. */
+    if (!keepGhost && realState.snapBuf && realState.snapSource === "inst"){
+      realState.ghostBuf = realState.snapBuf; realState.ghostPeriod = realState.snapPeriod;
+    }
+    stopInstrument(); stopRealSource();
+    /* #35(④): 배음 크기의 실효값으로 나눠 다섯 악기의 크기를 같게 맞춘다.
+       norm = 1 / sqrt(Σh²) → 합성 파형의 실효값이 악기마다 같아진다.
+       마스터 0.06일 때 실효값 ≈ 0.042, 가장 큰 피크(목소리) ≈ 0.097 < 상한 0.125 */
+    var norm = 1 / Math.sqrt(def.harm.reduce(function(a, h){ return a + h * h; }, 0));
+    var an = ensureRealAnalyser(ctx);
+    var t = ctx.currentTime;
+    var master = ctx.createGain();
+    master.gain.setValueAtTime(0, t);
+    master.gain.linearRampToValueAtTime(0.06, t + def.attack);
+    master.gain.setValueAtTime(0.06, t + Math.min(1.2, def.decay - 0.3));
+    master.gain.linearRampToValueAtTime(0, t + def.decay);
+    master.connect(ctx.destination);
+    master.connect(an);
+    var oscs = [];
+    def.harm.forEach(function(h, i){
+      var o = ctx.createOscillator();
+      o.type = "sine"; o.frequency.value = INST_PITCH * (i + 1);
+      var g = ctx.createGain(); g.gain.value = h * norm;
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + def.decay);
+      oscs.push(o);
+    });
+    instNodes = { oscs: oscs, master: master };
+    realState.sourceType = "inst"; realState.instKey = key;
+    realState.lastPitch = INST_PITCH; /* 3주기 확대는 정해진 높이(440Hz)로 한다 (v2.2.2) */
+    realState.active = true; realState.frozen = false;
+    sizeRealCanvas();
+    $("instMsg").textContent = def.label + " · 높이 440Hz · 같은 크기. 파형 모양을 보세요. 높이와 크기가 같은데 모양이 다르다는 것이 음색이에요.";
+    $("realPitchText").textContent = "약 440Hz";
+    $("realPitchWord").textContent = "(보통)";
+    if (realState.rafId) cancelAnimationFrame(realState.rafId);
+    realState.rafId = requestAnimationFrame(drawReal);
+    /* #32: 소리가 가장 선명한 0.3초 무렵 파형을 붙잡아 소리가 끝나도 남긴다 */
+    realState.snapTimer = setTimeout(function(){ realState.snapTimer = null; captureSnapshot("inst"); }, 300);
+    realState.endTimer = setTimeout(function(){
+      realState.endTimer = null;
+      realState.active = false;
+      if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+    }, def.decay * 1000 + 100);
+  }
+  document.querySelectorAll("#instRow .btn").forEach(function(b){
+    b.addEventListener("click", function(){ playInstrument(b.getAttribute("data-inst"), false); });
+  });
+
+  /* --- 실제 소리 실험 카드 3개 (#27) --- */
+  var REAL_EXPS = {
+    a: "같은 높이로 크게·작게 말해 보세요. 왜 그럴까? 소리가 커지면 파형의 무엇이 달라질까요? 크기 막대와 파형의 높이를 보세요.",
+    b: "낮은 소리에서 높은 소리로 올려 보세요. 왜 그럴까? 소리가 높아지면 파형의 무엇이 달라질까요? 높낮이 숫자와 파형의 간격을 보세요.",
+    c: "같은 높이로 다른 악기를 들어 보세요. 왜 그럴까? 높이와 크기가 같은데 파형 모양은 왜 다를까요? 음색은 파형 모양 그 자체예요."
+  };
+  document.querySelectorAll("#realExpRow .btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      var el = $("realExpWhy");
+      el.textContent = REAL_EXPS[b.getAttribute("data-rexp")];
+      el.style.display = "";
+    });
+  });
+
+  /* --- 내 파일 불러오기: 기기 안에서만 열고 보내지 않는다. 10초까지만 들려준다 (v2.2.2, 선생님 결정) --- */
+  function playFileBuffer(buf){
+    var ctx = ensureAudio();
+    if (!ctx){ $("fileMsg").textContent = "소리 장치를 열지 못했어요."; return; }
+    stopInstrument(); stopRealSource();
+    var an = ensureRealAnalyser(ctx);
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(an);
+    src.connect(ctx.destination);
+    var playSec = Math.min(buf.duration, FILE_MAX_SEC);
+    realState.source = src;
+    realState.sourceType = "file"; realState.fileBuf = buf;
+    realState.lastPitch = 0; realState.pitchAt = 0;
+    realState.active = true; realState.frozen = false;
+    realState.ghostBuf = null; realState.ghostPeriod = 0;
+    sizeRealCanvas();
+    src.start(0, 0, playSec);
+    $("fileMsg").textContent = (buf.duration > FILE_MAX_SEC ? "10초까지만 들려줘요. " : "") +
+      "파일을 재생 중이에요. 파형·크기·높낮이를 보세요. 파일은 이 기기 안에서만 열고, 보내지 않습니다.";
+    if (realState.rafId) cancelAnimationFrame(realState.rafId);
+    realState.rafId = requestAnimationFrame(drawReal);
+    /* #32: 파일은 재생이 끝나기 직전 파형을 남긴다 (짧은 파일 포함) */
+    var snapDelay = Math.min(Math.max(30, playSec * 500), Math.max(80, (playSec - 0.15) * 1000));
+    realState.snapTimer = setTimeout(function(){ realState.snapTimer = null; captureSnapshot("file"); }, snapDelay);
+    realState.endTimer = setTimeout(function(){
+      realState.endTimer = null;
+      realState.active = false;
+      if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+    }, playSec * 1000);
+  }
+  $("realFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var ctx = ensureAudio();
+    if (!ctx){ $("fileMsg").textContent = "소리 장치를 열지 못했어요."; return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      ctx.decodeAudioData(reader.result).then(playFileBuffer).catch(function(){
+        $("fileMsg").textContent = "이 파일은 읽지 못했어요. 다른 소리 파일로 다시 해 보세요.";
+      });
+    };
+    reader.readAsArrayBuffer(f);
+  });
+
+  /* ---------- init ---------- */
+  resize();
+  syncUI();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
