@@ -7,7 +7,7 @@
 <meta name="claude:search" content="계절이 생기는 까닭을 보여 주는 인터랙티브 과학 시뮬레이션입니다. 우주에서 본 지구의 공전과 기울어진 자전축, 그리고 지표에서 본 한낮의 태양 고도와 낮의 길이를 나란히 보여 줍니다. 춘분·하지·추분·동지 버튼과 자전축 0°/23.5° 전환, 결과 가리기로 예측하고 확인하며, 황도 12궁 고리로 계절마다 한밤중에 보이는 별자리도 확인합니다. 어두운 우주 배경의 중학교 과학 수업 자료입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* v0.5.1 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
+/* v0.5.2 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
 :root{color-scheme:dark;
   --bg:#0a0f1e; --panel:#121a30; --panel2:#18223d; --line:#26314f;
   --text:#e8ecf7; --muted:#9aa5c4; --violet:#8b7cff; --cyan:#38d6e8;
@@ -232,7 +232,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     </div>
   </details>
 
-  <footer>v0.5.1 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
+  <footer>v0.5.2 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
 </div>
 
 <script>
@@ -547,8 +547,10 @@ footer{font-size:12px;color:var(--muted);text-align:right}
   // v0.5: 1m 막대와 그림자. 그림자 길이 = 1 ÷ tan(고도)
   const shadowM = alt => alt > 0 ? 1 / Math.tan(alt * D2R) : Infinity;
   function drawStick(g, base, top, tip, label, lx, ly, align) {
-    g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 5; g.lineCap = 'round';
+    g.lineCap = 'round';   // 어두운 땅에서도 보이게 밝은 테두리를 두른 그림자
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 9;
     g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(tip[0], tip[1]); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineWidth = 6; g.stroke();
     g.strokeStyle = '#d9b26f'; g.lineWidth = 4;
     g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(top[0], top[1]); g.stroke(); g.lineCap = 'butt';
     g.font = '600 13px ' + FONT; g.fillStyle = '#e8ecf7'; g.textAlign = align || 'center'; g.textBaseline = 'middle';
@@ -564,12 +566,37 @@ footer{font-size:12px;color:var(--muted);text-align:right}
   }
 
   // 옆에서 보기: 각도기는 고도만 잰다. 자전 중에는 지금 고도로 오르내리고 방향은 글자로 알려 준다
+  // v0.5.2: 지금 태양 고도에 따라 하늘과 땅의 밝기를 바꾼다 (밤 → 새벽·노을 → 낮)
+  const SKY = [   // [고도, 하늘 위, 하늘 아래(지평선), 땅, 땅 판]
+    [-12, [5, 8, 22], [12, 20, 46], [9, 16, 13], [16, 32, 24]],
+    [-4, [16, 22, 60], [70, 52, 92], [14, 24, 19], [24, 44, 33]],
+    [3, [32, 58, 120], [214, 128, 72], [20, 36, 28], [34, 62, 44]],
+    [15, [30, 72, 150], [84, 136, 196], [26, 48, 34], [44, 84, 56]],
+    [35, [28, 84, 170], [92, 152, 212], [30, 56, 38], [50, 96, 62]]];
+  function skyAt(a) {
+    let i = 0; while (i < SKY.length - 2 && a > SKY[i + 1][0]) i++;
+    const A = SKY[i], B = SKY[i + 1], t = Math.max(0, Math.min(1, (a - A[0]) / (B[0] - A[0])));
+    const mix = k => 'rgb(' + A[k].map((x, j) => Math.round(x + (B[k][j] - x) * t)).join(',') + ')';
+    return { top: mix(1), bot: mix(2), ground: mix(3), plate: mix(4), night: Math.max(0, Math.min(1, (-a - 2) / 10)) };
+  }
+  // 밤에는 별이 보인다
+  const NSTARS = Array.from({ length: 46 }, (_, i) => [((i * 97) % 100) / 100, ((i * 61 + 17) % 100) / 100, (i % 3) * 0.4 + 0.6]);
+  function paintSky(g, w, hz, H, a) {
+    const c = skyAt(a), sky = g.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, c.top); sky.addColorStop(1, c.bot);
+    g.fillStyle = sky; g.fillRect(0, 0, w, H);
+    if (c.night > 0) {
+      g.fillStyle = 'rgba(255,255,255,' + (0.8 * c.night) + ')';
+      for (const [x, y, z] of NSTARS) { g.beginPath(); g.arc(x * w, y * hz * 0.92, z, 0, 7); g.fill(); }
+    }
+    return c;
+  }
+  // 하늘 밝기에 쓸 고도: 자전 중이거나 지금 모드면 지금 고도, 아니면 한낮 고도
+  const skyAlt = (d, hAng) => Math.asin(Math.max(-1, Math.min(1, sunHz(d, hAng)[2]))) / D2R;
   function drawSide(g, split, gy, H, alt, nowAlt, v) {
     const north = S.lat > 0;
-    const sky = g.createLinearGradient(0, 0, 0, gy);
-    sky.addColorStop(0, '#0e1a3d'); sky.addColorStop(1, '#22406f');
-    g.fillStyle = sky; g.fillRect(0, 0, split, gy);
-    g.fillStyle = '#15231e'; g.fillRect(0, gy, split, H - gy);
+    const c = paintSky(g, split, gy, gy, nowAlt);
+    g.fillStyle = c.ground; g.fillRect(0, gy, split, H - gy);
     g.strokeStyle = '#3c5a4c'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, gy); g.lineTo(split, gy); g.stroke();
 
     const ox = split * 0.3, r = Math.min(split * 0.6, gy * 0.84);
@@ -601,7 +628,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
       drawSun(g, sx, sy, 15);
     }
     if (up) {   // 옆에서 보기: 태양 반대쪽(왼쪽)으로 그림자
-      const hs = r * 0.16, bx = ox - 46, L = Math.min(hs / Math.tan(A), bx - 8);
+      const hs = r * 0.16, bx = ox + 70, L = Math.min(hs / Math.tan(A), bx - 8);   // 그림자가 사람 쪽(북쪽)으로 길게 뻗을 자리
       drawStick(g, [bx, gy], [bx, gy - hs], [bx - L, gy], shadowLabel(nowAlt), 12, gy + 40, 'left');
     }
     drawPerson(g, ox, gy);
@@ -622,16 +649,14 @@ footer{font-size:12px;color:var(--muted);text-align:right}
 
   // 하늘 반구 보기: 남쪽 위에서 비스듬히 내려다본 하늘. 흰 선 = 오늘 태양이 지나가는 길
   function drawDome(g, split, H, d, hAng) {
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0e1a3d'); sky.addColorStop(1, '#22406f');
-    g.fillStyle = sky; g.fillRect(0, 0, split, H);
     const E = 20 * D2R, se = Math.sin(E), ce = Math.cos(E);
     const cx = split / 2, cy = H * 0.64, R = Math.min(split * 0.4, (cy - 34) / ce, (H - cy - 26) / se);
+    const c = paintSky(g, split, cy, H, skyAlt(d, hAng));
     if (!(R > 20)) return;
     const P = v => [cx + v[0] * R, cy - (v[2] * ce + v[1] * se) * R];
-    g.fillStyle = '#15231e'; g.fillRect(0, cy + R * se + 2, split, H);
+    g.fillStyle = c.ground; g.fillRect(0, cy + R * se + 2, split, H);
     g.strokeStyle = 'rgba(232,236,247,.18)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, Math.PI, 0); g.stroke();
-    g.beginPath(); g.ellipse(cx, cy, R, R * se, 0, 0, 7); g.fillStyle = '#1d3a2c'; g.fill();
+    g.beginPath(); g.ellipse(cx, cy, R, R * se, 0, 0, 7); g.fillStyle = c.plate; g.fill();
     g.strokeStyle = '#6fd19a'; g.lineWidth = 1.5; g.stroke();
     const path = (dd, col, w) => {
       g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let on = false;
@@ -674,11 +699,9 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     const oy = H * 0.72, ox = split * 0.5, r = Math.min(split * 0.42, (oy - 30) / ce, (H - oy - 34) / se);
     if (!(r > 20)) return;   // 캔버스 크기가 잡히기 전
     const P = v => [ox - sgn * v[1] * r, oy - (v[2] * ce + v[0] * se) * r];
-    const sky = g.createLinearGradient(0, 0, 0, oy);
-    sky.addColorStop(0, '#0e1a3d'); sky.addColorStop(1, '#22406f');
-    g.fillStyle = sky; g.fillRect(0, 0, split, H);
-    g.fillStyle = '#15231e'; g.fillRect(0, oy + r * se, split, H);
-    g.beginPath(); g.ellipse(ox, oy, r, r * se, 0, 0, 7); g.fillStyle = '#1d3a2c'; g.fill();
+    const c = paintSky(g, split, oy, H, skyAlt(d, hAng));
+    g.fillStyle = c.ground; g.fillRect(0, oy + r * se, split, H);
+    g.beginPath(); g.ellipse(ox, oy, r, r * se, 0, 0, 7); g.fillStyle = c.plate; g.fill();
     g.strokeStyle = '#3c5a4c'; g.lineWidth = 2; g.stroke();
     // 각도기
     const M = (a, k) => P([0, -sgn * Math.cos(a * D2R) * k, Math.sin(a * D2R) * k]);
