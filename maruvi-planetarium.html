@@ -3728,7 +3728,7 @@ const C={open:false,el:null,cv:null,g:null,yaw:180,pitch:26,dist:2.9,follow:true
 
 const st=document.createElement('style');
 st.textContent=`
-#sphereP{position:absolute;left:0;top:0;bottom:0;width:min(460px,94vw);padding:12px 14px 96px;display:none;overflow:auto;z-index:7;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.55}
+#sphereP{position:absolute;left:0;top:0;bottom:0;width:min(460px,94vw);padding:12px 14px 96px;display:none;overflow:auto;overflow-x:hidden;scrollbar-gutter:stable;z-index:7;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.55}
 #sphereP h2{margin:0;font-size:16px;color:var(--acc)}
 #sphereP canvas{width:100%;display:block;border-radius:10px;background:#050a18;border:1px solid var(--line);touch-action:none;cursor:grab;margin-top:8px}
 #sphereP .ctl{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -3789,7 +3789,9 @@ const app=(M,x,y,z)=>[M[0]*x+M[1]*y+M[2]*z,M[3]*x+M[4]*y+M[5]*z,M[6]*x+M[7]*y+M[
 
 // ------------------------------------------------------------- 그리기
 function sizeCanvas(){
-  const w=Math.max(260,C.cv.clientWidth||400), h=Math.round(w*0.86), dpr=Math.min(window.devicePixelRatio||1,2);
+  // 스크롤바가 생겼다 사라지며 크기가 계속 바뀌는(흔들림) 것을 막기 위해, 작은 폭 변화는 무시해요
+  let w=Math.max(260,C.cv.clientWidth||400); if(C.w&&Math.abs(w-C.w)<24)w=C.w; C.w=w;
+  const h=Math.round(w*0.86), dpr=Math.min(window.devicePixelRatio||1,2);
   if(C.cv.width!==Math.round(w*dpr)||C.cv.height!==Math.round(h*dpr)){C.cv.style.height=h+'px';C.cv.width=Math.round(w*dpr);C.cv.height=Math.round(h*dpr)}
   C.g.setTransform(dpr,0,0,dpr,0,0); return [w,h];
 }
