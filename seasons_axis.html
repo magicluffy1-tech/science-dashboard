@@ -7,7 +7,7 @@
 <meta name="claude:search" content="계절이 생기는 까닭을 보여 주는 인터랙티브 과학 시뮬레이션입니다. 우주에서 본 지구의 공전과 기울어진 자전축, 그리고 지표에서 본 한낮의 태양 고도와 낮의 길이를 나란히 보여 줍니다. 춘분·하지·추분·동지 버튼과 자전축 0°/23.5° 전환, 결과 가리기로 예측하고 확인하며, 황도 12궁 고리로 계절마다 한밤중에 보이는 별자리도 확인합니다. 어두운 우주 배경의 중학교 과학 수업 자료입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* v0.5 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
+/* v0.5.1 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
 :root{color-scheme:dark;
   --bg:#0a0f1e; --panel:#121a30; --panel2:#18223d; --line:#26314f;
   --text:#e8ecf7; --muted:#9aa5c4; --violet:#8b7cff; --cyan:#38d6e8;
@@ -51,6 +51,7 @@ canvas{display:block;width:100%;border-radius:12px;background:#070b17}
 /* v0.5 지금 모드 */
 .nowbar{background:var(--panel2);border:1px solid rgba(255,200,87,.35);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 .nowbar .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.nowbar[hidden]{display:none}
 .nowbar b{color:var(--sun)}
 .nowbar button{min-height:34px;padding:5px 12px;font-size:14px}
 .nowbar a{color:var(--cyan)}
@@ -196,6 +197,10 @@ footer{font-size:12px;color:var(--muted);text-align:right}
       <div class="seg" id="latBtns"><button data-lat="37">우리나라 37°N</button><button data-lat="-37">남반구 37°S</button></div>
       <button class="tog" id="playBtn" aria-pressed="false">▶ 공전 재생</button>
       <button class="tog" id="spinBtn" aria-pressed="false">하루 자전 보기</button>
+      <div class="seg" id="speedBtns" role="group" aria-label="재생 속도">
+        <button data-s="0.25">느리게</button><button data-s="0.5">보통</button><button data-s="1">빠르게</button>
+      </div>
+      <span class="note" id="speedNote"></span>
     </div>
   </section>
 
@@ -227,7 +232,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     </div>
   </details>
 
-  <footer>v0.5 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
+  <footer>v0.5.1 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
 </div>
 
 <script>
@@ -239,7 +244,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
   const VX = [1, 0, 0], VU = [0, CA, -SA], VC = [0, SA, CA]; // 화면 오른쪽·위·시선 방향
 
   // 상태: L = 태양 황경(춘분 0°, 하지 90°, 추분 180°, 동지 270°)
-  const S = { L: 90, tilt: 23.5, lat: 37, hidden: false, playing: false, spin: false, H: 0, dist: false, stars: false, view: 'tilt',
+  const S = { L: 90, tilt: 23.5, lat: 37, hidden: false, playing: false, spin: false, H: 0, dist: false, stars: false, view: 'tilt', speed: 0.5,
     now: false, follow: true, realDec: 0, eot: 0, loc: null };
   // v0.5: 학교 위치(지도 기준 명지1로) — [지금] 모드 기본값
   const SCHOOL = { lat: 36.97, lon: 126.41, name: '서산명지중' };
@@ -811,6 +816,8 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     const dn = $('dayNow'); dn.hidden = !(S.spin || S.now); dn.style.left = (clockOfH(S.H) / 1440 * 100) + '%';
     document.querySelectorAll('#viewBtns button').forEach(b => { b.classList.toggle('on', b.dataset.v === S.view); b.disabled = S.hidden; });
     setTog('nowBtn', S.now);
+    document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.s === S.speed));
+    $('speedNote').textContent = '한 해 ' + Math.round(24 / S.speed) + '초 · 하루 ' + Math.round(6 / S.speed) + '초 (실제는 한 해에 자전 365번)';
     renderNow(d, alt);
     $('orb').value = Math.round(S.L) % 360;
     document.querySelectorAll('#seasonBtns button').forEach(b => b.classList.toggle('on', angDiff(S.L, +b.dataset.l) <= 2));
@@ -837,8 +844,9 @@ footer{font-size:12px;color:var(--muted);text-align:right}
       if (!prevTs) { prevTs = ts; lastDraw = 0; }
       if (ts - lastDraw < 33) { raf = requestAnimationFrame(loop); return; }
       const dt = Math.min(100, ts - prevTs); prevTs = ts; lastDraw = ts;
-      if (S.playing) S.L = (S.L + dt / 24000 * 360) % 360;   // 한 해 = 24초
-      if (S.spin) S.H = (S.H + dt / 6000 * 360) % 360;       // 하루 = 6초
+      // 실제 비율(1년 = 자전 365번)이 아니라 보기 좋게 줄인 속도. 빠르게: 1년 24초·하루 6초
+      if (S.playing) S.L = (S.L + dt * S.speed / 24000 * 360) % 360;
+      if (S.spin) S.H = (S.H + dt * S.speed / 6000 * 360) % 360;
     } else prevTs = 0;
     render();
     if (anim) raf = requestAnimationFrame(loop);
@@ -902,6 +910,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     req();
   });
   $('starBtn').addEventListener('click', () => { S.stars = !S.stars; setTog('starBtn', S.stars); req(); });
+  $('speedBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.speed = +b.dataset.s; req(); });
   $('southBtn').addEventListener('click', () => { exitNow(); S.lat = -37; guardSouth(); req(); });
   $('distCard').addEventListener('toggle', e => { S.dist = e.target.open; req(); });
   document.addEventListener('keydown', e => {
