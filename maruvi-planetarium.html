@@ -3717,7 +3717,7 @@ window.addEventListener('resize',()=>{if(TP.open)placeBar()});
 // ================================================================ ③ 천구 모형
 // 지평 좌표(x=동, y=북, z=위), 천구 반지름 1. 카메라는 관측자 비스듬히 뒤(보는 방향에서 55° 옆)에 있어
 // 자전축 기울기가 보이고, 관측자가 보는 쪽 천구는 안쪽에서 보여 오른쪽 하늘 화면과 좌우가 같아요.
-const C={open:false,el:null,cv:null,g:null,w:0,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0,cam:null};
+const C={open:false,el:null,cv:null,g:null,w:0,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0,cam:null,spin:0,spinT:0};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]};
@@ -3830,7 +3830,7 @@ function drawSphere(){
 // 관측자의 지평면(초록 원판)은 계속 기울기가 바뀌지만, 북극성 방향(노란 화살표)은 늘 자전축과 나란해요.
 function drawEarthInset(g,W,H,lat){
   const r=Math.min(W,H)*0.1, cx=r+20, cy=r+32, la=lat*D2R;
-  const psi=(Astronomy.SiderealTime(new Date(S.t))*15+S.lon)*D2R;   // 관측자의 자전 각도(지방 항성시)
+  const psi=(Astronomy.SiderealTime(new Date(S.t))*15+S.lon)*D2R+C.spin; // 관측자의 자전 각도(지방 항성시) + 시간이 멈춘 동안 혼자 돈 만큼
   const P3=(b,l)=>[Math.cos(b)*Math.sin(l),Math.sin(b),Math.cos(b)*Math.cos(l)]; // [오른쪽, 위, 보는 사람 쪽]
   const XY=v=>[cx+r*v[0],cy-r*v[1]];
   g.save();
@@ -3917,6 +3917,7 @@ function openSphere(){
   const W=window.innerWidth; if(W>=900){const wp=Math.min(460,W*0.94);S.cxFrac=(wp+(W-wp)/2)/W;S.cyFrac=0.5}else{S.cxFrac=0.5;S.cyFrac=0.2}
   if(TP.open)placeBar();
   PL.refreshToolbar(); updSphereUi(); PL.dirty();
+  if(!C.looping){C.looping=true;C.spinT=0;C.lastSpinDraw=0;requestAnimationFrame(spinLoop)}
 }
 function closeSphere(){
   if(!C.open)return; C.open=false; C.el.style.display='none';
@@ -3924,6 +3925,13 @@ function closeSphere(){
   S.show.trails=C.saved.trails; S.trailHours=C.saved.trailHours||3; S.rate=C.saved.rate; S.playing=C.saved.playing;
   if(TP.open)showBar(S.show.trails);
   PL.refreshToolbar(); PL.dirty();
+}
+// 시간이 멈춰 있어도 '우주에서 본 지구'는 20초에 한 바퀴 돌아요(모형만 다시 그림). 시간이 흐르면 실제 시간을 따라가요.
+function spinLoop(now){
+  if(!C.open){C.looping=false;return}
+  const paused=!(S.playing&&S.rate!==0), dt=C.spinT?Math.min(now-C.spinT,100):0; C.spinT=now;
+  if(paused){C.spin=(C.spin+TAU*dt/20000)%TAU; if(now-C.lastSpinDraw>=40){C.lastSpinDraw=now;try{drawSphere()}catch(e){console.warn('spin',e)}}}
+  requestAnimationFrame(spinLoop);
 }
 window.toggleSphere=()=>C.open?closeSphere():openSphere();
 window.__sphereOn=()=>C.open;
