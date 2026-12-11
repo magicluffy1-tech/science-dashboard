@@ -3824,24 +3824,48 @@ function drawSphere(){
     if(head&&tip){g.strokeStyle='#ffd36e';g.lineWidth=1.6;g.beginPath();g.moveTo(head[0],head[1]);g.lineTo(tip[0],tip[1]);g.stroke()}
   }
   drawEarthInset(g,W,H,lat);
-  if(C.flip)txt(g,'↔ 천구 밖에서 본 모습 (좌우가 뒤집혀 보여요)',W/2,16,'#ffb4a0',12.5,'center',true);
+  if(C.flip)txt(g,'↔ 천구 밖에서 본 모습 (좌우가 뒤집혀 보여요)',W/2,H-14,'#ffb4a0',12.5,'center',true);
 }
-// 작은 그림: 우주에서 본 지구 — 서→동 자전, 관측자의 지평면(접선), 북극성 방향(자전축과 나란함, 고도 = 위도)
+// 작은 그림: 우주에서 본 지구 (북극이 위). 시간에 맞춰 서→동으로 돌고, 관측자도 함께 돌아요.
+// 관측자의 지평면(초록 원판)은 계속 기울기가 바뀌지만, 북극성 방향(노란 화살표)은 늘 자전축과 나란해요.
 function drawEarthInset(g,W,H,lat){
-  const r=Math.min(W,H)*0.085, cx=W-r-18, cy=r+30;
+  const r=Math.min(W,H)*0.1, cx=r+20, cy=r+32, la=lat*D2R;
+  const psi=(Astronomy.SiderealTime(new Date(S.t))*15+S.lon)*D2R;   // 관측자의 자전 각도(지방 항성시)
+  const P3=(b,l)=>[Math.cos(b)*Math.sin(l),Math.sin(b),Math.cos(b)*Math.cos(l)]; // [오른쪽, 위, 보는 사람 쪽]
+  const XY=v=>[cx+r*v[0],cy-r*v[1]];
   g.save();
-  g.fillStyle='rgba(5,10,24,.75)'; g.strokeStyle='rgba(120,160,255,.35)'; g.lineWidth=1;
-  g.beginPath(); g.rect(cx-r-14,cy-r-24,2*r+28,2*r+54); g.fill(); g.stroke();
+  g.fillStyle='rgba(5,10,24,.94)'; g.strokeStyle='rgba(120,160,255,.35)'; g.lineWidth=1;
+  g.beginPath(); g.rect(cx-r-14,cy-r-24,2*r+28,2*r+68); g.fill(); g.stroke();
   txt(g,'우주에서 본 지구',cx,cy-r-13,'#bcd0ff',11);
   g.fillStyle='#2c64b8'; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill();
+  // 경선 6개와 적도: 앞면만 그려 돌아가는 모습이 보이게
+  g.lineWidth=1;
+  for(let k=0;k<6;k++){
+    g.strokeStyle=k===0?'rgba(255,255,255,.55)':'rgba(200,225,255,.28)';
+    g.beginPath(); let on=false;
+    for(let m=0;m<=24;m++){const v=P3(-Math.PI/2+Math.PI*m/24,psi+k*Math.PI/6); if(v[2]>=0){const [x,y]=XY(v); if(on)g.lineTo(x,y);else g.moveTo(x,y); on=true}else on=false}
+    g.stroke();
+  }
+  g.strokeStyle='rgba(200,225,255,.4)'; g.beginPath(); g.ellipse(cx,cy,r,0.01,0,0,TAU); g.stroke();
+  // 자전축과 자전 방향
   g.strokeStyle='rgba(255,90,90,.9)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(cx,cy+r+8); g.lineTo(cx,cy-r-8); g.stroke();
-  g.strokeStyle='#7df'; g.lineWidth=1.4; g.beginPath(); g.ellipse(cx,cy,r*0.9,r*0.28,0,0.25*Math.PI,0.75*Math.PI); g.stroke();
-  const ax=cx+r*0.9*Math.cos(0.25*Math.PI), ay=cy+r*0.28*Math.sin(0.25*Math.PI); g.fillStyle='#7df'; g.beginPath(); g.moveTo(ax+5,ay-3); g.lineTo(ax-3,ay-4); g.lineTo(ax+1,ay+4); g.closePath(); g.fill();
-  const a=lat*D2R, ox=cx+r*Math.cos(a), oy=cy-r*Math.sin(a), tx=Math.sin(a), ty=Math.cos(a);
-  g.strokeStyle='rgba(120,220,140,.95)'; g.lineWidth=1.6; g.beginPath(); g.moveTo(ox-tx*r*0.75,oy-ty*r*0.75); g.lineTo(ox+tx*r*0.75,oy+ty*r*0.75); g.stroke();
-  g.strokeStyle='#ffd36e'; g.lineWidth=1.3; g.setLineDash([3,2]); g.beginPath(); g.moveTo(ox,oy); g.lineTo(ox,oy-r*0.6); g.stroke(); g.setLineDash([]);
-  g.fillStyle='#fff'; g.beginPath(); g.arc(ox,oy,2.6,0,TAU); g.fill();
-  txt(g,`서→동 자전 · 위도 ${Math.round(lat)}°`,cx,cy+r+22,'#cfe0ff',10.5);
+  g.strokeStyle='#7df'; g.lineWidth=1.4; g.beginPath(); g.ellipse(cx,cy,r*1.12,r*0.3,0,0.2*Math.PI,0.8*Math.PI); g.stroke();
+  const ax=cx+r*1.12*Math.cos(0.2*Math.PI), ay=cy+r*0.3*Math.sin(0.2*Math.PI); g.fillStyle='#7df'; g.beginPath(); g.moveTo(ax+6,ay-4); g.lineTo(ax-3,ay-4); g.lineTo(ax+2,ay+4); g.closePath(); g.fill();
+  // 관측자: 지평면 원판, 머리 위(천정), 북극성 방향
+  const p=P3(la,psi), front=p[2]>=0, al=front?1:.35;
+  const N=[-Math.sin(la)*Math.sin(psi),Math.cos(la),-Math.sin(la)*Math.cos(psi)], E=[Math.cos(psi),0,-Math.sin(psi)];
+  const [ox,oy]=XY(p);
+  g.globalAlpha=al;
+  g.fillStyle='rgba(120,220,140,.35)'; g.strokeStyle='rgba(120,220,140,.95)'; g.lineWidth=1.4; g.beginPath();
+  for(let k=0;k<=24;k++){const a=TAU*k/24, q=[p[0]+0.42*(Math.cos(a)*N[0]+Math.sin(a)*E[0]),p[1]+0.42*(Math.cos(a)*N[1]+Math.sin(a)*E[1]),p[2]];const [x,y]=XY(q); if(k)g.lineTo(x,y);else g.moveTo(x,y)}
+  g.closePath(); g.fill(); g.stroke();
+  const [zx,zy]=XY([p[0]*1.3,p[1]*1.3]); g.strokeStyle='#fff'; g.lineWidth=1.6; g.beginPath(); g.moveTo(ox,oy); g.lineTo(zx,zy); g.stroke();
+  g.strokeStyle='#ffd36e'; g.fillStyle='#ffd36e'; g.lineWidth=1.4; g.beginPath(); g.moveTo(ox,oy); g.lineTo(ox,oy-r*0.6); g.stroke();
+  g.beginPath(); g.moveTo(ox,oy-r*0.6-4); g.lineTo(ox-3,oy-r*0.6+2); g.lineTo(ox+3,oy-r*0.6+2); g.closePath(); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.arc(ox,oy,2.8,0,TAU); g.fill();
+  g.globalAlpha=1;
+  txt(g,front?`서→동 자전 · 위도 ${Math.round(lat)}°`:'관측자: 지구 뒤편',cx,cy+r+22,'#cfe0ff',10.5);
+  txt(g,'노란 화살표: 북극성 방향',cx,cy+r+36,'#ffe39a',10);
   g.restore();
 }
 
