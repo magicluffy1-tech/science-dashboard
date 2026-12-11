@@ -3529,21 +3529,45 @@ window.AR_API={AR,basisFromEuler,onOrient,start,stop};
 })();
 </script>
 <script>
-// =============================================================== v2 추가 기능
-// ① 망원경 재조준 계산기: 별·행성 정보 창 안에서 "몇 시간 뒤 어디에 있을까"를 계산
-// ② 별 궤적 노출 플래너: [별 궤적]을 켰을 때만 노출 시간·방향 옵션 줄을 보여 줌
-// 기존 코드에는 연결 지점 두 줄(showInfo 끝, 별 궤적 버튼)만 추가했어요.
+// =============================================================== v2 추가 기능 (한 스크립트)
+// ① 망원경 재조준 계산기: 별·행성 정보 창에서 "몇 시간 뒤 어디에 있을까"
+// ② 별 궤적 노출 플래너: [별 궤적]을 켰을 때 노출 시간·방향 옵션 줄
+// ③ 천구 모형: 관측자 비스듬히 뒤에서 본 3D 천구(자전축·천구 적도·지평면·별 궤적)
+// 원본과의 연결 지점: showInfo 끝(__infoExtra), 별 궤적 버튼(__trailsChanged), 툴바의 '천구 모형' 버튼 3곳.
+// 궤적이 켜져 있는지·노출 시간은 원본의 S.show.trails, S.trailHours 하나만 씁니다.
 (function(){
 'use strict';
-const PL=window.PL; const {S,FR}=PL; const G=PL.gfx;
+const PL=window.PL; const {S,FR,STARS}=PL; const G=PL.gfx;
 const $=s=>document.querySelector(s);
-const R2D=180/Math.PI;
-const norm=a=>((a%360)+360)%360;
-const DIR8=['북','북동','동','남동','남','남서','서','북서'];
-const dir8=az=>DIR8[Math.round(norm(az)/45)%8];
+const D2R=Math.PI/180, R2D=180/Math.PI, TAU=Math.PI*2;
+const clamp=PL.clamp, norm=a=>((a%360)+360)%360;
+const FONT=PL.FONT||'system-ui,sans-serif';
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const p=PL.localParts(t,S.tz);return `${p.h}시 ${pad(p.mi)}분`};
-const altOf=h=>Math.asin(PL.clamp(h[2],-1,1))*R2D;
+const altOf=h=>Math.asin(clamp(h[2],-1,1))*R2D;
+const DIR8=['북','북동','동','남동','남','남서','서','북서'];
+const dir8=az=>DIR8[Math.round(norm(az)/45)%8];
+const applyM=(M,x,y,z)=>[M[0]*x+M[1]*y+M[2]*z,M[3]*x+M[4]*y+M[5]*z,M[6]*x+M[7]*y+M[8]*z];
+
+// ---------------------------------------------------------------- 공통: 하늘 화면이 보는 방향
+const viewAz=()=>PL.vecAzAlt([FR.fE,FR.fN,FR.fU]).az;
+const nearDir=()=>Math.round(norm(viewAz())/90)%4*90;            // 0·90·180·270 중 가장 가까운 방위
+const poleAz=()=>S.lat>=0?0:180;                                 // 천구의 보이는 극이 있는 방위
+// 북·동·남·서 버튼: 극 쪽은 극이 화면 가운데 오게, 나머지는 고도 25°
+function lookDir(az,done){PL.flyTo({az,alt:az===poleAz()?clamp(Math.abs(S.lat),10,60):25,fov:Math.max(S.fov,90),done},900)}
+// 방향별 궤적 모양: 궤적바는 "어떤 모양"(why=false), 천구 모형은 "왜 그런 모양"(why=true)을 씀
+function shapeText(az,why){
+  const lat=S.lat, nh=lat>=0, d=['북','동','남','서'][Math.round(norm(az)/90)%4], low=Math.abs(lat)<10, tilt=(90-Math.abs(lat)).toFixed(0);
+  const say=(what,reason)=>`${d}쪽: `+(why?reason:what);
+  if(Math.abs(lat)>80)return say('지평선과 거의 나란하게 도는 원호','자전축이 거의 천정을 향해 모든 별이 지평선과 나란한 원을 그려요.');
+  if(d==='동'||d==='서'){
+    const [v1,v2,v3]=d==='동'?['위로','떠오르는','떠올라요']:['아래로','지는','져요'];
+    if(low)return say(`거의 똑바로 ${v1} ${v2} 직선`,`천구 적도가 지평선에 거의 수직이라 별이 똑바로 ${v3}.`);
+    return say(`${nh?'오른쪽':'왼쪽'} ${v1} 비스듬히 ${v2} 사선`,`천구 적도가 지평선에 ${tilt}° 기울어 걸쳐 있어 별이 비스듬히 ${v3} (사선).`);
+  }
+  if(d===(nh?'북':'남'))return say(`${nh?'북극성 근처를 중심으로 시계 반대 방향':'남쪽 하늘의 극을 중심으로 시계 방향'}으로 도는 동심원`,'카메라가 자전축 쪽을 보고 있어 하늘이 제자리에서 돌아요 → 동심원.');
+  return say(`${nh?'왼쪽(동)에서 오른쪽(서)':'오른쪽(동)에서 왼쪽(서)'}으로 휘어 가는 완만한 호`,`카메라가 자전축과 거의 직각인 쪽을 보고 있어 하늘이 옆으로 쓸려 가요 → ${nh?'왼쪽(동)에서 오른쪽(서)':'오른쪽(동)에서 왼쪽(서)'}으로 휘는 호.`);
+}
 
 const st=document.createElement('style');
 st.textContent=`
@@ -3560,37 +3584,42 @@ st.textContent=`
 #trailBar .tp-l{color:var(--dim);margin:0 2px 0 6px}
 #trailBar .tp-l:first-child{margin-left:0}
 #trailBar .tp-d{color:var(--txt);margin-top:5px;line-height:1.5}
+#sphereP{position:absolute;left:0;top:0;bottom:0;width:min(460px,94vw);padding:12px 14px 96px;display:none;overflow:auto;overflow-x:hidden;scrollbar-gutter:stable;z-index:7;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.55}
+#sphereP h2{margin:0;font-size:16px;color:var(--acc)}
+#sphereP canvas{width:100%;display:block;border-radius:10px;background:#050a18;border:1px solid var(--line);touch-action:none;cursor:grab;margin-top:8px}
+#sphereP .ctl{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#sphereP .ctl .lb{color:var(--dim);font-size:12.5px;min-width:30px}
+#sphereP .box{background:rgba(255,211,110,.08);border:1px solid rgba(255,211,110,.3);border-radius:8px;padding:8px 10px;margin:10px 0 0;font-size:13px}
+#sphereP .mirror{background:rgba(255,120,90,.12);border-color:rgba(255,140,110,.45)}
+#sphereP .lg{color:var(--dim);font-size:12px;margin-top:8px;line-height:1.7}
+#sphereP .lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 8px;border-radius:2px}
+#sphereP .lg i:first-child{margin-left:0}
 @media (max-width:640px){#trailBar{font-size:11.5px}}
+@media (max-width:899px){#sphereP{top:auto;bottom:0;width:100%;height:62vh;border-radius:12px 12px 0 0;padding-bottom:80px}}
 `;
 document.head.appendChild(st);
 
-// --------------------------------------------------------------- ① 망원경 재조준 계산기
+// ================================================================ ① 망원경 재조준 계산기
 const RA={h:3,o:null,lastUi:0,path:null,pathKey:''};
 
 // 시각 t에 천체가 있는 지평 좌표 단위벡터 [동,북,위]
 function hAt(o,t){
-  if(o.type==='star'){
-    const M=PL.matrixAt(t,S.lat,S.lon).M, i=o.i, x=PL.sX[i],y=PL.sY[i],z=PL.sZ[i];
-    return [M[0]*x+M[1]*y+M[2]*z,M[3]*x+M[4]*y+M[5]*z,M[6]*x+M[7]*y+M[8]*z];
-  }
-  if(o.type==='body'){
-    const ob=new Astronomy.Observer(S.lat,S.lon,0), d=new Date(t);
-    const eq=Astronomy.Equator(o.b.id,d,ob,true,true), hz=Astronomy.Horizon(d,ob,eq.ra,eq.dec);
-    return PL.azAltVec(hz.azimuth,hz.altitude);
-  }
-  return null;
+  if(o.type==='star')return applyM(PL.matrixAt(t,S.lat,S.lon).M,PL.sX[o.i],PL.sY[o.i],PL.sZ[o.i]);
+  const ob=new Astronomy.Observer(S.lat,S.lon,0), d=new Date(t);
+  const eq=Astronomy.Equator(o.b.id,d,ob,true,true), hz=Astronomy.Horizon(d,ob,eq.ra,eq.dec);
+  return PL.azAltVec(hz.azimuth,hz.altitude);
 }
-const canAim=o=>!!o&&(o.type==='star'||(o.type==='body'&&o.b.id!=='Sun'));
+const canAim=o=>!!o&&(o.type==='star'||(o.type==='body'&&o.b.id!=='Sun')); // 태양은 망원경으로 보면 위험해서 제외
 const sameObj=(a,b)=>!!a&&!!b&&a.type===b.type&&(a.type==='star'?a.i===b.i:a.b.id===b.b.id);
 
-// 지금부터 h시간 동안 지평선을 넘는 순간(뜨거나 지는 때)을 5분 간격으로 찾기
+// 지금부터 h시간 동안 지평선을 넘는 때(뜨거나 짐)를 5분 간격으로 찾기
 function crossings(o,t0,h){
   const out=[], n=Math.ceil(h*12), dt=h*3600e3/n;
-  let pt=t0, pv=hAt(o,t0), pa=altOf(pv);
+  let pt=t0, pa=altOf(hAt(o,t0));
   for(let k=1;k<=n;k++){
     const t=t0+dt*k, v=hAt(o,t), a=altOf(v);
-    if((pa>=0)!==(a>=0)){const f=pa/(pa-a); out.push({rise:a>=0,t:pt+(t-pt)*f,az:PL.vecAzAlt(v).az})}
-    pt=t;pv=v;pa=a;
+    if((pa>=0)!==(a>=0))out.push({rise:a>=0,t:pt+(t-pt)*pa/(pa-a),az:PL.vecAzAlt(v).az});
+    pt=t;pa=a;
   }
   return out;
 }
@@ -3600,13 +3629,11 @@ function updRA(){
   const o=RA.o, t0=S.t, t1=S.t+RA.h*3600e3;
   const a0=PL.vecAzAlt(hAt(o,t0)), a1=PL.vecAzAlt(hAt(o,t1));
   const dAz=((a1.az-a0.az+540)%360)-180, dAlt=a1.alt-a0.alt;
-  const pos=a=>`방위 ${Math.round(a.az)%360}° (${dir8(a.az)}) · 고도 ${a.alt.toFixed(0)}°`;
-  let html=`<table><tr><td>지금 (${hm(t0)})</td><td>${pos(a0)}${a0.alt<0?' · 지평선 아래':''}</td></tr>`+
-           `<tr><td>${RA.h}시간 뒤 (${hm(t1)})</td><td>${pos(a1)}${a1.alt<0?' · 지평선 아래':''}</td></tr>`;
-  if(a0.alt>=0&&a1.alt>=0){
-    html+=`<tr class="turn"><td>좌우로 돌리기</td><td>${Math.abs(dAz)<0.5?'거의 그대로':(dAz>0?'오른쪽(시계 방향)':'왼쪽(시계 반대 방향)')+'으로 '+Math.abs(dAz).toFixed(0)+'°'}</td></tr>`+
-          `<tr class="turn"><td>위아래로 돌리기</td><td>${Math.abs(dAlt)<0.5?'거의 그대로':(dAlt>0?'위로 ':'아래로 ')+Math.abs(dAlt).toFixed(0)+'°'}</td></tr>`;
-  }
+  const pos=a=>`방위 ${Math.round(a.az)%360}° (${dir8(a.az)}) · 고도 ${a.alt.toFixed(0)}°${a.alt<0?' · 지평선 아래':''}`;
+  const turn=(d,pos,neg)=>Math.abs(d)<0.5?'거의 그대로':(d>0?pos:neg)+' '+Math.abs(d).toFixed(0)+'°';
+  let html=`<table><tr><td>지금 (${hm(t0)})</td><td>${pos(a0)}</td></tr><tr><td>${RA.h}시간 뒤 (${hm(t1)})</td><td>${pos(a1)}</td></tr>`;
+  if(a0.alt>=0&&a1.alt>=0)html+=`<tr class="turn"><td>좌우로 돌리기</td><td>${turn(dAz,'오른쪽(시계 방향)으로','왼쪽(시계 반대 방향)으로')}</td></tr>`+
+                                 `<tr class="turn"><td>위아래로 돌리기</td><td>${turn(dAlt,'위로','아래로')}</td></tr>`;
   html+='</table>';
   const cs=crossings(o,t0,RA.h);
   const csTxt=cs.map(c=>`약 ${hm(c.t)}에 ${dir8(c.az)}쪽 지평선${c.rise?'에서 떠올라요':'으로 져요'}`).join(', ');
@@ -3618,9 +3645,8 @@ function updRA(){
 }
 
 window.__infoExtra=function(o,el){
-  RA.o=null; RA.path=null; RA.pathKey='';
-  if(!canAim(o))return;
-  RA.o=o;
+  RA.o=canAim(o)?o:null; RA.path=null;
+  if(!RA.o)return;
   const box=document.createElement('div'); box.id='raBox';
   box.innerHTML=`<div class="ra-t">🔭 몇 시간 뒤 다시 보기 (망원경·카메라 다시 맞추기)</div>`+
     `<label>지금부터 <input type="range" id="raH" min="1" max="6" step="1" value="${RA.h}"> <b id="raHv">${RA.h}시간</b> 뒤</label><div id="raOut"></div>`;
@@ -3634,23 +3660,24 @@ function drawAim(now){
   if(!RA.o||!sameObj(S.sel,RA.o))return;
   if(now-RA.lastUi>700){RA.lastUi=now;updRA()}
   const key=[RA.o.type==='star'?RA.o.i:RA.o.b.id,Math.round(S.t/60e3),RA.h,S.lat,S.lon].join(',');
-  if(key!==RA.pathKey||!RA.path){const n=30,pts=[];for(let k=0;k<=n;k++)pts.push(hAt(RA.o,S.t+RA.h*3600e3*k/n));RA.path=pts;RA.pathKey=key}
-  const g=G.ctx, pts=RA.path, P=G.P, xy=[];
-  for(const v of pts){ if((!S.show.ground||v[2]>-0.01)&&G.proj(...v))xy.push([P.x,P.y]); else xy.push(null) }
-  g.save(); g.strokeStyle='rgba(125,221,255,.95)'; g.lineWidth=2; g.setLineDash([7,5]);
+  if(!RA.path||key!==RA.pathKey){RA.path=[];for(let k=0;k<=30;k++)RA.path.push(hAt(RA.o,S.t+RA.h*3600e3*k/30));RA.pathKey=key}
+  const g=G.ctx, P=G.P, col='rgba(125,221,255,.95)';
+  const xy=RA.path.map(v=>(!S.show.ground||v[2]>-0.01)&&G.proj(...v)?[P.x,P.y]:null);
+  g.save(); g.strokeStyle=col; g.lineWidth=2; g.setLineDash([7,5]);
   g.beginPath(); let on=false;
   for(const p of xy){ if(p){if(on)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1]);on=true}else on=false }
   g.stroke(); g.setLineDash([]);
   const e=xy[xy.length-1], b=xy[xy.length-3];
   if(e){
-    if(b){const ang=Math.atan2(e[1]-b[1],e[0]-b[0]);g.fillStyle='rgba(125,221,255,.95)';g.beginPath();g.moveTo(e[0]+Math.cos(ang)*4,e[1]+Math.sin(ang)*4);g.lineTo(e[0]-Math.cos(ang-0.45)*13,e[1]-Math.sin(ang-0.45)*13);g.lineTo(e[0]-Math.cos(ang+0.45)*13,e[1]-Math.sin(ang+0.45)*13);g.closePath();g.fill()}
-    g.strokeStyle='rgba(125,221,255,.95)';g.lineWidth=1.5;g.beginPath();g.arc(e[0],e[1],11,0,G.TAU);g.stroke();
+    if(b){const ang=Math.atan2(e[1]-b[1],e[0]-b[0]);g.fillStyle=col;g.beginPath();g.moveTo(e[0]+Math.cos(ang)*4,e[1]+Math.sin(ang)*4);g.lineTo(e[0]-Math.cos(ang-0.45)*13,e[1]-Math.sin(ang-0.45)*13);g.lineTo(e[0]-Math.cos(ang+0.45)*13,e[1]-Math.sin(ang+0.45)*13);g.closePath();g.fill()}
+    g.lineWidth=1.5;g.beginPath();g.arc(e[0],e[1],11,0,TAU);g.stroke();
     G.label(`${RA.h}시간 뒤`,e[0]+14,e[1]-12,{color:'#9ff',bold:true,size:13});
   }
   g.restore();
 }
 
-// --------------------------------------------------------------- ② 별 궤적 노출 플래너
+// ================================================================ ② 별 궤적 노출 플래너
+// [별 궤적] 버튼으로 켰을 때만 열고(해설·황도 12궁이 켜는 궤적에는 안 나옴), 궤적이 꺼지면 닫혀요.
 const TP={open:false,bar:null,lastUi:0};
 function buildBar(){
   const b=document.createElement('div'); b.id='trailBar'; b.className='panel';
@@ -3661,34 +3688,22 @@ function buildBar(){
     `</div><div class="tp-d" id="tpDesc"></div>`;
   $('#app').appendChild(b);
   b.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{S.trailHours=+x.dataset.th;updBar();PL.dirty()});
-  b.querySelectorAll('[data-ta]').forEach(x=>x.onclick=()=>{
-    const az=+x.dataset.ta, pole=(S.lat>=0?0:180)===az;
-    PL.flyTo({az,alt:pole?PL.clamp(Math.abs(S.lat),10,60):25,fov:Math.max(S.fov,90),done:updBar},900);
-  });
+  b.querySelectorAll('[data-ta]').forEach(x=>x.onclick=()=>lookDir(+x.dataset.ta,updBar));
   TP.bar=b;
 }
-function shapeText(az){
-  const lat=S.lat, nh=lat>=0, d=['북','동','남','서'][Math.round(norm(az)/90)%4];
-  if(Math.abs(lat)>80)return `${d}쪽: 지평선과 거의 나란하게 도는 원호`;
-  if(d==='동')return Math.abs(lat)<10?'동쪽: 거의 똑바로 위로 떠오르는 직선':`동쪽: ${nh?'오른쪽':'왼쪽'} 위로 비스듬히 떠오르는 사선`;
-  if(d==='서')return Math.abs(lat)<10?'서쪽: 거의 똑바로 아래로 지는 직선':`서쪽: ${nh?'오른쪽':'왼쪽'} 아래로 비스듬히 지는 사선`;
-  const pole=nh?'북':'남';
-  if(d===pole)return `${d}쪽: ${nh?'북극성 근처를 중심으로 시계 반대 방향':'남쪽 하늘의 극을 중심으로 시계 방향'}으로 도는 동심원`;
-  return `${d}쪽: ${nh?'왼쪽(동)에서 오른쪽(서)':'오른쪽(동)에서 왼쪽(서)'}으로 휘어 가는 완만한 호`;
-}
 function placeBar(){
-  const tb=$('#timebar'), app=$('#app'); if(!TP.bar||!tb||!app)return;
-  const r=tb.getBoundingClientRect(), a=app.getBoundingClientRect();
-  TP.bar.style.bottom=Math.round(a.bottom-r.top+6)+'px';
-  // 좁은 화면(휴대폰)에서는 정보 창과 겹치므로, 정보 창이 열려 있는 동안 잠시 숨겨요
-  const info=$('#info'); TP.bar.style.visibility=(window.innerWidth<=640&&info&&info.style.display==='block')?'hidden':'visible';
+  const tb=$('#timebar'), info=$('#info'); if(!TP.bar||!tb)return;
+  TP.bar.style.bottom=Math.round($('#app').getBoundingClientRect().bottom-tb.getBoundingClientRect().top+6)+'px';
+  // 휴대폰에서는 정보 창과 겹치므로 정보 창이 열린 동안, 그리고 천구 모형이 열린 동안은 잠시 숨겨요
+  const hide=(window.innerWidth<=640&&info&&info.style.display==='block')||C.open;
+  TP.bar.style.visibility=hide?'hidden':'visible';
 }
 function updBar(){
   if(!TP.bar)return;
+  const near=nearDir();
   TP.bar.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',+x.dataset.th===S.trailHours));
-  const view=PL.vecAzAlt([FR.fE,FR.fN,FR.fU]).az, near=Math.round(norm(view)/90)%4*90;
   TP.bar.querySelectorAll('[data-ta]').forEach(x=>x.classList.toggle('on',+x.dataset.ta===near));
-  $('#tpDesc').innerHTML=`📷 ${S.trailHours}시간 노출 → 별이 약 <b>${15*S.trailHours}°</b>씩 돌아간 호 (한 바퀴의 ${S.trailHours}/24) · ${shapeText(near)}`;
+  $('#tpDesc').innerHTML=`📷 ${S.trailHours}시간 노출 → 별이 약 <b>${15*S.trailHours}°</b>씩 돌아간 호 (한 바퀴의 ${S.trailHours}/24) · ${shapeText(near,false)}`;
 }
 function showBar(on){
   if(on&&!TP.bar)buildBar();
@@ -3696,147 +3711,92 @@ function showBar(on){
   TP.bar.style.display=on?'block':'none';
   if(on){placeBar();updBar()}
 }
-// [별 궤적] 버튼을 눌렀을 때만 옵션 줄을 열어요 (해설·황도 12궁이 켜는 궤적에는 나타나지 않음)
-window.__trailsChanged=function(){showBar(!!S.show.trails)};
+window.__trailsChanged=()=>showBar(!!S.show.trails);
 window.addEventListener('resize',()=>{if(TP.open)placeBar()});
 
-const prevPost=window.__postRender;
-window.__postRender=function(now){
-  if(prevPost)prevPost(now);
-  try{drawAim(now)}catch(e){console.warn('aim',e)}
-  try{
-    if(TP.open&&!S.show.trails)showBar(false);
-    else if(TP.open&&now-TP.lastUi>300){TP.lastUi=now;placeBar();updBar()}
-  }catch(e){console.warn('trailbar',e)}
-};
-})();
-</script>
-<script>
-// =============================================================== v2 추가 기능 ③ 천구 모형 (관측자 뒤에서 본 하늘)
-// 관측자·지평면·기울어진 자전축·투명한 천구 위에 별과 별 궤적을 그려,
-// "왜 북쪽은 동심원, 동·서는 사선, 남쪽은 호인지"를 오른쪽 하늘 화면과 함께 보여 줍니다.
-// 카메라는 관측자 뒤에 있어 먼 쪽 천구(관측자가 보는 쪽)는 사진과 같은 방향으로 보입니다.
-(function(){
-'use strict';
-const PL=window.PL; const {S,FR,STARS,LINES}=PL;
-const $=s=>document.querySelector(s);
-const D2R=Math.PI/180,R2D=180/Math.PI,TAU=Math.PI*2;
-const clamp=PL.clamp, norm=a=>((a%360)+360)%360;
-const FONT=PL.FONT||'system-ui,sans-serif';
-
-const C={open:false,el:null,cv:null,g:null,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0};
-
-const st=document.createElement('style');
-st.textContent=`
-#sphereP{position:absolute;left:0;top:0;bottom:0;width:min(460px,94vw);padding:12px 14px 96px;display:none;overflow:auto;overflow-x:hidden;scrollbar-gutter:stable;z-index:7;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.55}
-#sphereP h2{margin:0;font-size:16px;color:var(--acc)}
-#sphereP canvas{width:100%;display:block;border-radius:10px;background:#050a18;border:1px solid var(--line);touch-action:none;cursor:grab;margin-top:8px}
-#sphereP .ctl{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-#sphereP .ctl .lb{color:var(--dim);font-size:12.5px;min-width:30px}
-#sphereP .box{background:rgba(255,211,110,.08);border:1px solid rgba(255,211,110,.3);border-radius:8px;padding:8px 10px;margin:10px 0 0;font-size:13px}
-#sphereP .mirror{background:rgba(255,120,90,.12);border-color:rgba(255,140,110,.45)}
-#sphereP .lg{color:var(--dim);font-size:12px;margin-top:8px;line-height:1.7}
-#sphereP .lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 8px;border-radius:2px}
-#sphereP .lg i:first-child{margin-left:0}
-@media (max-width:899px){#sphereP{top:auto;bottom:0;width:100%;height:62vh;border-radius:12px 12px 0 0;padding-bottom:80px}}
-`;
-document.head.appendChild(st);
-
-// ------------------------------------------------------------- 3D 계산 (지평 좌표: x=동, y=북, z=위, 천구 반지름 1)
+// ================================================================ ③ 천구 모형
+// 지평 좌표(x=동, y=북, z=위), 천구 반지름 1. 카메라는 관측자 비스듬히 뒤(보는 방향에서 55° 옆)에 있어
+// 자전축 기울기가 보이고, 관측자가 보는 쪽 천구는 안쪽에서 보여 오른쪽 하늘 화면과 좌우가 같아요.
+const C={open:false,el:null,cv:null,g:null,w:0,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0,cam:null};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]};
-const azAlt=(az,alt)=>PL.azAltVec(az,alt);
-let CAM=null;
+const NONE=[NaN,NaN,NaN];
+
 function camSetup(W,H){
   const yaw=(C.flip?C.yaw+180:C.yaw)*D2R, p=C.pitch*D2R;
   const D=[Math.sin(yaw)*Math.cos(p),Math.cos(yaw)*Math.cos(p),-Math.sin(p)];   // 카메라가 보는 방향
-  const pos=[-D[0]*C.dist,-D[1]*C.dist,-D[2]*C.dist+0.15];
-  const R=nrm(cross(D,[0,0,1])), U=cross(R,D);
-  CAM={D,pos,R,U,f:Math.min(W,H)*1.05,cx:W/2,cy:H*0.52,W,H};
+  const R=nrm(cross(D,[0,0,1]));
+  C.cam={D,R,U:cross(R,D),pos:[-D[0]*C.dist,-D[1]*C.dist,-D[2]*C.dist+0.15],f:Math.min(W,H)*1.05,cx:W/2,cy:H*0.52};
 }
-function pj(p){ // 화면 좌표 [x,y,깊이] 또는 null
-  const v=[p[0]-CAM.pos[0],p[1]-CAM.pos[1],p[2]-CAM.pos[2]];
-  const z=dot(v,CAM.D); if(!(z>=0.05))return null;
-  return [CAM.cx+CAM.f*dot(v,CAM.R)/z, CAM.cy-CAM.f*dot(v,CAM.U)/z, z];
+function pj(p){ // 화면 좌표 [x,y] 또는 null
+  const c=C.cam, v=[p[0]-c.pos[0],p[1]-c.pos[1],p[2]-c.pos[2]], z=dot(v,c.D);
+  if(!(z>=0.05))return null;
+  return [c.cx+c.f*dot(v,c.R)/z, c.cy-c.f*dot(v,c.U)/z];
 }
 // 진하게 그릴 쪽: 보통은 관측자 너머(카메라 반대편) 천구, '천구 밖에서 보기'에서는 관측자가 보는 카메라 쪽 천구
-const farSide=p=>C.flip?dot(p,CAM.D)<0:dot(p,CAM.D)>=0;
-function strokePath(g,pts,col,w,alphaFar,alphaNear,dash){
-  // 먼 쪽/가까운 쪽을 다른 진하기로 나누어 그림
+const bright=p=>C.flip?dot(p,C.cam.D)<0:dot(p,C.cam.D)>=0;
+function strokePath(g,pts,col,w,aBright,aDim,dash){ // col 안의 'A'를 진하기로 바꿔 두 번 그림
   g.lineWidth=w; if(dash)g.setLineDash(dash);
-  for(const far of [false,true]){
-    g.strokeStyle=col.replace('A',String(far?alphaFar:alphaNear));
+  for(const side of [false,true]){
+    g.strokeStyle=col.replace('A',String(side?aBright:aDim));
     g.beginPath(); let on=false;
-    for(const p of pts){ const s=(farSide(p)===far)?pj(p):null; if(s){if(on)g.lineTo(s[0],s[1]);else g.moveTo(s[0],s[1]);on=true}else on=false }
+    for(const p of pts){ const s=bright(p)===side?pj(p):null; if(s){if(on)g.lineTo(s[0],s[1]);else g.moveTo(s[0],s[1]);on=true}else on=false }
     g.stroke();
   }
   if(dash)g.setLineDash([]);
 }
-function circlePts(n,c,u,v,r){ // 중심 c, 서로 수직인 단위벡터 u,v, 반지름 r 인 원
-  const out=[]; for(let k=0;k<=n;k++){const a=TAU*k/n;out.push([c[0]+r*(u[0]*Math.cos(a)+v[0]*Math.sin(a)),c[1]+r*(u[1]*Math.cos(a)+v[1]*Math.sin(a)),c[2]+r*(u[2]*Math.cos(a)+v[2]*Math.sin(a))])} return out;
+function circlePts(n,u,v){ // 원점 중심, 서로 수직인 단위벡터 u,v 로 만든 반지름 1인 원
+  const out=[]; for(let k=0;k<=n;k++){const a=TAU*k/n,c=Math.cos(a),s=Math.sin(a);out.push([u[0]*c+v[0]*s,u[1]*c+v[1]*s,u[2]*c+v[2]*s])} return out;
 }
-function slerp(a,b,n){const out=[];const om=Math.acos(clamp(dot(a,b),-1,1));if(om<1e-6)return [a,b];const so=Math.sin(om);for(let k=0;k<=n;k++){const t=k/n,A=Math.sin((1-t)*om)/so,B=Math.sin(t*om)/so;out.push([A*a[0]+B*b[0],A*a[1]+B*b[1],A*a[2]+B*b[2]])}return out}
+function slerp(a,b,n){const om=Math.acos(clamp(dot(a,b),-1,1));if(om<1e-6)return [a,b];const so=Math.sin(om),out=[];for(let k=0;k<=n;k++){const t=k/n,A=Math.sin((1-t)*om)/so,B=Math.sin(t*om)/so;out.push([A*a[0]+B*b[0],A*a[1]+B*b[1],A*a[2]+B*b[2]])}return out}
 function txt(g,s,x,y,col,size,align,bold){g.font=(bold?'600 ':'')+(size||12)+'px '+FONT;g.textAlign=align||'center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='rgba(5,10,24,.85)';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
-
-// 노출 시간 동안의 회전행렬(별 궤적용)
-function trailMats(){
+function trailMats(){ // 노출 시간 동안의 회전행렬 (30초 단위로 다시 계산)
   const steps=24, span=S.trailHours*3600e3, key=[Math.round(S.t/30e3),S.trailHours,S.lat,S.lon].join(',');
   if(key!==C.matKey){C.mats=[];for(let k=0;k<=steps;k++)C.mats.push(PL.matrixAt(S.t-span*k/steps,S.lat,S.lon).M);C.matKey=key}
   return C.mats;
 }
-const app=(M,x,y,z)=>[M[0]*x+M[1]*y+M[2]*z,M[3]*x+M[4]*y+M[5]*z,M[6]*x+M[7]*y+M[8]*z];
-
-// ------------------------------------------------------------- 그리기
 function sizeCanvas(){
-  // 스크롤바가 생겼다 사라지며 크기가 계속 바뀌는(흔들림) 것을 막기 위해, 작은 폭 변화는 무시해요
+  // 스크롤바가 생겼다 사라지며 크기가 계속 바뀌는(흔들림) 것을 막으려고 작은 폭 변화는 무시해요
   let w=Math.max(260,C.cv.clientWidth||400); if(C.w&&Math.abs(w-C.w)<24)w=C.w; C.w=w;
   const h=Math.round(w*0.86), dpr=Math.min(window.devicePixelRatio||1,2);
   if(C.cv.width!==Math.round(w*dpr)||C.cv.height!==Math.round(h*dpr)){C.cv.style.height=h+'px';C.cv.width=Math.round(w*dpr);C.cv.height=Math.round(h*dpr)}
   C.g.setTransform(dpr,0,0,dpr,0,0); return [w,h];
 }
-function viewAz(){return PL.vecAzAlt([FR.fE,FR.fN,FR.fU]).az}
-function draw(){
+const inSkyView=h=>h[2]>0&&G.proj(...h)&&G.P.x>=0&&G.P.x<=FR.W&&G.P.y>=0&&G.P.y<=FR.H; // 오른쪽 하늘 화면에 보이나?
+
+function drawSphere(){
   const [W,H]=sizeCanvas(), g=C.g;
-  if(C.follow)C.yaw=norm(viewAz()-55); // 관측자 비스듬히 뒤에서: 자전축 기울기가 보이고, 보는 쪽 하늘은 안쪽에서 보임
+  if(C.follow)C.yaw=norm(viewAz()-55);
   camSetup(W,H);
   g.clearRect(0,0,W,H);
-  const lat=S.lat, P=[0,Math.cos(lat*D2R),Math.sin(lat*D2R)];            // 천구 북극(자전축) 방향
-  const E1b=Math.hypot(...cross(P,[0,0,1]))<1e-3?[1,0,0]:nrm(cross(P,[0,0,1]));
-  const E2=cross(P,E1b);
+  const lat=S.lat, P=[0,Math.cos(lat*D2R),Math.sin(lat*D2R)];           // 천구 북극(자전축) 방향
+  const Eq1=nrm(cross(P,[0,0,1])), Eq2=cross(P,Eq1);                  // 천구 적도를 만드는 두 축
   // 지평면
-  const hz=circlePts(96,[0,0,0],[1,0,0],[0,1,0],1);
-  g.beginPath(); let st0=false; for(const p of hz){const s=pj(p);if(!s)continue;if(st0)g.lineTo(s[0],s[1]);else g.moveTo(s[0],s[1]);st0=true}
+  const hz=circlePts(96,[1,0,0],[0,1,0]);
+  g.beginPath(); let on=false; for(const p of hz){const s=pj(p);if(!s)continue;if(on)g.lineTo(s[0],s[1]);else g.moveTo(s[0],s[1]);on=true}
   g.closePath(); g.fillStyle='rgba(70,140,90,.22)'; g.fill();
   strokePath(g,hz,'rgba(120,220,140,A)',1.6,.9,.55);
-  // 자오선(북-천정-남), 천구 테두리 느낌의 수직원
-  strokePath(g,circlePts(96,[0,0,0],[0,1,0],[0,0,1],1),'rgba(150,170,210,A)',0.8,.45,.18,[3,4]);
-  strokePath(g,circlePts(96,[0,0,0],[1,0,0],[0,0,1],1),'rgba(150,170,210,A)',0.8,.3,.12,[3,4]);
-  // 천구 적도
-  strokePath(g,circlePts(120,[0,0,0],E1b,E2,1),'rgba(110,200,255,A)',1.6,.95,.35);
-  // 별자리 선
-  if(false){
-    for(const k in LINES){for(const seg of LINES[k]){let prev=null;for(const v of seg){const cur=typeof v==='number'?PL.j2000H(PL.sX[v],PL.sY[v],PL.sZ[v]):(()=>{const r=v[0]*D2R,d=v[1]*D2R;return PL.j2000H(Math.cos(d)*Math.cos(r),Math.cos(d)*Math.sin(r),Math.sin(d))})();if(prev)strokePath(g,slerp(prev,cur,4),'rgba(110,165,255,A)',0.8,.42,.1);prev=cur}}}
-  }
-  // 별 궤적 (노출 시간 동안, 천구 면 위)
-  if(C.trails){
+  // 자오선(북-천정-남)과 동서 수직원, 천구 적도
+  strokePath(g,circlePts(96,[0,1,0],[0,0,1]),'rgba(150,170,210,A)',0.8,.45,.18,[3,4]);
+  strokePath(g,circlePts(96,[1,0,0],[0,0,1]),'rgba(150,170,210,A)',0.8,.3,.12,[3,4]);
+  strokePath(g,circlePts(120,Eq1,Eq2),'rgba(110,200,255,A)',1.6,.95,.35);
+  // 별 궤적: 오른쪽 하늘 화면에 지금 보이는 별은 진하게, 나머지는 흐리게(지평선 아래는 더 흐리게)
+  if(S.show.trails){
     const Ms=trailMats();
-    for(let i=0;i<PL.STARS.length;i++){const s=STARS[i]; if(s[2]>2.2)continue;
-      const pts=Ms.map(M=>app(M,PL.sX[i],PL.sY[i],PL.sZ[i])); const [r,gg,b]=PL.sRGB[i];
-      // 오른쪽 하늘 화면에 지금 보이는 별의 궤적은 진하게, 나머지는 흐리게 (지평선 아래는 더 흐리게)
-      const h0=pts[0], G2=PL.gfx, inView=h0[2]>0&&G2.proj(...h0)&&G2.P.x>=0&&G2.P.x<=FR.W&&G2.P.y>=0&&G2.P.y<=FR.H;
-      if(inView)strokePath(g,pts,`rgba(${r},${gg},${b},A)`,1.9,.95,.3);
-      else{strokePath(g,pts.map(q=>q[2]>=0?q:[NaN,NaN,NaN]),`rgba(${r},${gg},${b},A)`,1,.38,.08);strokePath(g,pts.map(q=>q[2]<0?q:[NaN,NaN,NaN]),`rgba(${r},${gg},${b},A)`,1,.12,.04)}
+    for(let i=0;i<STARS.length;i++){ if(STARS[i][2]>2.2)continue;
+      const pts=Ms.map(M=>applyM(M,PL.sX[i],PL.sY[i],PL.sZ[i])), [r,gg,b]=PL.sRGB[i], col=`rgba(${r},${gg},${b},A)`;
+      if(inSkyView(pts[0]))strokePath(g,pts,col,1.9,.95,.3);
+      else{strokePath(g,pts.map(q=>q[2]>=0?q:NONE),col,1,.38,.08);strokePath(g,pts.map(q=>q[2]<0?q:NONE),col,1,.12,.04)}
     }
   }
   // 별
-  for(let i=0;i<STARS.length;i++){const s=STARS[i]; if(s[2]>3.0)continue;
-    const h=PL.j2000H(PL.sX[i],PL.sY[i],PL.sZ[i]); const sp=pj(h); if(!sp)continue;
-    const far=farSide(h), below=h[2]<0, [r,gg,b]=PL.sRGB[i];
-    const a=(far?1:.25)*(below?.45:1), rad=clamp(2.6-0.55*s[2],0.6,3.2);
-    g.fillStyle=`rgba(${r},${gg},${b},${a})`; g.beginPath(); g.arc(sp[0],sp[1],rad,0,TAU); g.fill();
+  for(let i=0;i<STARS.length;i++){ const m=STARS[i][2]; if(m>3.0)continue;
+    const h=PL.j2000H(PL.sX[i],PL.sY[i],PL.sZ[i]), s=pj(h); if(!s)continue;
+    const [r,gg,b]=PL.sRGB[i];
+    g.fillStyle=`rgba(${r},${gg},${b},${(bright(h)?1:.25)*(h[2]<0?.45:1)})`; g.beginPath(); g.arc(s[0],s[1],clamp(2.6-0.55*m,0.6,3.2),0,TAU); g.fill();
   }
-  // 관측자가 보는 하늘 = 오른쪽 하늘 화면 (시야 네모)
+  // 오른쪽 하늘 화면에 보이는 범위(노란 네모)와 관측자의 시선
   {
     const f=[FR.fE,FR.fN,FR.fU], r=[FR.rE,FR.rN,FR.rU], u=[FR.uE,FR.uN,FR.uU];
     const th=Math.tan(S.fov*D2R/4)*2, tv=th*(FR.H/Math.max(FR.W,1));
@@ -3846,28 +3806,27 @@ function draw(){
     const o=pj([0,0,0.06]); g.strokeStyle='rgba(255,211,110,.35)'; g.lineWidth=1;
     for(const c of cs){const s=pj(c); if(o&&s){g.beginPath();g.moveTo(o[0],o[1]);g.lineTo(s[0],s[1]);g.stroke()}}
   }
-  // 자전축
+  // 자전축과 북극성
   {
-    const a=pj([-P[0]*1.18,-P[1]*1.18,-P[2]*1.18]), b=pj([P[0]*1.18,P[1]*1.18,P[2]*1.18]);
+    const a=pj(P.map(x=>-x*1.18)), b=pj(P.map(x=>x*1.18));
     if(a&&b){g.strokeStyle='rgba(255,90,90,.9)';g.lineWidth=2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
       txt(g,lat>=0?'천구 북극 (북극성)':'천구 북극',b[0]+8,b[1]-10,'#ff9a9a',12,'left',true)}
-    const pol=PL.idxByName('Polaris'); const ph=pj(PL.j2000H(PL.sX[pol],PL.sY[pol],PL.sZ[pol]));
-    if(ph){g.fillStyle='#ffe39a';g.beginPath();g.arc(ph[0],ph[1],3.4,0,TAU);g.fill()}
+    const pol=PL.idxByName('Polaris'), ps=pj(PL.j2000H(PL.sX[pol],PL.sY[pol],PL.sZ[pol]));
+    if(ps){g.fillStyle='#ffe39a';g.beginPath();g.arc(ps[0],ps[1],3.4,0,TAU);g.fill()}
   }
   // 천정, 방위 글자
   {const z=pj([0,0,1]); if(z)txt(g,'천정',z[0],z[1]-11,'#cfd9f5',11.5);}
-  for(const [nm,az] of [['북',0],['동',90],['남',180],['서',270]]){const s=pj(azAlt(az,0).map(x=>x*1.13)); if(s)txt(g,nm,s[0],s[1],'#ffe39a',15,'center',true)}
-  // 관측자 (지평면 가운데)
+  for(const [nm,az] of [['북',0],['동',90],['남',180],['서',270]]){const s=pj(PL.azAltVec(az,0).map(x=>x*1.13)); if(s)txt(g,nm,s[0],s[1],'#ffe39a',15,'center',true)}
+  // 관측자와 보는 방향
   {
-    const foot=pj([0,0,0]), head=pj([0,0,0.13]), fa=azAlt(viewAz(),0), tip=pj([fa[0]*0.2,fa[1]*0.2,0.07]);
+    const foot=pj([0,0,0]), head=pj([0,0,0.13]), fa=PL.azAltVec(viewAz(),0), tip=pj([fa[0]*0.2,fa[1]*0.2,0.07]);
     if(foot&&head){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(foot[0],foot[1]);g.lineTo(head[0],head[1]);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(head[0],head[1],3.6,0,TAU);g.fill()}
     if(head&&tip){g.strokeStyle='#ffd36e';g.lineWidth=1.6;g.beginPath();g.moveTo(head[0],head[1]);g.lineTo(tip[0],tip[1]);g.stroke()}
   }
   drawEarthInset(g,W,H,lat);
   if(C.flip)txt(g,'↔ 천구 밖에서 본 모습 (좌우가 뒤집혀 보여요)',W/2,16,'#ffb4a0',12.5,'center',true);
 }
-
-// 작은 그림: 우주에서 본 지구 — 관측자의 지평면과 북극성 방향
+// 작은 그림: 우주에서 본 지구 — 서→동 자전, 관측자의 지평면(접선), 북극성 방향(자전축과 나란함, 고도 = 위도)
 function drawEarthInset(g,W,H,lat){
   const r=Math.min(W,H)*0.085, cx=W-r-18, cy=r+30;
   g.save();
@@ -3875,11 +3834,9 @@ function drawEarthInset(g,W,H,lat){
   g.beginPath(); g.rect(cx-r-14,cy-r-24,2*r+28,2*r+54); g.fill(); g.stroke();
   txt(g,'우주에서 본 지구',cx,cy-r-13,'#bcd0ff',11);
   g.fillStyle='#2c64b8'; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill();
-  g.strokeStyle='rgba(255,90,90,.9)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(cx,cy+r+8); g.lineTo(cx,cy-r-8); g.stroke(); // 자전축(위가 북극)
-  // 자전 방향 화살표(앞면이 서→동: 왼쪽→오른쪽)
+  g.strokeStyle='rgba(255,90,90,.9)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(cx,cy+r+8); g.lineTo(cx,cy-r-8); g.stroke();
   g.strokeStyle='#7df'; g.lineWidth=1.4; g.beginPath(); g.ellipse(cx,cy,r*0.9,r*0.28,0,0.25*Math.PI,0.75*Math.PI); g.stroke();
   const ax=cx+r*0.9*Math.cos(0.25*Math.PI), ay=cy+r*0.28*Math.sin(0.25*Math.PI); g.fillStyle='#7df'; g.beginPath(); g.moveTo(ax+5,ay-3); g.lineTo(ax-3,ay-4); g.lineTo(ax+1,ay+4); g.closePath(); g.fill();
-  // 관측자 위치(오른쪽 가장자리, 위도 lat)와 지평면(접선), 북극성 방향(자전축과 나란함)
   const a=lat*D2R, ox=cx+r*Math.cos(a), oy=cy-r*Math.sin(a), tx=Math.sin(a), ty=Math.cos(a);
   g.strokeStyle='rgba(120,220,140,.95)'; g.lineWidth=1.6; g.beginPath(); g.moveTo(ox-tx*r*0.75,oy-ty*r*0.75); g.lineTo(ox+tx*r*0.75,oy+ty*r*0.75); g.stroke();
   g.strokeStyle='#ffd36e'; g.lineWidth=1.3; g.setLineDash([3,2]); g.beginPath(); g.moveTo(ox,oy); g.lineTo(ox,oy-r*0.6); g.stroke(); g.setLineDash([]);
@@ -3888,8 +3845,7 @@ function drawEarthInset(g,W,H,lat){
   g.restore();
 }
 
-// ------------------------------------------------------------- 패널
-function build(){
+function buildSphere(){
   const el=document.createElement('div'); el.id='sphereP'; el.className='panel';
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>🔮 천구 모형: 관측자 뒤에서 본 하늘</h2><button class="btn sm" id="cpClose">✕</button></div>
   <canvas id="cpCv"></canvas>
@@ -3899,75 +3855,71 @@ function build(){
   <div class="box" id="cpTxt"></div>
   <div class="lg"><i style="background:#ff5a5a"></i>자전축 <i style="background:#6ec8ff"></i>천구 적도 <i style="background:#78dc8c"></i>지평면 <i style="background:#ffd36e"></i>오른쪽 화면에 보이는 하늘 (그 안 별의 궤적은 진하게)<br>관측자 비스듬히 뒤에서 본 모습이에요. 진한 부분은 관측자 너머의 하늘(오른쪽 화면과 같은 방향), 흐린 부분은 카메라 쪽 천구예요. 그림을 끌면 돌려 볼 수 있어요.</div>`;
   $('#app').appendChild(el); C.el=el; C.cv=$('#cpCv'); C.g=C.cv.getContext('2d');
-  $('#cpClose').onclick=close;
-  el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{const az=+b.dataset.ca;C.follow=true;C.flip=false;
-    const pole=(S.lat>=0?0:180)===az; PL.flyTo({az,alt:pole?clamp(Math.abs(S.lat),10,60):25,fov:Math.max(S.fov,90)},900);updUi()});
-  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{S.trailHours=+b.dataset.ch;C.trails=true;S.show.trails=true;PL.refreshToolbar();PL.dirty();updUi()});
-  $('#cpTr').onclick=()=>{C.trails=false;S.show.trails=false;PL.refreshToolbar();PL.dirty();updUi()};
-  $('#cpFlip').onclick=()=>{C.flip=!C.flip;updUi();PL.dirty()};
-  $('#cpPlay').onclick=()=>{const on=S.playing&&S.rate!==0; if(on){PL.setRate(0)}else{PL.setRate(600)} updUi()};
-  el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const p=PL.placeById(b.dataset.cp); if(p){PL.setPlace(p); C.matKey=''; const az=viewAz(), pole=(S.lat>=0?0:180)===Math.round(norm(az)/90)%4*90; PL.flyTo({alt:pole?clamp(Math.abs(S.lat),10,60):25},700)} updUi()});
+  const trails=(on,h)=>{S.show.trails=on;if(h)S.trailHours=h;PL.refreshToolbar();PL.dirty();updSphereUi()};
+  $('#cpClose').onclick=closeSphere;
+  el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{C.follow=true;C.flip=false;lookDir(+b.dataset.ca);updSphereUi()});
+  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>trails(true,+b.dataset.ch));
+  $('#cpTr').onclick=()=>trails(false);
+  $('#cpFlip').onclick=()=>{C.flip=!C.flip;updSphereUi();PL.dirty()};
+  $('#cpPlay').onclick=()=>{PL.setRate(S.playing&&S.rate!==0?0:600);updSphereUi()};
+  el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const p=PL.placeById(b.dataset.cp); if(p){PL.setPlace(p); PL.flyTo({alt:nearDir()===poleAz()?clamp(Math.abs(S.lat),10,60):25},700)} updSphereUi()});
   C.cv.addEventListener('pointerdown',e=>{C.drag=[e.clientX,e.clientY];C.cv.setPointerCapture(e.pointerId);C.cv.style.cursor='grabbing'});
   C.cv.addEventListener('pointermove',e=>{if(!C.drag)return;const dx=e.clientX-C.drag[0],dy=e.clientY-C.drag[1];C.drag=[e.clientX,e.clientY];
-    if(Math.abs(dx)+Math.abs(dy)>0){C.follow=false;C.yaw=norm(C.yaw-dx*0.4);C.pitch=clamp(C.pitch+dy*0.3,-15,85);PL.dirty();updUi()}});
+    if(dx||dy){C.follow=false;C.yaw=norm(C.yaw-dx*0.4);C.pitch=clamp(C.pitch+dy*0.3,-15,85);PL.dirty();updSphereUi()}});
   const up=()=>{C.drag=null;C.cv.style.cursor='grab'}; C.cv.addEventListener('pointerup',up); C.cv.addEventListener('pointercancel',up);
 }
-function shapeLine(near){
-  const lat=S.lat, nh=lat>=0, d=['북','동','남','서'][near/90];
-  if(Math.abs(lat)>80)return `${d}쪽: 자전축이 거의 천정을 향해 모든 별이 지평선과 나란한 원을 그려요.`;
-  if(d==='동')return Math.abs(lat)<10?'동쪽: 천구 적도가 지평선에 거의 수직이라 별이 똑바로 떠올라요.':`동쪽: 천구 적도가 지평선에 ${(90-Math.abs(lat)).toFixed(0)}° 기울어 걸쳐 있어 별이 비스듬히 떠올라요 (사선).`;
-  if(d==='서')return Math.abs(lat)<10?'서쪽: 천구 적도가 지평선에 거의 수직이라 별이 똑바로 져요.':`서쪽: 천구 적도가 지평선에 ${(90-Math.abs(lat)).toFixed(0)}° 기울어 걸쳐 있어 별이 비스듬히 져요 (사선).`;
-  if(d===(nh?'북':'남'))return `${d}쪽: 카메라가 자전축 쪽을 보고 있어 하늘이 제자리에서 돌아요 → 동심원.`;
-  return `${d}쪽: 카메라가 자전축과 거의 직각인 쪽을 보고 있어 하늘이 옆으로 쓸려 가요 → ${nh?'왼쪽(동)에서 오른쪽(서)':'오른쪽(동)에서 왼쪽(서)'}으로 휘는 호.`;
-}
-function updUi(){
+function updSphereUi(){
   if(!C.el)return;
-  const near=Math.round(norm(viewAz())/90)%4*90;
+  const near=nearDir(), lat=S.lat;
   C.el.querySelectorAll('[data-ca]').forEach(b=>b.classList.toggle('on',+b.dataset.ca===near&&C.follow&&!C.flip));
-  C.el.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('on',C.trails&&+b.dataset.ch===S.trailHours));
-  $('#cpTr').classList.toggle('on',!C.trails);
+  C.el.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('on',S.show.trails&&+b.dataset.ch===S.trailHours));
+  $('#cpTr').classList.toggle('on',!S.show.trails);
   $('#cpFlip').classList.toggle('on',C.flip);
   $('#cpPlay').textContent=(S.playing&&S.rate!==0)?'⏸ 멈춤':'▶ 시간 흐르게';
   C.el.querySelectorAll('[data-cp]').forEach(b=>b.classList.toggle('on',S.place&&S.place.id===b.dataset.cp));
-  const lat=S.lat;
-  let h=`<b>${PL.esc(S.place.name)}</b>${/위도/.test(S.place.name)?'':` (위도 ${lat.toFixed(1)}°)`} · 자전축이 ${lat>=0?'북':'남'}쪽 지평선 위 <b>${Math.abs(lat).toFixed(0)}°</b> 높이로 기울어 있어요. (북극성 고도 = 위도)<br>`+
-    `${shapeLine(near)}`+(C.trails?`<br>${S.trailHours}시간 동안 하늘이 자전축 둘레로 <b>${15*S.trailHours}°</b> 돌았어요.`:'');
+  let h=`<b>${PL.esc(S.place.name)}</b>${/위도/.test(S.place.name)?'':` (위도 ${lat.toFixed(1)}°)`} · 자전축이 ${lat>=0?'북':'남'}쪽 지평선 위 <b>${Math.abs(lat).toFixed(0)}°</b> 높이로 기울어 있어요. (북극성 고도 = 위도)<br>${shapeText(near,true)}`;
+  if(S.show.trails)h+=`<br>${S.trailHours}시간 동안 하늘이 자전축 둘레로 <b>${15*S.trailHours}°</b> 돌았어요.`;
+  if(C.flip)h+=`<div class="box mirror" style="margin-top:8px">천구 밖(관측자 앞쪽)에서 보고 있어요. 노란 네모 안의 별자리가 오른쪽 하늘 화면과 <b>좌우가 뒤집혀</b> 보이죠? 천구의(별자리 지구본)가 실제 하늘과 좌우가 반대인 이유예요.</div>`;
   $('#cpTxt').innerHTML=h;
-  $('#cpTxt').classList.toggle('mirror',false);
-  if(C.flip)$('#cpTxt').innerHTML+=`<div class="box mirror" style="margin-top:8px">천구 밖(관측자 앞쪽)에서 보고 있어요. 노란 네모 안의 별자리가 오른쪽 하늘 화면과 <b>좌우가 뒤집혀</b> 보이죠? 천구의(별자리 지구본)가 실제 하늘과 좌우가 반대인 이유예요.</div>`;
 }
-
-function open(){
+function openSphere(){
   if(window.SHOW_API&&window.SHOW_API.SH&&window.SHOW_API.SH.on)window.SHOW_API.stopShow();
   if(window.__zodiacOn&&window.__zodiacOn())window.toggleZodiac();
   if(window.TONIGHT_API)window.TONIGHT_API.close(); if(window.NOW_API)window.NOW_API.close();
-  if(!C.el)build();
-  const tb=$('#trailBar'); if(tb)tb.style.display='none';
+  if(!C.el)buildSphere();
   C.saved={trails:S.show.trails,trailHours:S.trailHours,rate:S.rate,playing:S.playing};
-  C.open=true; C.follow=true; C.flip=false; C.trails=true; S.show.trails=true; if(!S.trailHours)S.trailHours=3;
+  C.open=true; C.follow=true; C.flip=false; S.show.trails=true; if(!S.trailHours)S.trailHours=3;
   C.el.style.display='block';
   const W=window.innerWidth; if(W>=900){const wp=Math.min(460,W*0.94);S.cxFrac=(wp+(W-wp)/2)/W;S.cyFrac=0.5}else{S.cxFrac=0.5;S.cyFrac=0.2}
-  PL.refreshToolbar(); updUi(); PL.dirty();
+  if(TP.open)placeBar();
+  PL.refreshToolbar(); updSphereUi(); PL.dirty();
 }
-function close(){
-  if(!C.open)return; C.open=false; if(C.el)C.el.style.display='none';
+function closeSphere(){
+  if(!C.open)return; C.open=false; C.el.style.display='none';
   S.cxFrac=0.5;S.cyFrac=0.5;
-  if(C.saved){S.show.trails=C.saved.trails;S.trailHours=C.saved.trailHours||3;S.rate=C.saved.rate;S.playing=C.saved.playing}
+  S.show.trails=C.saved.trails; S.trailHours=C.saved.trailHours||3; S.rate=C.saved.rate; S.playing=C.saved.playing;
+  if(TP.open)showBar(S.show.trails);
   PL.refreshToolbar(); PL.dirty();
 }
-window.toggleSphere=()=>C.open?close():open();
-// 황도 12궁·오늘 밤·지금 우주를 열 때는 그 패널이 상태를 저장하기 전에 먼저 닫아요
-for(const k of ['toggleZodiac','toggleTonight','toggleNow']){const f=window[k];if(typeof f==='function')window[k]=function(){if(C.open)close();return f.apply(this,arguments)}}
+window.toggleSphere=()=>C.open?closeSphere():openSphere();
 window.__sphereOn=()=>C.open;
+// 황도 12궁·오늘 밤·지금 우주를 열 때는 그 패널이 상태를 저장하기 전에 천구 모형을 먼저 닫아요
+for(const k of ['toggleZodiac','toggleTonight','toggleNow']){const f=window[k];if(typeof f==='function')window[k]=function(){if(C.open)closeSphere();return f.apply(this,arguments)}}
 
+// ================================================================ 매 화면 그리기 뒤
 const prevPost=window.__postRender;
 window.__postRender=function(now){
   if(prevPost)prevPost(now);
-  if(!C.open)return;
+  try{drawAim(now)}catch(e){console.warn('aim',e)}
   try{
-    if((window.__zodiacOn&&window.__zodiacOn())||(window.__tonightOn&&window.__tonightOn())||(window.__nowOn&&window.__nowOn())){close();return}
-    draw();
-    if(now-C.lastTxt>400){C.lastTxt=now;updUi()}
+    if(TP.open&&!S.show.trails)showBar(false);
+    else if(TP.open&&now-TP.lastUi>300){TP.lastUi=now;placeBar();updBar()}
+  }catch(e){console.warn('trailbar',e)}
+  if(C.open)try{
+    // 다른 패널(황도 12궁·오늘 밤·지금 우주)이 열리면 천구 모형은 닫혀요
+    if((window.__zodiacOn&&window.__zodiacOn())||(window.__tonightOn&&window.__tonightOn())||(window.__nowOn&&window.__nowOn()))closeSphere();
+    else drawSphere();
+    if(now-C.lastTxt>400){C.lastTxt=now;updSphereUi()}
   }catch(e){console.warn('sphere',e)}
 };
 })();
