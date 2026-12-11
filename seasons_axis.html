@@ -7,7 +7,7 @@
 <meta name="claude:search" content="계절이 생기는 까닭을 보여 주는 인터랙티브 과학 시뮬레이션입니다. 우주에서 본 지구의 공전과 기울어진 자전축, 그리고 지표에서 본 한낮의 태양 고도와 낮의 길이를 나란히 보여 줍니다. 춘분·하지·추분·동지 버튼과 자전축 0°/23.5° 전환, 결과 가리기로 예측하고 확인하며, 황도 12궁 고리로 계절마다 한밤중에 보이는 별자리도 확인합니다. 어두운 우주 배경의 중학교 과학 수업 자료입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* v0.5.2 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
+/* v0.5.3 · 순수 JS + Canvas 2D 2개 · 파동 v2.2.2 팔레트 기준 */
 :root{color-scheme:dark;
   --bg:#0a0f1e; --panel:#121a30; --panel2:#18223d; --line:#26314f;
   --text:#e8ecf7; --muted:#9aa5c4; --violet:#8b7cff; --cyan:#38d6e8;
@@ -232,7 +232,7 @@ footer{font-size:12px;color:var(--muted);text-align:right}
     </div>
   </details>
 
-  <footer>v0.5.2 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
+  <footer>v0.5.3 · 기본 화면 수치는 대기 굴절을 뺀 계산값 · [지금] 모드의 해 뜨고 지는 시각은 굴절을 넣은 값 · 별자리 경계는 근삿값(뱀주인자리 생략) · 학교 위치: 지도 기준 명지1로(36.97°N, 126.41°E)</footer>
 </div>
 
 <script>
@@ -500,6 +500,25 @@ footer{font-size:12px;color:var(--muted);text-align:right}
       g.beginPath(); rim.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
       g.fillStyle = 'rgba(60,140,100,.55)'; g.fill();
       g.strokeStyle = '#6fd19a'; g.lineWidth = 1.8; g.stroke();
+      // v0.5.3: 땅 위 동서남북. 북 = 자전축(북극) 쪽, 동 = 자전하는 쪽
+      const at = (dir, k) => S2([0, 1, 2].map(i => p[i] + dir[i] * k));
+      const NS = nn, EW = ee.map(q => -q);   // ee = cross(p, nn)는 서쪽
+      g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1;
+      for (const d of [NS, EW]) { const [x1, y1] = at(d, PR), [x2, y2] = at(d, -PR); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+      g.font = '800 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(5,8,22,.9)';
+      for (const [d, k, t, col] of [[NS, 1, '북', '#ff8a8a'], [NS, -1, '남', '#e8ecf7'], [EW, 1, '동', '#ffc857'], [EW, -1, '서', '#e8ecf7']]) {
+        let [x, y] = at(d, k * PR * 1.32), lab = t;
+        const D = d.map(q => q * k), fx = dot(D, VX), fy = -dot(D, VU);
+        if (d === EW && Math.hypot(fx, fy) < 0.6) {
+          // 그 방향이 화면 안쪽으로 누워 보이면 북남 선과 직각으로 비켜 놓고 앞/뒤를 붙인다(지표 그림의 '동(뒤)'와 같은 방식)
+          const nx = dot(NS, VX), ny = -dot(NS, VU), nl = Math.hypot(nx, ny) || 1;
+          let px = -ny / nl, py = nx / nl;
+          if (px * fx + py * fy < 0) { px = -px; py = -py; }
+          x = tx + px * er * 0.8; y = ty + py * er * 0.8;
+          lab = t + (dot(D, VC) > 0 ? '(앞)' : '(뒤)');
+        }
+        g.strokeText(lab, x, y); g.fillStyle = col; g.fillText(lab, x, y);
+      }
       const [bx0, by0] = S2(p), [hx, hy] = S2(p.map(q => q * 1.38));
       g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(bx0, by0); g.lineTo(hx, hy); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(hx, hy, 3.5, 0, 7); g.fill();
