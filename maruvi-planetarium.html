@@ -3595,7 +3595,18 @@ st.textContent=`
 #sphereP .lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 8px;border-radius:2px}
 #sphereP .lg i:first-child{margin-left:0}
 @media (max-width:640px){#trailBar{font-size:11.5px}}
-@media (max-width:899px){#sphereP{top:auto;bottom:0;width:100%;height:62vh;border-radius:12px 12px 0 0;padding-bottom:80px}}
+#sphereP .hd{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#sphereP .hd h2{flex:1;min-width:0}
+#sphereP .hd .btn{flex:none}
+#sphereP.small{width:min(310px,94vw);font-size:12.5px;padding-left:10px;padding-right:10px}
+#sphereP.small h2{font-size:14px}
+#sphereP.small #cpTxt,#sphereP.small .lg{display:none}
+#sphereP.min{bottom:auto;height:auto;padding-bottom:10px;overflow:hidden;border-radius:0 0 12px 0;width:min(340px,94vw)}
+#sphereP.min h2{font-size:14px}
+#sphereP.min #cpSize,#sphereP.min canvas,#sphereP.min .ctl,#sphereP.min .box,#sphereP.min .lg{display:none}
+@media (max-width:899px){#sphereP{top:auto;bottom:0;width:100%;height:62vh;border-radius:12px 12px 0 0;padding-bottom:80px}
+#sphereP.small{width:100%;height:40vh}
+#sphereP.min{top:0;bottom:auto;height:auto;width:100%;border-radius:0 0 12px 12px;padding-bottom:10px}}
 `;
 document.head.appendChild(st);
 
@@ -3717,7 +3728,7 @@ window.addEventListener('resize',()=>{if(TP.open)placeBar()});
 // ================================================================ ③ 천구 모형
 // 지평 좌표(x=동, y=북, z=위), 천구 반지름 1. 카메라는 관측자 비스듬히 뒤(보는 방향에서 55° 옆)에 있어
 // 자전축 기울기가 보이고, 관측자가 보는 쪽 천구는 안쪽에서 보여 오른쪽 하늘 화면과 좌우가 같아요.
-const C={open:false,el:null,cv:null,g:null,w:0,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0,cam:null,spin:0,spinT:0};
+const C={open:false,el:null,cv:null,g:null,w:0,yaw:180,pitch:26,dist:2.9,follow:true,flip:false,saved:null,drag:null,matKey:'',mats:[],lastTxt:0,cam:null,spin:0,spinT:0,mode:'big',prev:'big'};
 // 원본 장소 목록에 남극이 없어 천구 모형용으로 추가해요 (북극과 같은 경도·시간대)
 if(!PL.placeById('southpole'))PL.PLACES.push({id:'southpole',name:'남극 (위도 -90°)',lat:-89.9,lon:126.978,tz:9});
 // 해의 방향(J2000 적도 단위벡터, 10분마다 다시 계산)과 오늘 하루(지금 ±12시간) 동안의 지평 좌표 경로
@@ -3783,6 +3794,7 @@ function sizeCanvas(){
 const inSkyView=h=>h[2]>0&&G.proj(...h)&&G.P.x>=0&&G.P.x<=FR.W&&G.P.y>=0&&G.P.y<=FR.H; // 오른쪽 하늘 화면에 보이나?
 
 function drawSphere(){
+  if(C.mode==='min')return;
   const [W,H]=sizeCanvas(), g=C.g;
   if(C.follow)C.yaw=norm(viewAz()-55);
   camSetup(W,H);
@@ -3917,7 +3929,7 @@ function drawEarthInset(g,W,H,lat){
 
 function buildSphere(){
   const el=document.createElement('div'); el.id='sphereP'; el.className='panel';
-  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>🔮 천구 모형: 관측자 뒤에서 본 하늘</h2><button class="btn sm" id="cpClose">✕</button></div>
+  el.innerHTML=`<div class="hd"><h2>🔮 천구 모형: 관측자 뒤에서 본 하늘</h2><button class="btn sm" id="cpSize" title="크기 바꾸기">작게</button><button class="btn sm" id="cpMin" title="접기·펴기">접기</button><button class="btn sm" id="cpClose">✕</button></div>
   <canvas id="cpCv"></canvas>
   <div class="ctl"><span class="lb">방향</span>${[['북',0],['동',90],['남',180],['서',270]].map(([n,a])=>`<button class="btn sm" data-ca="${a}">${n}</button>`).join('')}<button class="btn sm" id="cpFlip">↔ 천구 밖에서 보기</button></div>
   <div class="ctl"><span class="lb">궤적</span>${[1,2,3,6].map(h=>`<button class="btn sm" data-ch="${h}">${h}시간</button>`).join('')}<button class="btn sm" id="cpTr">끄기</button><button class="btn sm" id="cpPlay">▶ 시간 흐르게</button></div>
@@ -3927,6 +3939,8 @@ function buildSphere(){
   $('#app').appendChild(el); C.el=el; C.cv=$('#cpCv'); C.g=C.cv.getContext('2d');
   const trails=(on,h)=>{S.show.trails=on;if(h)S.trailHours=h;PL.refreshToolbar();PL.dirty();updSphereUi()};
   $('#cpClose').onclick=closeSphere;
+  $('#cpSize').onclick=()=>setMode(C.mode==='big'?'small':'big');   // 크게 ↔ 작게
+  $('#cpMin').onclick=()=>setMode(C.mode==='min'?C.prev:'min');       // 접기 ↔ 이전 크기로 펴기
   el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{C.follow=true;C.flip=false;lookDir(+b.dataset.ca);updSphereUi()});
   el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>trails(true,+b.dataset.ch));
   $('#cpTr').onclick=()=>trails(false);
@@ -3976,6 +3990,18 @@ function updSphereUi(){
   if(C.flip)h+=`<div class="box mirror" style="margin-top:8px">천구 밖(관측자 앞쪽)에서 보고 있어요. 노란 네모 안의 별자리가 오른쪽 하늘 화면과 <b>좌우가 뒤집혀</b> 보이죠? 천구의(별자리 지구본)가 실제 하늘과 좌우가 반대인 이유예요.</div>`;
   $('#cpTxt').innerHTML=h;
 }
+// 패널 크기: 크게(전체 설명) / 작게(그림과 버튼만) / 접기(제목 줄만). 하늘 화면 가운데를 패널이 가리지 않는 쪽으로 옮겨요.
+function layoutSphere(){
+  const W=window.innerWidth, m=C.mode, wide=W>=900;
+  C.el.classList.toggle('small',m==='small'); C.el.classList.toggle('min',m==='min');
+  $('#cpSize').textContent=m==='small'?'크게':'작게'; $('#cpMin').textContent=m==='min'?'펴기':'접기';
+  if(m==='min'){S.cxFrac=0.5;S.cyFrac=0.5}
+  else if(wide){const wp=Math.min(m==='small'?310:460,W*0.94);S.cxFrac=(wp+(W-wp)/2)/W;S.cyFrac=0.5}
+  else{S.cxFrac=0.5;S.cyFrac=m==='small'?0.3:0.2}
+  C.w=0; PL.dirty();
+}
+function setMode(m){if(m!=='min')C.prev=m; else if(C.mode!=='min')C.prev=C.mode; C.mode=m; layoutSphere(); updSphereUi()}
+window.addEventListener('resize',()=>{if(C.open)layoutSphere()});
 function openSphere(){
   if(window.SHOW_API&&window.SHOW_API.SH&&window.SHOW_API.SH.on)window.SHOW_API.stopShow();
   if(window.__zodiacOn&&window.__zodiacOn())window.toggleZodiac();
@@ -3984,7 +4010,7 @@ function openSphere(){
   C.saved={trails:S.show.trails,trailHours:S.trailHours,rate:S.rate,playing:S.playing};
   C.open=true; C.follow=true; C.flip=false; S.show.trails=true; if(!S.trailHours)S.trailHours=3;
   C.el.style.display='block';
-  const W=window.innerWidth; if(W>=900){const wp=Math.min(460,W*0.94);S.cxFrac=(wp+(W-wp)/2)/W;S.cyFrac=0.5}else{S.cxFrac=0.5;S.cyFrac=0.2}
+  layoutSphere();
   if(TP.open)placeBar();
   PL.refreshToolbar(); updSphereUi(); PL.dirty();
   if(!C.looping){C.looping=true;C.spinT=0;C.lastSpinDraw=0;requestAnimationFrame(spinLoop)}
