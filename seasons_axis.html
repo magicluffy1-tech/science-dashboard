@@ -136,6 +136,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:13px;color:v
   .tools{grid-column:1/-1;padding:7px 34px;justify-content:space-between;gap:7px 12px}
   .tools .pick button{padding:0 12px}.tools .ghost{padding:0 18px}
 }
+@media (min-width:1000px) and (max-width:1239px) and (min-height:560px){.year,.drive{grid-column:1/-1}.year{width:100%}}
 @media (min-width:1000px) and (min-height:860px){.sky{gap:16px}#sAlt{font-size:72px}#beam{height:140px}}
 </style>
 </head>
@@ -1069,6 +1070,7 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
     if (a) makeStars();
     if (a || b) render();
   });
+  fit(sp); fit(gr); fit(bm); makeStars(); render();   // 첫 화면은 기다리지 않고 바로 그린다
   ro.observe(sp.c); ro.observe(gr.c); ro.observe(bm.c);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(req);
 })();
