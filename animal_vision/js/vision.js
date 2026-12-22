@@ -13,10 +13,13 @@ const VisionEngine = (() => {
     const c = i / 255;
     LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   }
-  const toSrgb = (c) => {
-    c = c < 0 ? 0 : c > 1 ? 1 : c;
-    return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
-  };
+  // 화소마다 거듭제곱을 계산하면 느려서 미리 만든 표를 사용
+  const SRGB = new Uint8Array(16385);
+  for (let i = 0; i <= 16384; i++) {
+    const c = i / 16384;
+    SRGB[i] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
+  }
+  const toSrgb = (c) => SRGB[c <= 0 ? 0 : c >= 1 ? 16384 : (c * 16384 + 0.5) | 0];
 
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -43,8 +46,8 @@ const VisionEngine = (() => {
   function mapPixels(img, fn) {
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      const [r, g, b] = fn(d[i], d[i + 1], d[i + 2], i / 4);
-      d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b);
+      const c = fn(d[i], d[i + 1], d[i + 2], i / 4);
+      d[i] = clamp(c[0]); d[i + 1] = clamp(c[1]); d[i + 2] = clamp(c[2]);
     }
     return img;
   }
@@ -131,7 +134,8 @@ const VisionEngine = (() => {
     return mapPixels(img, (r, g, b) => {
       const R = LIN[r], G = LIN[g], B = LIN[b];
       const y = 0.2126 * R + 0.7152 * G + 0.0722 * B;
-      return [R, G, B].map(c => toSrgb((y + (c - y) * color) * exposure));
+      const s = (1 - color) * y;
+      return [toSrgb((s + R * color) * exposure), toSrgb((s + G * color) * exposure), toSrgb((s + B * color) * exposure)];
     });
   }
 

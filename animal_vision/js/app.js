@@ -480,7 +480,11 @@
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
       startCamera();
     });
-    $('#btn-camera-back').addEventListener('click', goHome);
+    $('#btn-camera-back').addEventListener('click', () => { // 보던 사진이 있으면 그 사진으로
+      if (!original) return goHome();
+      stopCamera();
+      showScreen('result');
+    });
     $('#btn-back').addEventListener('click', goHome);
     $('#btn-download').addEventListener('click', saveImage);
     $('#btn-info-toggle').addEventListener('click', () => $('#animal-info').classList.toggle('visible'));
