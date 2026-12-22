@@ -527,6 +527,14 @@
   }
 
   /* ---------- 갱신 ---------- */
+  let maxPixels = 1.7e6;
+  // 처음 한 번 그리는 시간을 재서, 느린 기기에서는 화소 수를 줄여 부드럽게 움직이게 한다
+  function fitSpeed(){
+    const px = new Uint8Array(4), time = () => { const t = performance.now(); render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    time();
+    const ms = Math.min(time(), time());
+    if (ms > 22) maxPixels = Math.max(2.4e5, floor.width * floor.height * 22 / ms);
+  }
   let queued = false;
   function update(){
     if (!queued){ queued = true; requestAnimationFrame(render); }
@@ -534,7 +542,7 @@
   function render(){
     queued = false;
     // 큰 화면에서도 느려지지 않도록 화소 수를 제한
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1.7e6 / (stage.clientWidth*stage.clientHeight)));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(maxPixels / (stage.clientWidth*stage.clientHeight)));
     const w = Math.round(stage.clientWidth*dpr), h = Math.round(stage.clientHeight*dpr);
     for (const c of [floor, over]) if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
     setView(); place();
@@ -663,8 +671,9 @@
   try { initGL(); } catch (err){ console.error(err); fail(); return; }
   floor.addEventListener('webglcontextlost', e => e.preventDefault());
   floor.addEventListener('webglcontextrestored', () => { initGL(); update(); });
-  new ResizeObserver(update).observe(stage);
   sync();
+  fitSpeed();
+  new ResizeObserver(update).observe(stage);
 
   // 검수용: 계산값(sRGB)과 바닥 좌표의 색 읽기
   window.expected = (x, y) => KEYS.map(k => {
