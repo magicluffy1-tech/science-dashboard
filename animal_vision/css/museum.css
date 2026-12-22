@@ -16,8 +16,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   transition: flex-grow .6s cubic-bezier(.2,.7,.2,1); }
 #wall button + button { box-shadow: inset 1px 0 rgba(0,0,0,.55); }
 #wall canvas { position: absolute; top: 0; left: 50%; height: 100%; width: max(var(--wall, 100vw), 196.9%); min-width: var(--wall, 100vw); max-width: none; object-fit: cover;
-  transform: translateX(calc(var(--at) * -100%)); opacity: 0; transition: opacity .9s; }
-#wall .lit canvas { opacity: 1; }
+  transform: translateX(calc(var(--at) * -100%)); }
 #wall span { position: absolute; inset: auto 0 0; padding: 60px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.78)); pointer-events: none; white-space: nowrap; }
 #wall strong { display: block; font-size: 17px; font-weight: 600; }
 #wall small { display: block; font-size: 13px; color: #e4e2da; opacity: 0; height: 0; transition: opacity .3s; }
