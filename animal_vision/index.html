@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A0A0F">
+  <meta name="theme-color" content="#0d0e0f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="카메라로 사진을 찍으면 벌, 뱀, 나비, 개 등 동물의 눈으로 세상을 보여주는 시각 시뮬레이터">
@@ -13,7 +13,12 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌈</text></svg>">
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/600.css">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/museum.css?v=7">
 </head>
 <body>
 
@@ -23,53 +28,29 @@
          HOME SCREEN — 시작 화면
          ═══════════════════════════════════════════ -->
     <div id="screen-home" class="screen active">
+      <div id="wall" role="group" aria-label="같은 꽃밭을 동물마다 다른 눈으로 보기. 칸을 누르면 그 동물로 시작합니다"></div>
       <div class="home-content">
-        <div class="home-logo" aria-hidden="true">🌈</div>
-        <h1 class="home-title">Animal Vision</h1>
-        <p class="home-subtitle">
-          사진을 찍고 동물의 눈으로 세상을 경험하세요.<br>
-          벌, 뱀, 나비… 그들은 어떤 색을 볼까요?
-        </p>
-
-        <div class="home-animals-preview" aria-hidden="true">
-          <div class="preview-chip"><span>🐝</span><span>벌</span></div>
-          <div class="preview-chip"><span>🐍</span><span>뱀</span></div>
-          <div class="preview-chip"><span>🦋</span><span>나비</span></div>
-          <div class="preview-chip"><span>🐕</span><span>개</span></div>
-          <div class="preview-chip"><span>🦐</span><span>갯가재</span></div>
-          <div class="preview-chip"><span>🐂</span><span>소</span></div>
-          <div class="preview-chip"><span>🐈</span><span>고양이</span></div>
-          <div class="preview-chip"><span>🦉</span><span>올빼미</span></div>
-          <div class="preview-chip"><span>🦭</span><span>물범</span></div>
-          <div class="preview-chip"><span>🪰</span><span>잠자리</span></div>
+        <div class="home-text">
+          <h1 class="home-title">동물의 눈으로 보는 세상</h1>
+          <p class="home-subtitle">하나의 꽃밭, 열한 개의 눈. 칸을 골라 보거나 직접 찍은 사진으로 비교해 보세요.</p>
         </div>
-
         <div class="home-actions">
-          <button id="btn-camera" class="btn-primary" aria-label="카메라로 촬영하기">
-            <span class="btn-emoji">📷</span>
-            카메라로 촬영하기
-          </button>
-          <button id="btn-gallery" class="btn-secondary" aria-label="갤러리에서 선택">
-            <span class="btn-emoji">🖼️</span>
-            갤러리에서 선택
-          </button>
+          <button id="btn-camera" class="btn-primary">카메라로 촬영하기</button>
+          <button id="btn-gallery" class="btn-secondary">사진 고르기</button>
         </div>
-
-        <div class="sample-section">
-          <p>카메라 없이 예시로 해보기</p>
-          <div class="sample-row">
-            <button id="sample-flower" class="btn-sample">🌻 꽃밭</button>
-            <button id="sample-color" class="btn-sample">🎨 색상판</button>
-            <button id="sample-mouse" class="btn-sample">🐁 밤의 쥐</button>
-          </div>
+        <nav class="home-links">
+          <div><h2>예시 장면</h2>
+            <button id="sample-flower" class="btn-link">꽃밭</button>
+            <button id="sample-color" class="btn-link">색상판</button>
+            <button id="sample-mouse" class="btn-link">밤의 쥐</button></div>
+          <div><h2>더 알아보기</h2>
+            <button id="btn-real" class="btn-link">실제 자외선·열화상</button>
+            <button id="btn-lab" class="btn-link">거리와 시력 실험</button></div>
+        </nav>
+        <div class="home-foot">
+          <p class="home-note">실제 동물의 시각이 아니라 이해를 돕는 모형입니다. 사진은 기기 밖으로 전송되지 않아요.</p>
+          <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
         </div>
-        <div class="sample-row">
-          <button id="btn-real" class="btn-sample">📸 실제 자외선·열화상</button>
-          <button id="btn-lab" class="btn-sample">📏 거리와 시력 실험</button>
-        </div>
-        <p class="home-note">실제 동물의 시각이 아니라 이해를 돕는 모형입니다.<br>사진은 기기 밖으로 전송되지 않아요.</p>
-
-        <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 
         <!-- 숨겨진 파일 입력 -->
         <input type="file" id="file-input" accept="image/*" aria-hidden="true">
@@ -93,7 +74,7 @@
               <span class="btn-label">뒤로</span>
             </button>
             <button id="btn-flip" class="btn-camera-action" aria-label="카메라 전환">
-              <div class="btn-icon-circle">🔄</div>
+              <div class="btn-icon-circle">⇄</div>
               <span class="btn-label">전면</span>
             </button>
           </div>
@@ -122,33 +103,34 @@
       <div class="result-top-bar">
         <button id="btn-back" class="btn-icon" aria-label="뒤로가기">←</button>
         <div class="result-title">
-          <span>🌈</span> Animal Vision
+          동물의 눈으로 보는 세상
         </div>
         <div class="result-actions">
-          <button id="btn-info-toggle" class="btn-icon" aria-label="동물 정보 보기">ℹ️</button>
-          <button id="btn-download" class="btn-icon" aria-label="이미지 저장">💾</button>
+          <button id="btn-info-toggle" class="btn-icon" aria-label="동물 정보 보기">설명</button>
+          <button id="btn-download" class="btn-icon" aria-label="이미지 저장">저장</button>
         </div>
       </div>
 
       <!-- 이미지 결과 -->
       <div class="result-image-area">
         <canvas id="result-canvas"></canvas>
+        <div id="split" aria-hidden="true"><span id="cap-left"></span><span id="cap-right"></span><i></i></div>
       </div>
 
       <!-- 비교 슬라이더 -->
       <div class="compare-section">
         <div class="compare-row">
           <span class="compare-label" id="compare-left">동물만</span>
-          <input type="range" id="compare-slider" min="0" max="100" value="0"
+          <input type="range" id="compare-slider" min="0" max="100" step="0.5" value="0"
                  aria-label="경계선 위치: 왼쪽은 사람, 오른쪽은 동물">
           <span class="compare-label" id="compare-right">사람만</span>
         </div>
         <div class="compare-row light-row">
-          <span class="compare-label">🌙 밤</span>
+          <span class="compare-label">밤</span>
           <input type="range" id="light-slider" min="0" max="100" value="100" aria-label="주변 밝기">
-          <span class="compare-label">낮 ☀️</span>
+          <span class="compare-label">낮</span>
         </div>
-        <label class="sharp"><input type="checkbox" id="sharp-toggle" checked> 👓 시력 반영(흐림)</label>
+        <label class="sharp"><input type="checkbox" id="sharp-toggle" checked> 시력 반영(흐림)</label>
         <p id="model-note" aria-live="polite"></p>
       </div>
 
@@ -163,7 +145,7 @@
       <!-- 하단 액션 -->
       <div class="result-bottom-bar">
         <button id="btn-retake" class="btn-action" aria-label="카메라로 촬영">
-          <span>📷</span> 카메라로 촬영
+          카메라로 촬영
         </button>
       </div>
 
@@ -226,9 +208,9 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/animals.js?v=5"></script>
-  <script src="js/vision.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/animals.js?v=7"></script>
+  <script src="js/vision.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 
 </body>
 </html>

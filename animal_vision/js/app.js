@@ -111,6 +111,7 @@
     setPairMode(false);
 
     $('#light-slider').value = 100;
+    drawThumbs();
     showScreen('result');
     selectGroup('all');
     selectAnimal('human');
@@ -317,20 +318,23 @@
     document.documentElement.style.setProperty('--active-gradient', animal.themeGradient);
 
     const slider = $('#compare-slider');
-    slider.value = 0; // 0 = 전체를 동물 시각으로
+    slider.value = 50; // 반은 사람, 반은 동물
     slider.disabled = id === 'human';
     $('#model-note').textContent = id === 'human'
       ? '원본 사진 · 아래에서 동물을 골라 보세요'
-      : `${animal.level} 모형 · 비교 막대를 밀면 선 왼쪽에 사람 시각이 보여요`;
+      : `${animal.level} 모형 · 사진 위의 선을 좌우로 끌어 비교하세요`;
+    // 고른 동물이 목록 밖에 있으면 보이는 곳으로
+    const bar = $('#animal-bar'), at = $(`#btn-animal-${id}`).getBoundingClientRect(), box = bar.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) bar.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
     renderInfo(animal);
     convert();
   }
 
   const copy = (img) => new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
 
-  /** 긴 변 420px 사본 (온도 지도 포함) */
-  function makeSmall() {
-    const k = Math.min(1, 420 / Math.max(original.width, original.height));
+  /** 작은 사본 (온도 지도 포함) */
+  function makeSmall(side = 420) {
+    const k = Math.min(1, side / Math.max(original.width, original.height));
     const w = Math.max(1, Math.round(original.width * k)), h = Math.max(1, Math.round(original.height * k));
     const image = new ImageData(w, h);
     const heat = heatMap && new Float32Array(w * h);
@@ -382,10 +386,13 @@
     const ctx = canvas.getContext('2d');
     ctx.putImageData(converted, 0, 0);
     const split = Math.round(canvas.width * $('#compare-slider').value / 100);
-    if ((pairMode || currentId !== 'human') && split > 0) {
-      ctx.putImageData(humanView, 0, 0, 0, 0, split, canvas.height);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(split - 1, 0, 3, canvas.height);
+    const comparing = pairMode || currentId !== 'human';
+    if (comparing && split > 0) ctx.putImageData(humanView, 0, 0, 0, 0, split, canvas.height);
+    $('#split').hidden = !comparing;
+    if (comparing) {
+      $('#cap-left').textContent = pairMode ? '첫째' : '사람';
+      $('#cap-right').textContent = pairMode ? '둘째' : ANIMALS.find(a => a.id === currentId).name;
+      placeSplit();
     }
   }
 
@@ -397,7 +404,6 @@
       ? `<p class="info-source">출처: <a href="${a.source[1]}" target="_blank" rel="noopener">${a.source[0]}</a></p>` : '';
     $('#animal-info').innerHTML = `
       <div class="info-header">
-        <span class="info-emoji">${a.emoji}</span>
         <div class="info-title">
           <h3>${a.name} <span class="info-en">${a.nameEn}</span></h3>
           <p class="info-short">${a.shortDesc}</p>
@@ -418,6 +424,27 @@
       ${refLink('시야 수치 출처', FIELD[a.id])}`;
   }
 
+  /** 화면에서 사진이 실제로 놓인 자리 (object-fit: contain) */
+  function photoBox() {
+    const area = $('.result-image-area').getBoundingClientRect(), c = $('#result-canvas');
+    const k = Math.min(area.width / c.width, area.height / c.height);
+    return { area, left: (area.width - c.width * k) / 2, top: (area.height - c.height * k) / 2, width: c.width * k, height: c.height * k };
+  }
+  function placeSplit() {
+    const b = photoBox(), el = $('#split'), at = $('#compare-slider').value;
+    Object.assign(el.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+    el.style.setProperty('--x', `${at}%`);
+    $('#cap-left').style.opacity = at < 12 ? 0 : 1;
+    $('#cap-right').style.opacity = at > 88 ? 0 : 1;
+  }
+  function dragSplit(e) {
+    if ($('#compare-slider').disabled || (e.type === 'pointermove' && !e.buttons)) return;
+    const b = photoBox();
+    $('#compare-slider').value = (e.clientX - b.area.left - b.left) / b.width * 100;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(render);
+  }
+
   /** 지금 보이는 화면에 동물 이름과 안내 문구를 붙여 저장 */
   function saveImage() {
     if (!original) return;
@@ -432,6 +459,8 @@
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(src, 0, 0);
     ctx.fillStyle = '#fff';
+    const at = Number($('#compare-slider').value);
+    if ((pairMode || currentId !== 'human') && at > 0 && at < 100) ctx.fillRect(Math.round(src.width * at / 100) - 1, 0, 3, src.height);
     ctx.font = `${size}px sans-serif`;
     const split = Number($('#compare-slider').value) > 0 && currentId !== 'human';
     const lines = pairMode ? ['직접 고른 두 사진 비교', '왼쪽 첫째 / 오른쪽 둘째']
@@ -449,6 +478,47 @@
     }, 'image/png');
   }
 
+  /** 첫 화면: 꽃밭 한 장을 벽 가득 걸고 칸마다 다른 동물의 시각으로 */
+  function drawWall() {
+    const wall = $('#wall');
+    const last = ANIMALS.length - 1;
+    wall.innerHTML = ANIMALS.map((a, i) => `<button data-animal="${a.id}" style="--at:${(i + 0.5) / ANIMALS.length}">
+        <canvas></canvas><span><strong>${a.name}</strong><small>${a.shortDesc}</small></span></button>`).join('');
+    new ResizeObserver(() => wall.style.setProperty('--wall', `${wall.scrollWidth}px`)).observe(wall);
+    wall.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn) loadImageUrl('test_flower.jpg', () => selectAnimal(btn.dataset.animal));
+    });
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 520; // 해바라기와 라벤더가 함께 보이는 부분
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      const k = img.naturalWidth / 1024;
+      ctx.drawImage(img, 0, 230 * k, 1024 * k, 520 * k, 0, 0, 1024, 520);
+      const base = ctx.getImageData(0, 0, 1024, 520);
+      const next = (i) => { // 한 칸씩 그려 화면이 멈추지 않게
+        const btn = wall.children[i], out = btn.firstElementChild;
+        out.width = 1024; out.height = 520;
+        out.getContext('2d').putImageData(simulate(ANIMALS[i].id, copy(base), null, true), 0, 0);
+        btn.classList.add('lit');
+        if (i < last) setTimeout(next, 30, i + 1);
+      };
+      next(0);
+    };
+    img.src = 'test_flower.jpg';
+  }
+
+  /** 동물 목록의 작은 미리보기: 지금 사진을 각 동물의 시각으로 */
+  function drawThumbs() {
+    const { image, heat } = makeSmall(110);
+    ANIMALS.forEach(a => {
+      const c = $(`#btn-animal-${a.id} canvas`);
+      c.width = image.width; c.height = image.height;
+      c.getContext('2d').putImageData(simulate(a.id, copy(image), heat, true), 0, 0);
+    });
+  }
+
   function goHome() {
     stopCamera();
     original = converted = humanView = heatMap = null;
@@ -460,7 +530,7 @@
       <button class="animal-btn" data-animal="${a.id}" id="btn-animal-${a.id}"
               aria-label="${a.name}의 시각 모형 보기" aria-pressed="false"
               style="--btn-color: ${a.themeColor}; --btn-gradient: ${a.themeGradient}">
-        <span class="animal-icon">${a.emoji}</span>
+        <canvas class="animal-thumb"></canvas>
         <span class="animal-name">${a.name}</span>
       </button>`).join('');
     $('#animal-bar').addEventListener('click', (e) => {
@@ -492,7 +562,10 @@
       if (e.target.closest('.info-close')) $('#animal-info').classList.remove('visible');
     });
     $('#compare-slider').addEventListener('input', render);
-    const chips = ANIMALS.map(a => `<button class="live-btn" data-animal="${a.id}" aria-pressed="${a.id === 'human'}">${a.emoji} ${a.name}</button>`).join('');
+    $('.result-image-area').addEventListener('pointerdown', (e) => { e.currentTarget.setPointerCapture(e.pointerId); dragSplit(e); });
+    $('.result-image-area').addEventListener('pointermove', dragSplit);
+    new ResizeObserver(() => { if (original && converted) placeSplit(); }).observe($('.result-image-area'));
+    const chips = ANIMALS.map(a => `<button class="live-btn" data-animal="${a.id}" aria-pressed="${a.id === 'human'}">${a.name}</button>`).join('');
     $('#live-bar').innerHTML = chips;
     $('#live-bar').addEventListener('click', (e) => {
       const btn = e.target.closest('.live-btn');
@@ -503,7 +576,7 @@
     $('#sharp-toggle').addEventListener('change', () => convert());
     $('#btn-lab').addEventListener('click', () => { showScreen('lab'); drawLab(); });
     $('#lab-animal').innerHTML = ANIMALS.filter(a => a.id !== 'human' && ACUITY[a.id])
-      .map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('');
+      .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
     $('#lab-animal').value = 'cow';
     $('#lab-animal').addEventListener('change', drawLab);
     $('#lab-distance').addEventListener('input', drawLab);
@@ -538,6 +611,7 @@
       if (document.hidden && $('#screen-camera').classList.contains('active')) goHome();
     });
 
+    drawWall();
     if (new URLSearchParams(location.search).has('demo')) loadImageUrl('test_flower.jpg');
   }
 

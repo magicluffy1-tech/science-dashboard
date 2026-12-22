@@ -4,89 +4,152 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>색 그림자 시뮬레이터</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/600.css">
 <style>
+  /* 어두운 전시실: 화면의 색은 전시물(빛)에만 쓰고, 조작부는 흑백으로만 */
+  :root{--room:#0d0e0f;--panel:rgba(14,15,16,.965);--line:rgba(255,255,255,.17);--text:#f3f2ee;--soft:#bfbdb5;}
   *{box-sizing:border-box;}
-  body{margin:0;background:#0b0d14;color:#f1f3f8;font-size:16px;
-    font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;}
-  main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;}
-  h1{margin:0;font-size:20px;}
-  .left{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;}
-  .stage{position:relative;width:100%;max-width:960px;aspect-ratio:3/2;background:#000;
-    border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
-  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
-  .handle{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;cursor:grab;touch-action:none;
-    width:46px;height:46px;border:3px solid #fff;color:#fff;font-family:inherit;font-size:17px;font-weight:700;line-height:1;text-shadow:0 0 3px #000,0 0 3px #000;}
+  html{-webkit-text-size-adjust:100%;background:var(--room);}
+  body{margin:0;color:var(--text);font:400 16px/1.6 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;}
+  .stage{position:relative;width:100%;height:48vh;height:48svh;min-height:300px;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+  .handle{position:absolute;left:0;top:0;border-radius:50%;padding:0;cursor:grab;touch-action:none;width:48px;height:48px;margin:-24px 0 0 -24px;
+    border:0;color:#fff;font:600 15px/1 'IBM Plex Sans KR','Malgun Gothic',sans-serif;text-shadow:0 0 4px rgba(0,0,0,.8);}
   .handle:active{cursor:grabbing;}
-  .handle:focus-visible,button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px;}
-  #hRed{background:#e82424;} #hGreen{background:#14a850;} #hBlue{background:#2459e8;}
-  #hObj{background:transparent;border:none;min-width:44px;min-height:44px;}
-  .handle.off{opacity:.45;border-style:dashed;}
+  #hRed,#hGreen,#hBlue{background:radial-gradient(circle,#fff 0 12%,var(--hot) 34%,var(--c) 62%);box-shadow:0 0 0 2px rgba(10,10,10,.85),0 0 0 3.5px rgba(255,255,255,.75),0 0 34px 4px var(--c);}
+  #hRed{--c:#e01b1b;--hot:#ff6a5a;} #hGreen{--c:#0b9446;--hot:#3ddb7f;} #hBlue{--c:#1d50e6;--hot:#6d99ff;}
+  #hObj{background:transparent;min-width:44px;min-height:44px;margin:0;transform:translate(-50%,-50%);}
+  .handle.off{background:#2b2c2e !important;box-shadow:0 0 0 2px rgba(10,10,10,.85),0 0 0 3.5px rgba(255,255,255,.4) !important;color:#c9c7c0;}
   .stage.fixed .handle{pointer-events:none;}
   .stage.probe{cursor:crosshair;}
-  #result{min-height:56px;width:100%;max-width:960px;text-align:center;font-size:18px;font-weight:700;}
-  #result small{display:block;font-size:16px;font-weight:400;color:#c3c8d6;}
+  .handle:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input[type=range]:focus-visible,.lamp input:focus-visible + span{outline:2px solid #fff;outline-offset:5px;}
+
+  .label{padding:22px 20px 8px;}
+  h1{margin:0 0 10px;font-size:40px;line-height:1.1;font-weight:300;letter-spacing:-.03em;}
+  .label p{margin:0;}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 14px;border-bottom:1px solid var(--line);}
+  .steps button{font:inherit;color:var(--soft);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:46px;padding:0;cursor:pointer;white-space:nowrap;}
+  .steps button[aria-pressed="true"]{color:#fff;border-color:#fff;font-weight:600;}
+  .ask p{font-size:19px;line-height:1.55;font-weight:400;}
+  .ask details p{font-size:16px;font-weight:300;color:var(--soft);}
+  .ask summary{cursor:pointer;margin:8px 0 4px;min-height:36px;line-height:36px;width:max-content;list-style:none;border-bottom:1px solid var(--soft);line-height:28px;min-height:0;}
+  .ask summary::-webkit-details-marker{display:none;}
+  .ask details[open] summary{border-color:transparent;color:var(--soft);}
+
+  .bench{padding:6px 18px 14px;}
+  #result{min-height:54px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:19px;line-height:1.35;font-weight:400;}
+  #result:empty::before{content:'조명과 물체를 끌어 움직여 보세요';font-size:15px;font-weight:300;color:var(--soft);}
+  #result small{font-size:14px;font-weight:300;color:var(--soft);}
+  .lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .unit{display:flex;flex-direction:column;align-items:center;min-width:0;}
+  .lamp{position:relative;cursor:pointer;}
+  .lamp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;}
+  .lamp span{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;color:var(--soft);
+    background:radial-gradient(circle,#1d1e20 0 25px,transparent 25.5px),conic-gradient(#55575a calc(var(--v,100)*1%),#2b2c2e 0);}
+  .lamp input:checked + span{color:#fff;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6);
+    background:radial-gradient(circle,var(--hot) 0,var(--c) 24px,#111 25px,#111 27.5px,transparent 28px),conic-gradient(var(--hot) calc(var(--v,100)*1%),#2b2c2e 0);}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.34);}
+  input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.34);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-9px;border-radius:50%;background:#fff;border:0;}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;}
+
+  .tools{padding:8px 20px 20px;}
+  .tools h2{margin:0;padding:16px 0 4px;border-top:1px solid var(--line);font-size:14px;font-weight:400;color:var(--soft);}
   .panel[hidden]{display:none;}
-  .panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:10px;}
-  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-  button.b,select{font:inherit;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #46506b;background:#1a2033;color:#f1f3f8;cursor:pointer;}
-  button.b[aria-pressed="true"]{background:#f1f3f8;color:#0b0d14;font-weight:700;}
-  .row.fill > *{flex:1;}
-  .line{display:grid;grid-template-columns:104px 1fr;align-items:center;min-height:44px;gap:8px;}
-  .line input[type=range]{width:100%;height:44px;margin:0;cursor:pointer;}
-  .line input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin:0 6px 0 0;}
-  .line label{cursor:pointer;}
-  @media (orientation:landscape) and (min-width:700px){
-    main{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;height:100vh;height:100dvh;overflow:hidden;}
-    .left{height:100%;min-height:0;justify-content:center;}
-    .stage{max-width:min(100%, calc((100vh - 120px) * 1.5));max-width:min(100%, calc((100dvh - 120px) * 1.5));}
-    .panel{max-height:100%;overflow:auto;padding-right:2px;}
-  }
-  .madeby{width:max-content;margin:28px auto 0;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+  .switch{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left;}
+  .switch::after{content:'';width:38px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 11px,#d9d7d0 0 7px,transparent 7.5px),#3a3b3e;}
+  .switch[aria-pressed="true"]::after{background:radial-gradient(circle at 27px 11px,#111 0 7px,transparent 7.5px),#fff;}
+  .pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:22px;padding:3px;margin:6px 0;}
+  .pick button{font:inherit;font-size:15px;color:var(--soft);background:none;border:0;border-radius:19px;min-height:38px;padding:0 4px;cursor:pointer;white-space:nowrap;}
+  .pick button[aria-pressed="true"]{background:#f3f2ee;color:#111;font-weight:600;}
+  .line{display:grid;grid-template-columns:78px 1fr;align-items:center;min-height:42px;gap:10px;}
+  select{font:inherit;color:var(--text);background:#1d1e20;border:1px solid var(--line);border-radius:20px;min-height:40px;padding:0 14px;width:100%;cursor:pointer;}
+  .foot{display:flex;gap:18px;padding-top:12px;margin-top:10px;border-top:1px solid var(--line);}
+  .foot button{font:inherit;color:var(--soft);background:none;border:0;padding:0;min-height:44px;cursor:pointer;}
+  .foot button:hover,.steps button:hover,.pick button:not([aria-pressed="true"]):hover{color:#fff;}
+  .madeby{width:max-content;margin:8px auto 0;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
   .madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
   .madeby b{font-weight:700}
   @media print{.madeby{display:none}}
-  body{padding-bottom:12px;}
+
+  /* 태블릿 세로 */
+  @media (min-width:700px) and (orientation:portrait){
+    main{display:grid;grid-template-columns:1fr 1fr;} .stage,.bench{grid-column:1/-1;} .stage{height:58vh;}
+    .lamps{max-width:560px;margin:0 auto;} .label{padding:22px 28px;} .tools{padding:14px 28px;} .tools h2:first-child{border-top:0;}
+  }
+  /* 가로 화면: 전시실이 화면 전체, 설명은 그 위에 */
   @media (orientation:landscape) and (min-width:700px){
-    body{padding-bottom:0;}
-    main{height:calc(100vh - 40px);height:calc(100dvh - 40px);}
-    .stage{max-width:min(100%, calc((100vh - 160px) * 1.5));max-width:min(100%, calc((100dvh - 160px) * 1.5));}
-    .madeby{margin:2px auto 0;}
+    body{overflow:hidden;}
+    .stage{position:fixed;inset:0;height:auto;min-height:0;}
+    .label,.bench,.tools{position:fixed;z-index:2;background:var(--panel);}
+    .label{left:0;top:0;bottom:0;width:clamp(230px,24vw,340px);padding:34px 28px;overflow:auto;}
+    h1{font-size:clamp(34px,4vw,58px);margin-bottom:16px;}
+    .steps{margin:30px 0 18px;} .ask p{font-size:21px;}
+    .tools{right:0;top:0;bottom:0;width:clamp(220px,20vw,280px);padding:24px 22px;overflow:auto;display:flex;flex-direction:column;}
+    .tools h2:first-child{border-top:0;padding-top:0;} .tools .foot{margin-top:auto;}
+    .bench{left:clamp(230px,24vw,340px);right:clamp(220px,20vw,280px);bottom:0;background:linear-gradient(transparent,rgba(8,8,9,.8) 34%);padding:26px 24px 12px;pointer-events:none;}
+    .bench .lamps{pointer-events:auto;max-width:480px;margin:0 auto;}
+  }
+  @media (orientation:landscape) and (min-width:700px) and (max-height:560px){
+    .label{padding:14px 16px;} h1{font-size:26px;margin-bottom:6px;} .steps{margin:6px 0 10px;} .ask p{font-size:16px;} .ask details p,.label .intro{font-size:14px;}
+    .tools{padding:12px 14px;} .bench{padding:12px 14px 2px;} #result{min-height:26px;font-size:15px;} #result small,#result:empty::before{font-size:12px;}
+    .unit{flex-direction:row;gap:8px;} .lamps{gap:12px;} .lamp span{width:48px;height:48px;font-size:12px;background:radial-gradient(circle,#1d1e20 0 18px,transparent 18.5px),conic-gradient(#55575a calc(var(--v,100)*1%),#2b2c2e 0);}
+    .lamp input:checked + span{background:radial-gradient(circle,var(--hot) 0,var(--c) 17px,#111 18px,#111 20px,transparent 20.5px),conic-gradient(var(--hot) calc(var(--v,100)*1%),#2b2c2e 0);}
   }
 </style>
 </head>
 <body>
 <main>
-  <div class="left">
-    <h1>색 그림자 시뮬레이터</h1>
-    <div class="stage" id="stage">
-      <canvas id="floor"></canvas>
-      <canvas id="over"></canvas>
-      <button type="button" class="handle" id="hObj" aria-label="물체"></button>
-      <button type="button" class="handle" id="hRed" aria-label="빨강 조명">빨</button>
-      <button type="button" class="handle" id="hGreen" aria-label="초록 조명">초</button>
-      <button type="button" class="handle" id="hBlue" aria-label="파랑 조명">파</button>
-    </div>
-    <div id="result" aria-live="polite"></div>
+  <div class="stage" id="stage">
+    <canvas id="floor"></canvas>
+    <canvas id="over"></canvas>
+    <button type="button" class="handle" id="hObj" aria-label="물체"></button>
+    <button type="button" class="handle" id="hRed" aria-label="빨강 조명">빨</button>
+    <button type="button" class="handle" id="hGreen" aria-label="초록 조명">초</button>
+    <button type="button" class="handle" id="hBlue" aria-label="파랑 조명">파</button>
   </div>
 
-  <div class="panel">
-    <div class="row fill" role="group" aria-label="빛 모드">
-      <button type="button" class="b" id="mReal" aria-pressed="true">실제 손전등</button>
-      <button type="button" class="b" id="mIdeal" aria-pressed="false">이상적 점광원</button>
+  <section class="bench" aria-label="조명 켜고 끄기">
+    <div id="result" aria-live="polite"></div>
+    <div class="lamps">
+    <div class="unit" style="--c:#d91a1a;--hot:#ff7a68"><label class="lamp"><input type="checkbox" id="chkRed" checked><span>빨강</span></label><input type="range" id="sldRed" min="0" max="100" value="100" aria-label="빨강 밝기"></div>
+    <div class="unit" style="--c:#0b8f43;--hot:#5fe698"><label class="lamp"><input type="checkbox" id="chkGreen" checked><span>초록</span></label><input type="range" id="sldGreen" min="0" max="100" value="100" aria-label="초록 밝기"></div>
+    <div class="unit" style="--c:#1d4fe0;--hot:#86aaff"><label class="lamp"><input type="checkbox" id="chkBlue" checked><span>파랑</span></label><input type="range" id="sldBlue" min="0" max="100" value="100" aria-label="파랑 밝기"></div>
     </div>
-    <div class="row fill">
-      <button type="button" class="b" id="bProbe" aria-pressed="false">원리 보기</button>
-      <button type="button" class="b" id="bRays" aria-pressed="false">광선</button>
-      <button type="button" class="b" id="bLock" aria-pressed="false">위치 잠금</button>
+  </section>
+
+  <section class="label">
+    <h1>색 그림자</h1>
+    <p class="intro">그림자는 늘 검은색일까요?<br>빛을 하나씩 더하며 확인해 보세요.</p>
+    <div class="steps" role="group" aria-label="해 보기">
+      <button type="button" id="pOne" aria-pressed="false">빛 하나</button>
+      <button type="button" id="pNoRed" aria-pressed="false">빛 둘</button>
+      <button type="button" id="pBase" aria-pressed="false">빛 셋</button>
     </div>
+    <div class="ask" data-step="pOne" hidden><p>초록빛만 비추면 그림자는 무슨 색일까요?</p><details><summary>왜 그럴까요?</summary><p>초록빛이 막힌 곳에는 다른 빛도 오지 않아 어둡게 보여요.</p></details></div>
+    <div class="ask" data-step="pNoRed" hidden><p>초록빛과 파란빛을 켜면 그림자 두 개는 각각 무슨 색일까요?</p><details><summary>왜 그럴까요?</summary><p>초록빛이 막힌 곳에는 파란빛만, 파란빛이 막힌 곳에는 초록빛만 닿아요. 둘 다 닿는 바닥은 청록으로 보여요.</p></details></div>
+    <div class="ask" data-step="pBase" hidden><p>노랑, 자홍, 청록 그림자를 찾아보세요. 각각 어떤 빛이 막혔을까요?</p><details><summary>왜 그럴까요?</summary><p>파란빛이 막히면 빨강+초록=노랑, 초록빛이 막히면 빨강+파랑=자홍, 빨간빛이 막히면 초록+파랑=청록이 남아요.</p></details></div>
+  </section>
 
-    <div class="line"><label><input type="checkbox" id="chkRed" checked>빨강</label><input type="range" id="sldRed" min="0" max="100" value="100" aria-label="빨강 밝기" style="accent-color:#ff3b3b"></div>
-    <div class="line"><label><input type="checkbox" id="chkGreen" checked>초록</label><input type="range" id="sldGreen" min="0" max="100" value="100" aria-label="초록 밝기" style="accent-color:#22d06a"></div>
-    <div class="line"><label><input type="checkbox" id="chkBlue" checked>파랑</label><input type="range" id="sldBlue" min="0" max="100" value="100" aria-label="파랑 밝기" style="accent-color:#3d78ff"></div>
-
-    <div class="line"><label for="sldHeight">조명 높이</label><input type="range" id="sldHeight" min="50" max="200" value="80"></div>
-    <div class="line"><label for="sldSize">물체 크기</label><input type="range" id="sldSize" min="6" max="40" value="18"></div>
-    <div class="line"><label for="selShape">물체 모양</label>
+  <section class="tools panel">
+    <h2>살펴보기</h2>
+    <button type="button" class="switch" id="bProbe" aria-pressed="false">원리 보기</button>
+    <button type="button" class="switch" id="bRays" aria-pressed="false">광선</button>
+    <button type="button" class="switch" id="bTop" aria-pressed="false">위에서 보기</button>
+    <button type="button" class="switch" id="bLock" aria-pressed="false">위치 잠금</button>
+    <h2>조명</h2>
+    <div class="pick" role="group" aria-label="빛 모드">
+      <button type="button" id="mReal" aria-pressed="true">실제 손전등</button>
+      <button type="button" id="mIdeal" aria-pressed="false">이상적 점광원</button>
+    </div>
+    <div class="line"><label for="sldHeight">높이</label><input type="range" id="sldHeight" min="50" max="200" value="80"></div>
+    <h2>물체</h2>
+    <div class="line"><label for="sldSize">크기</label><input type="range" id="sldSize" min="6" max="40" value="18"></div>
+    <div class="line"><label for="selShape">모양</label>
       <select id="selShape">
         <option value="circle">원기둥</option>
         <option value="square">사각기둥</option>
@@ -94,17 +157,12 @@
         <option value="star">별모양</option>
       </select>
     </div>
-
-    <div class="row fill" role="group" aria-label="빠른 설정">
-      <button type="button" class="b" id="pBase">기본 3색</button>
-      <button type="button" class="b" id="pNoRed">빨강 끄기</button>
-      <button type="button" class="b" id="pStar">별모양</button>
+    <div class="foot">
+      <button type="button" id="bReset">처음으로</button>
+      <button type="button" id="bFull">크게 보기</button>
     </div>
-    <div class="row fill">
-      <button type="button" class="b" id="bReset">처음으로</button>
-      <button type="button" class="b" id="bFull">크게 보기</button>
-    </div>
-  </div>
+    <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
+  </section>
 </main>
 
 <script>
@@ -125,11 +183,11 @@
     return {
       lights: {
         red:  { x:70,  y:100, on:true, s:1 },
-        green:{ x:150, y:180, on:true, s:1 },
+        green:{ x:150, y:22,  on:true, s:1 },
         blue: { x:230, y:100, on:true, s:1 }
       },
       obj:{ x:150, y:100, r:18, shape:'circle' },
-      height:80, real:true, rays:false, lock:false, probe:false, pin:null
+      height:80, real:true, rays:false, lock:false, probe:false, top:false, pin:null
     };
   }
   let st = initial();
@@ -206,8 +264,9 @@
   void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1., 0., 1.); }`;
   const FS = `#version 300 es
   precision highp float;
-  uniform vec2 res, pos[3], center, v[10], disk[16];
-  uniform float power[3], radius, height, objH;
+  uniform vec2 pos[3], center, v[10], disk[16], origin, view;  // view = (화면 높이, 화소 배율)
+  uniform vec3 cam, fwd, up;
+  uniform float power[3], radius, height, objH, focal;
   uniform int n;
   uniform bool real;
   out vec4 color;
@@ -228,31 +287,77 @@
     return in_;
   }
   float srgb(float c){ return c <= .0031308 ? 12.92*c : 1.055*pow(c, 1./2.4) - .055; }
-  void main(){
-    float px = ${W}.0 / res.x;
-    vec2 P = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) * px;
-    vec2 off[4] = vec2[4](vec2(-.375,-.125), vec2(.125,-.375), vec2(.375,.125), vec2(-.125,.375));
-    vec3 c = vec3(0.);
+  const float REF = 80. / 1448154.7;   // 80 / 12800^1.5
+  vec3 ray(vec2 fc){
+    vec2 p = vec2(fc.x, 0.) / view.y + vec2(0., view.x - fc.y / view.y) - origin;
+    return fwd + vec3(p.x, 0., 0.) / focal - up * p.y / focal;
+  }
+  // 광선이 기둥에 처음 닿는 거리와 면의 방향
+  float hit(vec3 d, out vec3 nm){
+    float best = 1e9; vec3 o = cam;
+    if (n == 0){
+      vec2 oc = o.xy - center; float A = dot(d.xy,d.xy), B = dot(oc,d.xy), D = B*B - A*(dot(oc,oc) - radius*radius);
+      if (D > 0. && A > 1e-9){ float t = (-B - sqrt(D))/A, z = o.z + d.z*t;
+        if (t > 0. && z >= 0. && z <= objH){ best = t; nm = vec3((oc + d.xy*t)/radius, 0.); } }
+    }
+    float tt = (objH - o.z)/d.z; vec2 q = o.xy + d.xy*tt; bool in_ = false;
+    if (n == 0) in_ = distance(q, center) <= radius;
+    for (int i = 0; i < n; i++){
+      vec2 a = v[i], b = v[(i+1)%n], e = b - a;
+      if ((a.y > q.y) != (b.y > q.y) && q.x < e.x*(q.y-a.y)/e.y + a.x) in_ = !in_;
+      float den = d.x*e.y - d.y*e.x;
+      if (abs(den) < 1e-9) continue;
+      vec2 w = a - o.xy; float t = (w.x*e.y - w.y*e.x)/den, k = (w.x*d.y - w.y*d.x)/den, z = o.z + d.z*t;
+      if (t > 0. && t < best && k >= 0. && k <= 1. && z >= 0. && z <= objH){ best = t; nm = normalize(vec3(e.y, -e.x, 0.)); }
+    }
+    if (in_ && tt > 0. && tt < best){ best = tt; nm = vec3(0.,0.,1.); }
+    return best;
+  }
+  vec3 pillar(vec3 p, vec3 nm){
+    vec3 c = vec3(.012);
     for (int i = 0; i < 3; i++){
+      if (power[i] <= 0.) continue;
+      vec3 l = vec3(pos[i], height) - p; float d = length(l); l /= d;
+      float e = power[i] * max(dot(nm, l), 0.);
+      if (real){
+        e *= .8 / (d*d) / REF;
+        e *= mix(.25, 1., smoothstep(.26, .82, dot(normalize(vec3(vec2(150.,100.) - pos[i], -height)), -l)));
+      }
+      c[i] += e;
+    }
+    return clamp(c, 0., 1.) * .94;
+  }
+  void main(){
+    vec3 d0 = ray(gl_FragCoord.xy);
+    vec2 P = cam.xy - d0.xy * cam.z / d0.z;
+    vec2 gx = dFdx(P), gy = dFdy(P);
+    vec2 off[4] = vec2[4](vec2(-.375,-.125), vec2(.125,-.375), vec2(.375,.125), vec2(-.125,.375));
+    vec3 body = vec3(0.); float cover = 0.;
+    for (int k = 0; k < 4; k++){   // 기둥 테두리를 매끈하게
+      vec3 nm, d = ray(gl_FragCoord.xy + off[k]); float t = hit(d, nm);
+      if (t < 1e8){ body += pillar(cam + d*t, nm); cover += .25; }
+    }
+    if (cover > 0.) body /= cover * 4.;
+    vec3 c = vec3(0.);
+    if (cover < 1.) for (int i = 0; i < 3; i++){
       if (power[i] <= 0.) continue;
       int count = real ? 16 : 4;
       float seen = 0.;
       for (int k = 0; k < count; k++){
-        vec2 L = pos[i] + (real ? disk[k]*6. : vec2(0.));
-        if (!blocked(L, P + off[k%4]*px)) seen += 1.;
+        vec2 L = pos[i] + (real ? disk[k]*6. : vec2(0.)), o = off[k%4];
+        if (!blocked(L, P + gx*o.x + gy*o.y)) seen += 1.;
       }
       float e = power[i] * seen / float(count);
       if (real){
         float d = distance(P, pos[i]);
-        e *= .8 * (height / pow(d*d + height*height, 1.5)) / (80. / pow(12800., 1.5));
+        e *= .8 * (height / pow(d*d + height*height, 1.5)) / REF;
         vec3 axis = normalize(vec3(vec2(150.,100.) - pos[i], -height));
-        float cs = dot(axis, normalize(vec3(P - pos[i], -height)));
-        e *= mix(.25, 1., smoothstep(.26, .82, cs));   // 손전등 빔
+        e *= mix(.25, 1., smoothstep(.26, .82, dot(axis, normalize(vec3(P - pos[i], -height)))));   // 손전등 빔
       }
       c[i] = e;
     }
     if (real) c += .003;
-    c = clamp(c, 0., 1.);
+    c = mix(clamp(c, 0., 1.), body, cover);
     color = vec4(srgb(c.r), srgb(c.g), srgb(c.b), 1.);
   }`;
 
@@ -268,14 +373,16 @@
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
-    for (const k of ['res','pos','center','v','disk','power','radius','height','objH','n','real'])
+    for (const k of ['origin','view','cam','fwd','up','focal','pos','center','v','disk','power','radius','height','objH','n','real'])
       U[k] = gl.getUniformLocation(prog, k);
     gl.uniform2fv(U.disk, DISK.flat());
   }
 
   function drawFloor(v){
     gl.viewport(0, 0, floor.width, floor.height);
-    gl.uniform2f(U.res, floor.width, floor.height);
+    gl.uniform2f(U.view, stage.clientHeight, floor.width / stage.clientWidth);
+    gl.uniform2f(U.origin, view.ox, view.oy); gl.uniform1f(U.focal, view.F);
+    gl.uniform3fv(U.cam, view.cam); gl.uniform3fv(U.fwd, view.f); gl.uniform3fv(U.up, view.u);
     gl.uniform2fv(U.pos, KEYS.flatMap(k => [st.lights[k].x, st.lights[k].y]));
     gl.uniform1fv(U.power, KEYS.map(k => st.lights[k].on ? st.lights[k].s : 0));
     gl.uniform2f(U.center, st.obj.x, st.obj.y);
@@ -288,11 +395,52 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  /* ---------- 보는 위치(카메라) ----------
+     x 오른쪽, y 앞쪽, z 위쪽. tilt 0 = 비스듬히, 1 = 바로 위 */
+  let tilt = 0;
+  const view = {};
+  function freeArea(){   // 설명판에 가리지 않는 화면 영역
+    const S = stage.getBoundingClientRect(), box = { l:0, r:S.width, t:0, b:S.height };
+    if (getComputedStyle(stage).position === 'fixed'){
+      const at = q => document.querySelector(q).getBoundingClientRect();
+      box.l = at('.label').right; if (!$('bTop').closest('.panel').hidden) box.r = at('.tools').left; box.b = at('.bench').top + 30;
+    }
+    const pad = Math.min(38, (box.r-box.l)*.08);
+    return { l:box.l+pad, r:box.r-pad, t:box.t+34, b:box.b-12 };
+  }
+  function setView(){
+    const ph = (44 + 46*tilt) * Math.PI/180, D = 1 / ((1-tilt)/560 + tilt/12000);
+    view.f = [0, -Math.cos(ph), -Math.sin(ph)]; view.u = [0, -Math.sin(ph), Math.cos(ph)];
+    view.cam = [150, 100 + D*Math.cos(ph), D*Math.sin(ph)];
+    view.F = 1; view.ox = view.oy = 0;
+    let x0=1e9, x1=-1e9, y0=1e9, y1=-1e9;
+    for (const x of [22,278]) for (const y of [18,186]) for (const z of [0, st.height]){
+      const p = project(x,y,z); x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]);
+    }
+    const a = freeArea();
+    view.F = Math.min((a.r-a.l)/(x1-x0), (a.b-a.t)/(y1-y0));
+    view.ox = (a.l+a.r)/2 - view.F*(x0+x1)/2; view.oy = (a.t+a.b)/2 - view.F*(y0+y1)/2;
+  }
+  function project(x, y, z){
+    const dx = x-view.cam[0], dy = y-view.cam[1], dz = z-view.cam[2], k = view.F / (dy*view.f[1] + dz*view.f[2]);
+    return [view.ox + dx*k, view.oy - (dy*view.u[1] + dz*view.u[2])*k];
+  }
+  // 화면의 한 점에서 높이 z인 평면의 좌표
+  function onPlane(sx, sy, z){
+    const a = (sx-view.ox)/view.F, b = (sy-view.oy)/view.F;
+    const d = [a, view.f[1]-view.u[1]*b, view.f[2]-view.u[2]*b], t = (z-view.cam[2])/d[2];
+    return [view.cam[0]+d[0]*t, view.cam[1]+d[1]*t];
+  }
+  function touchesObject(sx, sy, v){
+    for (let z = 0; z <= OBJ_H; z += 2) if (inside(onPlane(sx, sy, z), v)) return true;
+    return false;
+  }
+
   /* ---------- 위에 겹쳐 그리기 ---------- */
   function line(a, b, color, width, dash){
     octx.setLineDash(dash || []);
     octx.beginPath(); octx.moveTo(a[0],a[1]); octx.lineTo(b[0],b[1]);
-    octx.strokeStyle = 'rgba(0,0,0,.6)'; octx.lineWidth = width + 1; octx.stroke();
+    octx.strokeStyle = 'rgba(0,0,0,.55)'; octx.lineWidth = width + 2; octx.stroke();
     octx.strokeStyle = color; octx.lineWidth = width; octx.stroke();
     octx.setLineDash([]);
   }
@@ -313,31 +461,36 @@
   }
 
   function drawOver(v){
-    const k = over.width / W;
+    const k = over.width / stage.clientWidth;
     octx.setTransform(1,0,0,1,0,0); octx.clearRect(0,0,over.width,over.height);
     octx.setTransform(k,0,0,k,0,0);
-    const o = st.obj, thick = Math.max(.8, 3 * W / stage.clientWidth); // 화면에서 3px 이상
+    const thick = 2.5, lampAt = L => project(L.x, L.y, st.height);
 
-    octx.beginPath();
-    if (v.length){ v.forEach((p,i) => i ? octx.lineTo(p[0],p[1]) : octx.moveTo(p[0],p[1])); octx.closePath(); }
-    else octx.arc(o.x, o.y, o.r, 0, Math.PI*2);
-    const g = octx.createRadialGradient(o.x-o.r*.35, o.y-o.r*.35, 1, o.x, o.y, o.r*1.15);
-    g.addColorStop(0,'#fdfdfe'); g.addColorStop(1,'#a9a9b3');
-    octx.fillStyle = g; octx.fill();
-    octx.strokeStyle = 'rgba(0,0,0,.35)'; octx.lineWidth = .8; octx.stroke();
+    // 천장에서 내려온 줄과, 조명 바로 아래 바닥 표시
+    octx.globalAlpha = 1 - tilt;
+    if (tilt < 1) for (const key of KEYS){
+      const L = st.lights[key], p = lampAt(L), g = project(L.x, L.y, 0);
+      octx.beginPath(); octx.moveTo(p[0], p[1]); octx.lineTo(p[0], -10);
+      octx.strokeStyle = 'rgba(0,0,0,.5)'; octx.lineWidth = 3.5; octx.stroke();
+      octx.strokeStyle = 'rgba(235,234,228,.75)'; octx.lineWidth = 1.2; octx.stroke();
+      octx.beginPath(); octx.setLineDash([2,5]); octx.moveTo(p[0], p[1]+26); octx.lineTo(g[0], g[1]);
+      octx.strokeStyle = 'rgba(0,0,0,.45)'; octx.lineWidth = 1.4; octx.stroke(); octx.setLineDash([]);
+      octx.beginPath(); octx.ellipse(g[0], g[1], 6, 6*Math.sin((44+46*tilt)*Math.PI/180), 0, 0, 7); octx.lineWidth = 1.6; octx.stroke();
+    }
+    octx.globalAlpha = 1;
 
     if (st.rays) for (const key of KEYS){
       const L = st.lights[key];
       if (!L.on || L.s <= 0) continue;
       const far = st.height / (st.height - OBJ_H);   // 그림자 끝
       for (const p of edges(L, v))
-        line([L.x,L.y], [L.x+(p[0]-L.x)*far, L.y+(p[1]-L.y)*far], CSS[key], thick, [6,4]);
+        line(lampAt(L), project(L.x+(p[0]-L.x)*far, L.y+(p[1]-L.y)*far, 0), CSS[key], thick, [9,6]);
     }
 
     if (!st.probe){ result.textContent = ''; return; }
     if (!st.pin){ result.textContent = '바닥을 눌러 어떤 빛이 닿는지 확인해 보세요'; return; }
     const P = st.pin;
-    if (inside(P, v)){ result.textContent = '물체'; }
+    if (P.object || inside(P, v)){ result.textContent = '물체'; if (P.object) return; }
     else {
       const vis = KEYS.map(k => visibility(st.lights[k], P, v));
       const e = KEYS.map((k, i) => amount(st.lights[k], P, vis[i]));
@@ -350,25 +503,27 @@
         const strong = max > .02 && e[i] >= .45 * max;
         if (strong){ bits |= 1 << i; got.push(NAME[key]); }
         parts.push(NAME[key] + (vis[i] < .05 ? ' ✕' : (vis[i] > .95 ? ' 도달' : ' ' + Math.round(vis[i]*100) + '%') + (strong ? '' : '(약함)')));
-        let end = P;
+        let end = P, z = 0;
         if (vis[i] < .5){
           // 중심 광선이 물체에 처음 닿는 곳에서 끊는다
           for (let t = 1 - OBJ_H/st.height; t <= 1; t += .002){
             const q = [L.x+(P[0]-L.x)*t, L.y+(P[1]-L.y)*t];
-            if (inside(q, v)){ end = q; break; }
+            if (inside(q, v)){ end = q; z = st.height*(1-t); break; }
           }
         }
-        line([L.x,L.y], end, CSS[key], thick);
+        const E = project(end[0], end[1], z);
+        line(lampAt(L), E, CSS[key], thick);
         if (end !== P){
-          line([end[0]-4,end[1]-4], [end[0]+4,end[1]+4], CSS[key], thick);
-          line([end[0]-4,end[1]+4], [end[0]+4,end[1]-4], CSS[key], thick);
+          line([E[0]-8,E[1]-8], [E[0]+8,E[1]+8], CSS[key], thick);
+          line([E[0]-8,E[1]+8], [E[0]+8,E[1]-8], CSS[key], thick);
         }
       });
       const head = !got.length ? MIX[0] : got.join(' + ') + (got.length > 1 ? ' = ' + (max < .2 ? '어두운 ' : '') + MIX[bits] : (max < .2 ? ' (어두움)' : ''));
       result.innerHTML = head + '<small>' + parts.join(' · ') + '</small>';
     }
-    octx.beginPath(); octx.arc(P[0], P[1], 4, 0, Math.PI*2);
-    octx.fillStyle = '#fff'; octx.fill(); octx.strokeStyle = '#000'; octx.lineWidth = 1.5; octx.stroke();
+    const dot = project(P[0], P[1], 0);
+    octx.beginPath(); octx.arc(dot[0], dot[1], 8, 0, Math.PI*2);
+    octx.fillStyle = '#fff'; octx.fill(); octx.strokeStyle = '#000'; octx.lineWidth = 3; octx.stroke();
   }
 
   /* ---------- 갱신 ---------- */
@@ -378,41 +533,59 @@
   }
   function render(){
     queued = false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 큰 화면에서도 느려지지 않도록 화소 수를 제한
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1.7e6 / (stage.clientWidth*stage.clientHeight)));
     const w = Math.round(stage.clientWidth*dpr), h = Math.round(stage.clientHeight*dpr);
     for (const c of [floor, over]) if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+    setView(); place();
     const v = verts();
     drawFloor(v); drawOver(v);
   }
 
   const handles = { red:$('hRed'), green:$('hGreen'), blue:$('hBlue'), obj:$('hObj') };
   const target = key => key === 'obj' ? st.obj : st.lights[key];
+  function place(){
+    for (const key of KEYS){ const p = project(st.lights[key].x, st.lights[key].y, st.height); handles[key].style.transform = `translate(${p[0]}px,${p[1]}px)`; }
+    const { x, y, r } = st.obj, c = project(x, y, OBJ_H/2), w = project(x+r, y, OBJ_H/2)[0] - project(x-r, y, OBJ_H/2)[0];
+    const h = project(x, y+r, 0)[1] - project(x, y-r, OBJ_H)[1], o = handles.obj.style;
+    o.left = c[0] + 'px'; o.top = c[1] + 'px'; o.width = w + 'px'; o.height = h + 'px';
+  }
+  let turning = 0;
+  function turn(){   // 위에서 보기 ↔ 비스듬히 보기
+    cancelAnimationFrame(turning);
+    const from = tilt, to = st.top ? 1 : 0, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 600;
+    if (from === to) return;
+    const step = now => { const k = Math.min(1, (now-t0)/ms), e = k*k*(3-2*k); tilt = from + (to-from)*e; render(); if (k < 1) turning = requestAnimationFrame(step); };
+    turning = requestAnimationFrame(step);
+  }
   function sync(){
     for (const [key, el] of Object.entries(handles)){
       const t = target(key);
-      el.style.left = t.x/W*100 + '%'; el.style.top = t.y/H*100 + '%';
       el.disabled = st.lock || st.probe;
       if (key !== 'obj') el.classList.toggle('off', !t.on);
     }
-    handles.obj.style.width = st.obj.r*2/W*100 + '%';
-    handles.obj.style.height = st.obj.r*2/H*100 + '%';
     stage.classList.toggle('fixed', st.lock || st.probe);
     stage.classList.toggle('probe', st.probe);
     const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
     press('mReal', st.real); press('mIdeal', !st.real);
-    press('bProbe', st.probe); press('bRays', st.rays); press('bLock', st.lock);
+    press('bProbe', st.probe); press('bRays', st.rays); press('bLock', st.lock); press('bTop', st.top);
     for (const key of KEYS){
       const C = key[0].toUpperCase() + key.slice(1);
       $('chk'+C).checked = st.lights[key].on; $('sld'+C).value = Math.round(st.lights[key].s*100);
+      $('chk'+C).nextElementSibling.style.setProperty('--v', Math.round(st.lights[key].s*100));
     }
     $('sldHeight').value = st.height; $('sldSize').value = st.obj.r; $('selShape').value = st.obj.shape;
-    update();
+    update(); turn();
   }
 
-  function toFloor(e){
+  function toPlane(e, z){
     const b = stage.getBoundingClientRect();
-    return [Math.max(0, Math.min(W, (e.clientX-b.left)/b.width*W)),
-            Math.max(0, Math.min(H, (e.clientY-b.top)/b.height*H))];
+    return onPlane(e.clientX-b.left, e.clientY-b.top, z);
+  }
+  function pin(e){
+    const b = stage.getBoundingClientRect(), p = toPlane(e, 0).map((q, i) => Math.max(0, Math.min([W,H][i], q)));
+    p.object = touchesObject(e.clientX-b.left, e.clientY-b.top, verts());
+    st.pin = p; update();
   }
   function move(key, x, y){
     const t = target(key);
@@ -425,12 +598,12 @@
       if (st.lock || st.probe || drag) return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
-      const p = toFloor(e), t = target(key);
+      const p = toPlane(e, key === 'obj' ? OBJ_H/2 : st.height), t = target(key);
       drag = { id:e.pointerId, dx:t.x-p[0], dy:t.y-p[1] };
     });
     el.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id || st.lock || st.probe) return;
-      const p = toFloor(e); move(key, p[0]+drag.dx, p[1]+drag.dy);
+      const p = toPlane(e, key === 'obj' ? OBJ_H/2 : st.height); move(key, p[0]+drag.dx, p[1]+drag.dy);
     });
     const end = e => { if (drag && e.pointerId === drag.id) drag = null; };
     el.addEventListener('pointerup', end);
@@ -446,21 +619,31 @@
   }
 
   // 원리 보기: 누른 곳에 핀
-  stage.addEventListener('pointerdown', e => { if (st.probe){ st.pin = toFloor(e); update(); } });
-  stage.addEventListener('pointermove', e => { if (st.probe && e.buttons){ st.pin = toFloor(e); update(); } });
+  stage.addEventListener('pointerdown', e => { if (st.probe) pin(e); });
+  stage.addEventListener('pointermove', e => { if (st.probe && e.buttons) pin(e); });
 
   const click = (id, fn) => $(id).addEventListener('click', () => { fn(); sync(); });
   click('mReal',  () => st.real = true);
   click('mIdeal', () => st.real = false);
   click('bProbe', () => { st.probe = !st.probe; st.pin = null; });
   click('bRays',  () => st.rays = !st.rays);
+  click('bTop',   () => st.top = !st.top);
   click('bLock',  () => st.lock = !st.lock);
   click('bReset', () => st = initial());
   // 빠른 설정은 빛 모드와 보기 상태를 유지한다
-  const preset = change => { const { real, rays, lock, probe } = st; st = Object.assign(initial(), { real, rays, lock, probe }); change(); };
-  click('pBase',  () => preset(() => {}));
+  const preset = change => { const { real, rays, lock, probe, top } = st; st = Object.assign(initial(), { real, rays, lock, probe, top }); change(); };
+  click('pOne',   () => preset(() => { st.lights.red.on = st.lights.blue.on = false; }));
   click('pNoRed', () => preset(() => st.lights.red.on = false));
-  click('pStar',  () => preset(() => { st.obj.shape = 'star'; st.obj.r = 28; }));
+  click('pBase',  () => preset(() => {}));
+  // 해 보기: 고른 단계의 질문만 펼친다
+  const STEPS = ['pOne','pNoRed','pBase'];
+  const openStep = id => STEPS.forEach(k => {
+    $(k).setAttribute('aria-pressed', String(k === id));
+    const ask = document.querySelector(`[data-step=${k}]`);
+    ask.hidden = k !== id; ask.querySelector('details').open = false;
+  });
+  STEPS.forEach(k => $(k).addEventListener('click', () => openStep(k)));
+  $('bReset').addEventListener('click', () => openStep(null));
 
   for (const key of KEYS){
     const C = key[0].toUpperCase() + key.slice(1);
@@ -490,12 +673,11 @@
   });
   window.sampleFloor = (x, y) => {
     render();
-    const px = new Uint8Array(4), k = floor.width / W;
-    gl.readPixels(Math.floor(x*k), floor.height-1-Math.floor(y*k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = new Uint8Array(4), k = floor.width / stage.clientWidth, q = project(x, y, 0);
+    gl.readPixels(Math.floor(q[0]*k), floor.height-1-Math.floor(q[1]*k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return [px[0], px[1], px[2]];
   };
 })();
 </script>
-<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 </body>
 </html>
