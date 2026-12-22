@@ -148,6 +148,8 @@
   function setPairMode(on) {
     pairMode = on;
     $('#screen-result').classList.toggle('pair', on);
+    $('#compare-left').textContent = on ? '둘째만' : '동물만';
+    $('#compare-right').textContent = on ? '첫째만' : '사람만';
   }
 
   const readImage = (file) => new Promise((resolve, reject) => {

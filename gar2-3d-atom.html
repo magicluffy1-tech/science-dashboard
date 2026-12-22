@@ -24,6 +24,13 @@
             animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
+<style>
+.madeby{width:max-content;margin:0;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+.madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+.madeby b{font-weight:700}
+@media print{.madeby{display:none}}
+.madeby{flex:none}
+</style>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden select-none">
 
@@ -33,6 +40,7 @@
             <h1 class="text-xl font-bold tracking-wide">3D 화학식 조립 워크숍 <span class="text-xs font-normal text-gray-300 ml-2">Quest Mode v3.5</span></h1>
         </div>
         <div class="flex items-center gap-4 text-sm">
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
             <span class="bg-[#11CAA0] text-white px-3 py-1 rounded-full font-medium shadow-sm">실제 분자 기하 구조 검증 환경</span>
         </div>
     </header>

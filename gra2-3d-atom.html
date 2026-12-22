@@ -39,6 +39,13 @@
         .canvas-area { flex: 1 1 auto !important; position: relative !important; min-height: 0 !important; }
         footer.app-footer { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; flex: 0 0 auto !important; }
     </style>
+<style>
+.madeby{width:max-content;margin:0;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+.madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+.madeby b{font-weight:700}
+@media print{.madeby{display:none}}
+.madeby{flex:none}
+</style>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden select-none app-shell">
 
@@ -48,6 +55,7 @@
             <h1 class="text-xl font-bold tracking-wide">3D 화학식 조립 워크숍 <span class="text-xs font-normal text-gray-300 ml-2">Quest Mode v5.0</span></h1>
         </div>
         <div class="flex items-center gap-3 text-sm">
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
             <div id="progress-pill" class="bg-white/10 text-white px-3 py-1 rounded-full font-bold text-xs cursor-pointer hover:bg-white/20" onclick="openSummary()">
                 진행 <span id="progress-count">0</span>/<span id="progress-total">15</span> 완료 · 전체보기
             </div>

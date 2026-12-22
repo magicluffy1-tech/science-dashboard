@@ -604,6 +604,12 @@
   .chart-card{ padding:20px; height:360px; }
   .chart-card canvas{ width:100% !important; height:100% !important; }
 </style>
+<style>
+.madeby{width:max-content;margin:28px auto 24px;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+.madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+.madeby b{font-weight:700}
+@media print{.madeby{display:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1918,5 +1924,6 @@ function renderTrend(){
 // ================= 최종 초기화 =================
 renderProgressStrip();
 </script>
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 </body>
 </html>
