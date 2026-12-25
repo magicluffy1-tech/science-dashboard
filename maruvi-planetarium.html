@@ -70,12 +70,13 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #toolbar{display:flex;justify-content:space-between;gap:0 18px;padding:0 34px;border-top:1px solid var(--line);background:#060708;overflow-x:auto;scrollbar-width:none}
 .tab{min-height:50px;white-space:nowrap;color:#dcdad3;border-top:2px solid transparent;margin-top:-1px}
 .tab:hover{color:#fff}.tab.on{color:#fff;border-color:#fff;font-weight:600}
-.tab[data-k=more]{display:none}
 #showbar{display:none;align-items:center;gap:8px;padding:22px 34px 10px;flex-wrap:wrap}
 #showbar .prog{flex:1;min-width:80px;height:2px;background:rgba(255,255,255,.3)}
 #showbar .prog>div{height:100%;width:0;background:#fff}
 #showbar .sn{font-size:15px;color:var(--dim);min-width:92px;text-align:center}
 #layers{position:absolute;left:34px;bottom:calc(var(--dock) + 4px);z-index:8;background:var(--panel);padding:18px 24px 20px;display:flex;gap:34px;max-width:calc(100% - 40px)}
+.tab{min-width:48px}#moreP{position:absolute;right:34px;bottom:calc(var(--dock) + 4px);z-index:30;background:var(--panel);padding:18px 24px 14px;display:flex;gap:34px;max-width:calc(100% - 40px)}#moreP[hidden]{display:none}
+#moreP fieldset{border:0;padding:0;margin:0;min-width:0;width:270px}#moreP legend{padding:0 0 4px;color:var(--dim);font-size:14px}#moreP button{display:block;width:100%;text-align:left;padding:9px 0;min-height:48px;border-top:1px solid var(--line)}#moreP b{display:block;font-weight:500;font-size:16px;color:#fff}#moreP small{display:block;font-size:14px;color:var(--dim)}#moreP button.on b{font-weight:700;text-decoration:underline;text-underline-offset:5px}
 #layers fieldset{border:0;padding:0;margin:0;min-width:0}
 #layers legend{padding:0 0 6px;color:var(--dim);font-size:14px}
 
@@ -127,7 +128,7 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 .modal .box{width:min(580px,calc(100% - 24px));max-height:calc(100% - 30px);overflow:auto;padding:28px 30px;font-size:15px;background:var(--panel)}
 .modal h2{margin:0 0 12px;font-size:30px}
 .modal label{display:block;margin:14px 0 4px;color:var(--dim);font-size:15px}
-.modal select,.modal input[type=datetime-local],.modal input[type=number],#v3 select{width:100%;min-height:44px;padding:0 12px;background:#1b1c1f;color:var(--txt);border:1px solid var(--line);border-radius:0;font:inherit}
+.modal select,.modal input[type=datetime-local],.modal input[type=number]{width:100%;min-height:44px;padding:0 12px;background:#1b1c1f;color:var(--txt);border:1px solid var(--line);border-radius:0;font:inherit}
 .modal input[type=range]{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
@@ -137,14 +138,6 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #scriptBox .scn p{margin:6px 0;line-height:1.7}
 #scriptBox .a{color:var(--dim)}
 
-/* 별까지 거리 */
-#v3{position:absolute;inset:0;background:#060708;display:none;z-index:10}
-#v3 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#v3 .top{position:absolute;left:0;top:0;right:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:26px 34px;background:none}
-#v3 .top b{font-size:28px;font-weight:300;letter-spacing:-.02em}
-#v3 select{width:auto}
-#v3 .bot{position:absolute;left:0;right:0;bottom:0;padding:12px 34px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:none}
-#v3 .bot input[type=range]{flex:1;min-width:140px}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5}
 
 #wm{position:absolute;right:34px;bottom:calc(var(--dock) + 24px);z-index:3;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -161,21 +154,17 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
   #steps{margin:8px 0 8px}.ask,#hello{font-size:16px}
   #timebar{padding:18px 20px 6px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
   .night{grid-column:1/-1;order:-1}#timebar .rate{min-width:64px;font-size:14px}.run{gap:4px}.run .btn{padding:0 9px;font-size:14px}.solid#tbPlay{min-width:48px}
-  #toolbar{padding:0 20px;gap:0;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between}
-  .tab{order:2;text-align:left}.tab[data-k=layers],.tab[data-k=show],.tab[data-k=search],.tab[data-k=more]{order:0;display:block}
-  #toolbar:not(.open) .tab:not([data-k=layers],[data-k=show],[data-k=search],[data-k=more]){display:none}
-  #toolbar.open{grid-template-columns:repeat(3,auto)}#toolbar.open .tab{min-height:44px}
+  #toolbar{padding:0 20px;gap:0}.tab{font-size:15px;letter-spacing:-.02em;min-width:40px}
   #showbar{padding:14px 20px 8px}#showbar .prog{flex-basis:100%;order:-1}
   #layers{left:0;right:0;max-width:none;padding:16px 20px;flex-wrap:wrap;gap:12px 28px;max-height:60vh;overflow:auto}
+  #moreP{left:0;right:0;max-width:none;padding:14px 20px;flex-direction:column;gap:10px 28px;max-height:calc(100% - var(--dock) - 20px);overflow:auto}#moreP fieldset{width:100%}#moreP button{padding:7px 0}
   #layers fieldset{width:100%;display:grid;grid-template-columns:1fr 1fr}#layers legend{grid-column:1/-1}
   #drawer,#tonight,#zodiac,#nowp,#sphereP{padding:18px 20px!important}
   #info{top:auto;bottom:var(--dock);left:0;right:0;width:100%;max-height:44vh;padding:18px 20px}#info h3{font-size:26px}#info .x{top:24px;right:20px}
   #trailBar{left:0!important;right:0;max-width:none!important}
-  #v3 .top{padding:16px 20px}#v3 .top b{flex-basis:100%;font-size:24px}#v3 .bot{padding:8px 20px 14px}
   .w{display:none}.n{display:inline}#tbSlow,#tbFast{min-width:36px}#timebar .rate{min-width:58px}#timebar{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 6px!important}
   #tonight,#nowp,#drawer{width:100%!important}
   #toast{bottom:calc(var(--dock) + 58px)}#app:has(#showbar[style*="flex"]) #wm{bottom:auto;top:14px;transform-origin:top right}
-  #v3 #b3close{position:absolute;right:20px;top:14px}#v3 .bot input[type=range]{flex-basis:100%;order:-1}#v3 .bot{justify-content:space-between}
   #wm{right:12px;transform:scale(.88);transform-origin:bottom right}#mapAttr{right:12px!important}
 }
 @media (max-height:500px){#hudTL{padding-top:12px}h1{font-size:26px;margin:0}.when{gap:10px}#hTime{font-size:20px}#hello,#hView{display:none}#steps{margin:2px 0 6px}#steps button{min-height:36px}#timebar{padding-top:6px;display:flex}.night{order:0}.tab{min-height:38px}}
@@ -193,24 +182,26 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #scope .lv{border-bottom:1px solid var(--line)}#scope .lv button,#scope .who button{min-height:46px;white-space:nowrap;color:#dcdad3;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px;flex:1}
 #scope button[aria-pressed=true]{color:#fff;font-weight:600;border-color:#fff!important}
 #scope .who button[aria-pressed=true]{border-color:transparent!important;text-decoration:underline;text-underline-offset:6px}
+.showing #scope,.showing #space .sb,.showing #space .st,.showing #moreP,.showing #layers{display:none!important}.showing #space{z-index:3}.showing.scoping #wm,.showing.spacing #wm{bottom:auto;top:14px}
+#orb{position:absolute;right:max(20px,calc(50% - 420px));bottom:calc(var(--sch,280px) + 6px);z-index:7;width:132px;padding:4px 4px 6px;background:rgba(6,7,8,.6);border-radius:14px;color:var(--dim);font-size:13px;line-height:1.2;text-align:center}#orb[hidden]{display:none}#orb svg{display:block;width:100%}.showing #orb{display:none}
 #starHint{pointer-events:auto;font-size:16px}#starHint[hidden]{display:none}#starHint p{margin:0 0 10px}#starHint div{display:flex;flex-wrap:wrap;gap:8px}#starHint:not([hidden])~#hello,#starHint:not([hidden])~.ask,.scoping #starHint{display:none!important}
-.scoping #dock,.scoping #steps,.scoping #hello,.scoping .ask,.scoping #info,.scoping #layers{display:none!important}
+.scoping:not(.showing) #dock,.scoping #steps,.scoping #hello,.scoping:not(.showing) .ask,.scoping #info,.scoping #layers,.scoping #moreP{display:none!important}
 .scoping #wm{bottom:auto;top:22px}.scoping #toast{bottom:290px}
 @media (max-width:899px){#scope{padding:16px 20px 12px}#scope h2{font-size:26px}#scope .sh{gap:8px}#scM{font-size:14px;letter-spacing:-.03em}#scope .sh .btn{padding:0 12px}#scope .lv button,#scope .who button{font-size:14px;letter-spacing:-.03em}#scope .who{gap:0}#scope .who button{padding:0 5px}.scoping #wm{top:14px;transform-origin:top right}}
 /* 우주에서 보기 */
-#toSpace{margin-top:12px;pointer-events:auto;text-shadow:none}.lk{color:#fff;font-size:15px;border-bottom:1px solid var(--dim);min-height:30px;margin:0 auto 6px;display:block;max-width:760px;width:max-content}.lk[hidden]{display:none}#scope .lk{margin-left:max(0px,calc(50% - 380px))}
+.lk{color:#fff;font-size:15px;border-bottom:1px solid var(--dim);min-height:30px;margin:0 auto 6px;display:block;max-width:760px;width:max-content}.lk[hidden]{display:none}#scope .lk{margin-left:max(0px,calc(50% - 380px))}
 #space{position:absolute;inset:0;z-index:40;background:#04050a;overflow:hidden}#space[hidden]{display:none}#space canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #space .st{position:absolute;left:0;top:0;padding:22px 34px 0;pointer-events:none;text-shadow:0 0 10px #000}#space h2{margin:0;font-size:36px;font-weight:300;letter-spacing:-.02em}#space .st p{margin:0;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
 #space .sb{position:absolute;left:0;right:0;bottom:0;padding:26px 34px 16px;background:linear-gradient(transparent,rgba(4,5,10,.9) 24%,#04050a);pointer-events:none}#space .sb>*{pointer-events:auto;max-width:860px;margin-left:auto;margin-right:auto}
-#space .sx{margin-top:0;margin-bottom:8px;font-size:16px;line-height:1.55;min-height:75px}#space .sx b{display:block;font-size:18px}#space .sa{display:flex;gap:8px;min-height:0}
+#space .sx{margin-top:0;margin-bottom:8px;font-size:16px;line-height:1.55;min-height:75px}#space .sx b{display:block;font-size:18px}#space .sa{display:flex;gap:8px;min-height:0}#space .sa select{min-width:0;max-width:190px;height:36px;border-radius:999px;padding:0 12px;font-size:15px;background:#15171b;color:#fff;border:1px solid var(--line)}
 #space input{display:block;width:100%;height:40px}#space .sg{display:flex;justify-content:space-between;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}#space .sg button{min-height:44px;padding:0 9px;white-space:nowrap;font-size:15px;color:#dcdad3;border-bottom:2px solid transparent;flex:none}#space .sg button[aria-pressed=true]{color:#fff;font-weight:600;border-color:#fff}
 #space .sc{display:flex;gap:8px;margin-top:12px}#space .sc [hidden]{display:none}#space .sc .solid{margin-left:auto}
 .spacing #wm{z-index:41;bottom:auto;top:22px}.spacing #toast{z-index:42}
 @media (max-width:899px){#space .st{padding:16px 20px 0}#space h2{font-size:32px}#space .sb{padding:22px 20px 12px}.spacing #wm{top:16px;right:12px}#space .sc .btn{padding:0 13px}}
-.scoping #toSpace{display:none}.scoping #toast{bottom:calc(var(--sch,280px) + 8px)}
+.scoping #toast{bottom:calc(var(--sch,280px) + 8px)}
 @media (max-width:350px){#timebar .rate{display:none}#scope h2{font-size:21px;letter-spacing:-.05em}#scope .sh{gap:6px}#scope .sh .btn{padding:0 9px;font-size:13px}#scM{display:none}.scoping #hudTL h1{font-size:30px}#space .sc{gap:6px}#space .sc .btn{padding:0 9px;font-size:13px}}
 @media (max-height:480px) and (orientation:landscape){#space .sb{left:50%;top:0;padding:14px 18px 10px;background:rgba(4,5,10,.94);overflow-y:auto;display:flex;flex-direction:column;justify-content:center}#space .sb>*{margin-left:0;margin-right:0;width:100%}#space .sx{min-height:0;font-size:15px}#space .sx b{font-size:16px}#space input{height:34px;flex:none}#space .sg,#space .sc,#space .sa{flex:none}#space h2{font-size:26px}.spacing #wm{top:auto;right:auto;left:16px;bottom:10px}
-#scope{left:50%;top:0;padding:12px 18px 8px;background:rgba(6,7,8,.94);overflow-y:auto}#scope h2{font-size:22px}#scF{margin:0 0 4px;font-size:14px}.scoping #wm{top:auto;right:auto;left:16px;bottom:10px}#scope .lv button,#scope .who button,#scope .gr button{min-height:40px;font-size:14px}#scope .gr{margin-top:4px}.scoping #hudTL{width:50%}.scoping #toast{left:25%;bottom:50px;max-width:44%}.scoping #hudTL h1{font-size:28px;margin-bottom:4px}}
+#scope{left:50%;top:0;padding:12px 18px 8px;background:rgba(6,7,8,.94);overflow-y:auto}#scope h2{font-size:22px}#scF{margin:0 0 4px;font-size:14px}.scoping #wm{top:auto;right:auto;left:16px;bottom:10px}#scope .lv button,#scope .who button,#scope .gr button{min-height:40px;font-size:14px}#scope .gr{margin-top:4px}.scoping #hudTL{width:50%}#orb{right:calc(50% + 10px);bottom:8px;width:112px}#moreP{flex-direction:row}#moreP fieldset{flex:1}#moreP small{display:none}#moreP button{min-height:40px;padding:4px 0}.scoping #toast{left:25%;bottom:50px;max-width:44%}.scoping #hudTL h1{font-size:28px;margin-bottom:4px}}
 </style>
 </head>
 <body>
@@ -231,6 +222,7 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
     <div class="ask" data-ask="light" hidden><p>도시에서는 별이 왜 적게 보일까요? 불빛을 줄여 보세요.</p><div class="dim"><span>시골</span><input type="range" id="tryLp" min="1" max="9" step="1" value="9" aria-label="도시 불빛 밝기"><span>도심</span></div><details><summary>왜 그럴까요?</summary><p>도시 불빛이 공기에 흩어져 하늘 전체가 밝아져요. 별은 그대로 있지만, 밝아진 하늘에 희미한 별빛이 묻혀요.</p></details></div>
   </div>
   <div id="layers" hidden></div>
+  <div id="moreP" hidden></div>
   <div id="info" class="panel"></div>
   <div id="search"><input id="q" type="text" placeholder="별·별자리·행성 검색 (예: 오리온, 북극성, 목성)" autocomplete="off"><div class="res panel"></div></div>
   <div id="subtitle"></div>
@@ -263,22 +255,6 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 
   <div id="scriptM" class="modal"><div class="box" id="scriptBox"></div></div>
 
-  <div id="v3">
-    <canvas id="c3"></canvas>
-    <div class="top"><b style="color:var(--acc)">별까지 거리</b>
-      <select id="sel3"></select>
-      <button class="btn sm" id="b3play">돌려 보기</button>
-      <button class="btn sm" id="b3lab">이름 표시</button>
-      <span style="flex:1"></span>
-      <button class="btn sm" id="b3close">닫기</button>
-    </div>
-    <div class="bot">
-      <span style="white-space:nowrap">지구에서 본 모습</span>
-      <input type="range" id="r3" min="0" max="90" step="1" value="0">
-      <span style="white-space:nowrap">옆에서 본 모습</span>
-      <span id="t3" style="color:var(--dim);font-size:14px;flex-basis:100%"></span>
-    </div>
-  </div>
 </div>
 <script>/*
  MIT
@@ -1441,32 +1417,38 @@ function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.style.display='bl
 const LAYERS=[['하늘',[['lines','별자리선'],['names','별자리 이름'],['stars','별 이름'],['bodies','해·달·행성'],['dso','성운·성단'],['milky','은하수']]],
  ['길잡이',[['meridian','남쪽 자오선'],['agrid','고도·방위 격자'],['egrid','적도·황도 격자'],['trails','별 궤적']]],
  ['땅',[['ground','지평선'],['atmo','대기'],['map','지도'],['poi','장소 이름']]]];
-const MENU=[['layers','하늘에 표시'],['show','해설 듣기'],['tonight','오늘 밤 추천'],['now','지금 우주'],['zodiac','황도 12궁'],['sphere','천구 모형'],['v3d','별까지 거리'],['more','더 보기'],['search','검색'],['measure','각도 재기'],['ar','폰으로 보기'],['settings','장소와 시간'],['full','전체화면']];
+const MENU=[['layers','하늘에 표시'],['scope','망원경'],['space','우주'],['show','해설'],['search','검색'],['more','더 보기']];
+const MORE=[['살펴보기',[['tonight','오늘 밤 추천','지금 보기 좋은 별자리와 별'],['now','천문 달력','뜨고 지는 때, 일식과 월식, 유성우'],['zodiac','황도 12궁','해가 한 해 동안 지나는 별자리'],['sphere','천구 모형','하늘을 공처럼 밖에서 보기']]],
+ ['도구',[['measure','각도 재기','두 별 사이가 몇 도인지'],['ar','폰으로 보기','휴대폰을 하늘에 대고 찾기'],['settings','장소와 시간','다른 나라, 다른 날의 하늘'],['full','전체화면','칠판에 크게 띄우기']]]];
 function buildToolbar(){
   $('#toolbar').innerHTML=MENU.map(([k,n])=>`<button class="tab" data-k="${k}">${n}</button>`).join('');
   $('#layers').innerHTML=LAYERS.map(([t,L])=>`<fieldset><legend>${t}</legend>${L.map(([k,n])=>`<button class="switch" data-k="${k}" aria-pressed="false">${n}</button>`).join('')}</fieldset>`).join('');
-  document.querySelectorAll('#toolbar [data-k],#layers [data-k]').forEach(b=>b.onclick=()=>toolAction(b.dataset.k));
+  $('#moreP').innerHTML=MORE.map(([t,L])=>`<fieldset><legend>${t}</legend>${L.map(([k,n,d])=>`<button data-k="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</fieldset>`).join('');
+  document.querySelectorAll('#toolbar [data-k],#layers [data-k],#moreP [data-k]').forEach(b=>b.onclick=()=>toolAction(b.dataset.k));
   refreshToolbar();
 }
 function refreshToolbar(){
   const fn={show:'__showOn',ar:'__arOn',tonight:'__tonightOn',zodiac:'__zodiacOn',now:'__nowOn',sphere:'__sphereOn'};
-  document.querySelectorAll('#toolbar [data-k],#layers [data-k]').forEach(b=>{
+  document.querySelectorAll('#toolbar [data-k],#layers [data-k],#moreP [data-k]').forEach(b=>{
     const k=b.dataset.k; let on=false;
-    if(k==='measure')on=S.measure.on; else if(k==='layers')on=!$('#layers').hidden; else if(k==='more')on=$('#toolbar').classList.contains('open'); else if(k in S.show)on=S.show[k]; else if(fn[k])on=window[fn[k]]&&window[fn[k]]();
+    if(k==='measure')on=S.measure.on; else if(k==='layers')on=!$('#layers').hidden; else if(k==='more')on=!$('#moreP').hidden||['tonight','now','zodiac','sphere','ar'].some(q=>window[fn[q]]&&window[fn[q]]()); else if(k in S.show)on=S.show[k]; else if(fn[k])on=window[fn[k]]&&window[fn[k]]();
     b.classList.toggle('on',!!on); b.setAttribute('aria-pressed',!!on);
     if(k==='map')b.textContent=S.show.map?(S.show.street?'지도: 길':'지도: 위성'):'지도';
   });
 }
-function openLayers(on){$('#layers').hidden=!on;refreshToolbar()}
-document.addEventListener('pointerdown',e=>{if(!$('#layers').hidden&&!e.target.closest('#layers')&&!e.target.closest('#toolbar'))openLayers(false)});
+function openLayers(on){$('#layers').hidden=!on;if(on)$('#moreP').hidden=true;refreshToolbar()}
+function openMore(on){$('#moreP').hidden=!on;if(on)$('#layers').hidden=true;refreshToolbar()}
+document.addEventListener('pointerdown',e=>{if(!$('#moreP').hidden&&!e.target.closest('#moreP')&&!e.target.closest('#toolbar'))openMore(false);if(!$('#layers').hidden&&!e.target.closest('#layers')&&!e.target.closest('#toolbar'))openLayers(false)});
 function toolAction(k){
   if(k==='layers'){openLayers($('#layers').hidden);return}
-  if(k==='more'){$('#toolbar').classList.toggle('open');refreshToolbar();return}
-  if(MENU.some(m=>m[0]===k)){openLayers(false);$('#toolbar').classList.remove('open');setTimeout(refreshToolbar)}
+  if(k==='more'){openMore($('#moreP').hidden);return}
+  if(MENU.some(m=>m[0]===k)||MORE.some(m=>m[1].some(q=>q[0]===k))){openLayers(false);openMore(false);setTimeout(refreshToolbar)}
+  if(k==='scope'){window.SCOPE&&window.SCOPE.openBest();return}
+  if(k==='space'){window.SPACE&&window.SPACE.open();return}
   if(k==='measure'){S.measure.on=!S.measure.on;S.measure.pts=[];toast(S.measure.on?'두 곳을 차례로 눌러 각도를 재 보세요':'각도 재기를 껐습니다');refreshToolbar();dirty();return}
   if(k==='search'){openSearch();return}
   if(k==='settings'){openSettings();return}
-  if(k==='v3d'){window.open3D&&window.open3D(S.sel&&S.sel.type==='star'?STARS[S.sel.i][9]:'Ori');return}
+
   if(k==='show'){window.toggleShowDrawer&&window.toggleShowDrawer();return}
   if(k==='ar'){window.toggleAR&&window.toggleAR();return}
   if(k==='tonight'){window.toggleTonight&&window.toggleTonight();return}
@@ -1682,14 +1664,18 @@ const SHOW=[
  hl:{cons:['Ori'],ast:['오리온 허리띠'],stars:[{name:'Betelgeuse',text:'베텔게우스 · {type:Betelgeuse}'},{name:'Rigel',text:'리겔 · {type:Rigel}'}],dso:[{id:'M42',text:'오리온 대성운'}]},
  text:'겨울 밤하늘의 왕, 오리온자리입니다. 가운데 나란히 선 세 별이 오리온의 허리띠예요. 왼쪽 위의 베텔게우스는 붉은빛, 오른쪽 아래의 리겔은 푸른 흰빛으로 보이죠? 별의 색은 표면 온도를 알려 줍니다. 베텔게우스는 표면 온도가 낮은 붉은 별이고, 리겔은 아주 뜨거운 푸른 별이에요. 허리띠 아래의 희미한 얼룩은 오리온 대성운으로, 지금도 새로운 별이 태어나고 있는 곳입니다.',
  ask:'붉은 별과 푸른 별 중에서 표면 온도가 더 높은 것은 어느 쪽일까요?',answer:'푸른 별 리겔이 더 뜨겁습니다. 불꽃도 붉은색보다 파란색일 때 더 뜨거운 것과 같아요.'},
+{id:'nebula',title:'별이 태어나는 곳, 오리온 대성운',time:'2027-01-15T21:00',place:'seosan',lp:3,
+ look:{target:'ast:오리온 허리띠',fov:40},show:{lines:true,names:false,trails:false},rate:0,run:()=>SCOPE.open('M42'),delay:5200,
+ text:'허리띠 아래, 맨눈에는 뿌연 별처럼 보이던 곳을 망원경으로 들여다볼게요. 약 1,300광년 떨어진 오리온 대성운입니다. 별과 별 사이에 있던 가스와 먼지가 모인 거대한 구름이고, 이 안에서 지금도 새 별이 태어나고 있어요. 이 색은 사진기로 빛을 오래 모아서 얻은 것이에요. 망원경에 눈을 대고 직접 보면 뿌연 회색으로 보입니다.',
+ ask:'성운과 성단은 무엇이 다를까요?',answer:'성운은 가스와 먼지가 모인 구름이고, 성단은 별들이 모인 무리입니다.'},
 {id:'winter',title:'9. 겨울 대삼각형과 시리우스',time:'2027-01-15T22:00',place:'seosan',lp:3,
  look:{target:'ast:겨울 대삼각형',fov:105},show:{lines:true,names:true,trails:false},rate:0,
  hl:{ast:['겨울 대삼각형'],stars:[{name:'Sirius',text:'시리우스 · 약 {ly:Sirius}'},{name:'Procyon',text:'프로키온 · 약 {ly:Procyon}'},{name:'Betelgeuse',text:'베텔게우스 · 약 {ly:Betelgeuse}'}]},
  text:'오리온의 베텔게우스, 큰개자리의 시리우스, 작은개자리의 프로키온이 이루는 큰 삼각형을 겨울 대삼각형이라고 해요. 시리우스는 밤하늘에서 가장 밝은 별인데, 그 이유는 의외로 가깝기 때문입니다. 지구에서 겨우 {ly:Sirius} 떨어져 있어요. 반면 베텔게우스는 {ly:Betelgeuse}나 떨어져 있는데도 이렇게 밝게 보입니다. 그만큼 베텔게우스가 엄청나게 크고 밝은 별이라는 뜻이지요.',
  ask:'시리우스의 빛이 우리 눈에 도착하기까지 몇 년이 걸렸을까요?',answer:'약 {yrs:Sirius}년입니다. 오늘 보는 시리우스의 빛은 약 {yrs:Sirius}년 전에 출발한 빛이에요.'},
 {id:'orion3d',title:'10. 오리온을 옆에서 보면?',time:'2027-01-15T22:00',place:'seosan',lp:3,
- look:{target:'ast:오리온 허리띠',fov:72},show:{lines:true,names:true,trails:false},rate:0,view3d:'Ori',
- text:'이제 오리온자리를 옆에서 바라볼까요? 지구에서 보면 한 장의 그림 같지만, 사실 별들은 지구에서 아주 다른 거리에 떨어져 있습니다. 몸을 이루는 밝은 별 가운데 가장 가까운 벨라트릭스는 약 {ly:Bellatrix}, 허리띠 한가운데의 알닐람은 약 {ly:Alnilam}나 떨어져 있어요. 별자리는 서로 아무 관계없는 별들이 우연히 같은 방향에 있어서 그려진 그림일 뿐입니다. 지구에서 봤을 때만 그렇게 보이는 거예요.',
+ look:{target:'ast:오리온 허리띠',fov:72},show:{lines:true,names:true,trails:false},rate:0,run:()=>SPACE.open(null,{con:'Ori'}),steps:[{after:'하지만',run:()=>SPACE.side()}],
+ text:'지구에서 보는 오리온자리는 이렇게 한 장의 그림 같아요. 하지만 옆으로 돌아가 볼까요? 별들은 지구에서 아주 다른 거리에 떨어져 있습니다. 몸을 이루는 밝은 별 가운데 가장 가까운 벨라트릭스는 약 {ly:Bellatrix}, 허리띠 한가운데의 알닐람은 약 {ly:Alnilam}나 떨어져 있어요. 별자리는 서로 아무 관계없는 별들이 우연히 같은 방향에 있어서 그려진 그림일 뿐입니다. 지구에서 봤을 때만 그렇게 보이는 거예요.',
  ask:'별자리를 이루는 별들은 서로 가까이 모여 있을까요?',answer:'아닙니다. 같은 별자리라도 별들은 지구에서 각각 아주 다른 거리에 있어요.'},
 {id:'moon',title:'11. 달의 모양이 변하는 까닭',time:'firstQuarter',place:'seosan',lp:3,
  look:{target:'body:Moon',fov:40},show:{lines:false,names:false,trails:false},rate:0,
@@ -1700,16 +1686,28 @@ const SHOW=[
  look:{az:180,alt:30,fov:125},show:{lines:true,names:false,bodies:true,trails:false},rate:0,
  text:'별과는 조금 다른 천체를 찾아볼까요? 바로 행성입니다. 행성은 별처럼 보이지만 별자리 사이를 천천히 옮겨 다녀서 옛날에는 떠돌이별이라고 불렀어요. {planets} 행성은 스스로 빛을 내지 않고 태양 빛을 반사해서 빛나기 때문에, 별처럼 깜박이지 않고 차분하게 빛나는 것이 특징입니다.',
  ask:'행성이 별자리 사이를 움직이는 모습을 확인하려면 어떻게 하면 될까요?',answer:'며칠 또는 몇 주 간격으로 같은 시각에 하늘을 관찰하거나, 이 화면에서 시간을 빠르게 돌려 보면 됩니다.'},
+{id:'saturn',title:'해마다 달라지는 토성의 고리',time:'tonight',place:'seosan',lp:3,
+ look:{az:180,alt:40,fov:90},show:{lines:false,names:false,bodies:true,trails:false},rate:0,run:()=>SCOPE.open('Saturn'),delay:900,
+ steps:[{after:'해가 바뀌면',run:()=>SCOPE.playYears(true)}],
+ text:'망원경으로 토성을 보면 고리가 보여요. 고리는 얼음과 바위 조각이 수없이 모여 토성 둘레를 도는 것입니다. 해가 바뀌면 고리의 모양도 달라져요. 토성은 기울어진 채로 약 29년에 한 바퀴 태양을 돌기 때문에, 우리는 고리를 어떤 해에는 위에서, 어떤 해에는 아래에서 보게 됩니다. 2025년에는 바로 옆에서 보여 거의 사라진 것 같았고, 2032년 무렵에는 활짝 열려요.',
+ ask:'고리가 안 보이던 해에는 고리가 정말 없어졌던 걸까요?',answer:'아닙니다. 고리는 지름에 비해 아주 얇아서, 바로 옆에서 보면 거의 보이지 않아요.'},
 {id:'light',title:'13. 빛의 여행 시간',time:'tonight',place:'seosan',lp:3,
  look:{az:180,alt:40,fov:118},show:{lines:true,names:true,trails:false},rate:0,
  panel:'light',
  text:'우리가 하늘에서 보는 빛은 모두 과거에서 온 빛입니다. 달빛은 약 1.3초 전에, 햇빛은 약 8분 20초 전에 출발했어요. 시리우스는 약 {yrs:Sirius}년 전, 베가는 약 {yrs:Vega}년 전, 오리온의 베텔게우스는 약 {yrs:Betelgeuse}년 전의 모습입니다. 그리고 안드로메다은하는 무려 250만 년 전의 모습이에요. 밤하늘을 본다는 것은 시간 여행을 하는 것과 같습니다.',
  ask:'지금 이 순간 베텔게우스가 폭발해도 우리는 언제 알 수 있을까요?',answer:'빛이 오는 시간만큼 지난 뒤, 약 {yrs:Betelgeuse}년 뒤에 알게 됩니다.'},
+{id:'space',title:'지구에서 우주 끝으로',time:'tonight',place:'seosan',lp:3,
+ look:{az:180,alt:40,fov:118},show:{lines:true,names:true,trails:false},rate:0,run:()=>{SPACE.open(null,{stage:0})},delay:300,
+ steps:[{after:'조금 멀어지면',run:()=>SPACE.go(1,{dur:3000})},{after:'더 멀리 나가면',run:()=>SPACE.go(3,{dur:3500})},{after:'여기서 가장',run:()=>SPACE.go(4,{dur:3500})},{after:'한참을 더',run:()=>SPACE.go(6,{dur:4000})},{after:'우리은하 밖에는',run:()=>SPACE.go(7,{dur:3500})}],
+ text:'이제 하늘을 떠나 우주로 나가 볼게요. 여기가 지금 이 시각의 지구입니다. 밝은 쪽이 낮, 어두운 쪽이 밤이에요. 조금 멀어지면 달이 보여요. 지구 서른 개를 늘어놓은 거리입니다. 더 멀리 나가면 태양과 여덟 행성이 도는 태양계가 한눈에 들어와요. 여기서 가장 가까운 별까지는 빛의 속력으로도 4년이 넘게 걸립니다. 한참을 더 나가면 수천억 개의 별이 모인 우리은하가 나타나요. 태양은 그 가운데 평범한 별 하나입니다. 우리은하 밖에는 안드로메다은하 같은 은하가 또 수없이 많아요.',
+ ask:'태양은 우리은하의 한가운데에 있을까요?',answer:'아닙니다. 태양은 우리은하 중심에서 약 2만 7천 광년 떨어진 곳에 있어요.'},
 {id:'end',title:'14. 마무리',time:'tonight',place:'seosan',lp:3,
  look:{az:180,alt:42,fov:110},show:{lines:true,names:true,trails:false},rate:0,
  text:'오늘 우리는 북극성을 찾는 방법, 별의 움직임, 계절마다 달라지는 별자리, 그리고 별의 색과 거리까지 살펴보았습니다. 이제 직접 하늘을 움직여 보세요. 별을 눌러 이름과 거리를 알아보고, 시간을 돌려 별이 어떻게 움직이는지 확인해 볼 수 있어요. 장소를 적도나 북극으로 바꾸면 하늘이 어떻게 달라 보일까요? 직접 확인해 보세요.',
  ask:'',answer:''},
 ];
+
+SHOW.forEach((q,i)=>q.title=(i+1)+'. '+q.title.replace(/^\d+\. /,''));
 
 // =============================================================== 자료 → 문장 채우기
 const NAMEFIX={Cih:'Cih'};
@@ -1802,17 +1800,21 @@ function buildShowBar(){
 function startShow(i){
   if(!$('#showbar').innerHTML)buildShowBar();
   if(!SH.on){ SH.saved={lp:S.lp,show:Object.assign({},S.show),t:S.t,rate:S.rate,playing:S.playing,az:S.az,alt:S.alt,fov:S.fov,place:S.place,lat:S.lat,lon:S.lon,tz:S.tz,rateIdx:null}; }
-  S.cyFrac=0.36; SH.on=true; document.getElementById('toast').style.display='none'; $('#showbar').style.display='flex'; $('#timebar').style.display='none'; $('#hudTL').style.display='none'; $('#info').style.display='none'; S.sel=null; S.measure.on=false; S.measure.pts=[];
+  S.cyFrac=0.36; SH.on=true; $('#app').classList.add('showing'); document.getElementById('toast').style.display='none'; $('#showbar').style.display='flex'; $('#timebar').style.display='none'; $('#hudTL').style.display='none'; $('#info').style.display='none'; S.sel=null; S.measure.on=false; S.measure.pts=[];
   PL.refreshToolbar(); gotoScene(i||0,true);
 }
 function stopShow(){
-  S.cyFrac=0.5; SH.on=false;SH.token++; if('speechSynthesis' in window)speechSynthesis.cancel();
-  $('#showbar').style.display='none';$('#timebar').style.display='';$('#hudTL').style.display='';$('#subtitle').style.display='none';hidePanel();close3D();
+  outShow(); S.cyFrac=0.5; SH.on=false;SH.token++; $('#app').classList.remove('showing'); if('speechSynthesis' in window)speechSynthesis.cancel();
+  $('#showbar').style.display='none';$('#timebar').style.display='';$('#hudTL').style.display='';$('#subtitle').style.display='none';hidePanel();
   S.hl={cons:[],stars:[],ast:[],guides:[],dso:[],labels:true,pulse:true};
   if(SH.saved){S.lp=SH.saved.lp;S.show=SH.saved.show;S.rate=SH.saved.rate;S.playing=SH.saved.playing;S.show.trails=false}
   PL.refreshToolbar();PL.dirty();markDrawer();
 }
+// 망원경·우주 화면을 해설 안에서 열고 닫는다
+function outShow(){if(window.SCOPE&&window.SCOPE.SC.on)window.SCOPE.close();if(window.SPACE&&window.SPACE.X.on)window.SPACE.close()}
+function inShow(f){SH.busy=true;try{f()}finally{SH.busy=false}}
 function setPaused(p){
+  if(p&&window.SCOPE&&window.SCOPE.YR.timer)window.SCOPE.playYears(false);
   SH.paused=p; $('#shPlay').textContent=p?'재생':'멈춤';
   if('speechSynthesis' in window&&SH.usingTTS){ if(p)speechSynthesis.pause(); else speechSynthesis.resume() }
   if(S.rate!==0&&SH.saved){S.playing=!p}
@@ -1820,14 +1822,14 @@ function setPaused(p){
 }
 function gotoScene(i,first){
   if(i<0)i=0; if(i>=SHOW.length){stopShow();PL.toast('해설이 끝났습니다');return}
-  SH.token++; if('speechSynthesis' in window)speechSynthesis.cancel(); SH.usingTTS=false;
+  SH.token++; if('speechSynthesis' in window)speechSynthesis.cancel(); SH.usingTTS=false; outShow();
   SH.i=i; SH.paused=false; $('#shPlay').textContent='멈춤'; markDrawer();
   const sc=SHOW[i];
   const pl=showPlace(sc); const t=sceneTime(sc);
   const needFade=!first&&(Math.abs(t-S.t)>1000||S.place!==pl||S.lp!==sc.lp);
   const tok=SH.token;
   const apply=()=>{ if(tok!==SH.token)return; applyScene(sc,pl,t,first); };
-  close3D();hidePanel();
+  hidePanel();
   if(needFade){const f=$('#fade');f.style.opacity=1;setTimeout(()=>{apply();f.style.opacity=0},470)} else apply();
 }
 function targetH(tg){
@@ -1864,13 +1866,14 @@ function applyScene(sc,pl,t,first){
   if(look.target){h=targetH(look.target);const a=PL.vecAzAlt(h);PL.flyTo({az:a.az,alt:a.alt,fov},first?600:1700)}
   else PL.flyTo({az:look.az,alt:look.alt,fov},first?600:1700);
   // narration
-  SH.clock=0; SH.steps=(sc.steps||[]).map(s=>Object.assign({done:false},s));
+  const text0=resolve(sc.text,sc); SH.clock=0; SH.steps=(sc.steps||[]).map(s=>Object.assign({done:false},s,{t:s.after?text0.indexOf(s.after)/6.4/SH.speed:s.t}));
+  SH.sub1=''; if(sc.run){let q=''; const cut=(sc.steps||[]).map(s=>s.after).filter(Boolean),C=[]; for(const x of text0.split(/(?<=[.?!])\s+/)){if(q&&(q.length+x.length>84||cut.some(c=>x.startsWith(c)))){C.push(q);q=x}else q+=(q?' ':'')+x} C.push(q); SH.sub1=C[0]; C.slice(1).forEach(c=>{const h=c.slice(0,14);SH.steps.push({done:false,after:h,t:text0.indexOf(h)/6.4/SH.speed,sub:c})})} // 망원경·우주 장면은 자막을 말하는 만큼만 보여 준다
   showSubtitle(sc,false);
   if(sc.panel==='light')showPanel(resolveLight(sc)); else hidePanel();
   const tok=SH.token;
   const text=resolve(sc.text,sc), ask=resolve(sc.ask,sc), ans=resolve(sc.answer,sc);
   SH.cur={sc,text,ask,ans};
-  if(sc.view3d)setTimeout(()=>{if(tok===SH.token)open3D(sc.view3d,{anim:true})},4500);
+  if(sc.run)setTimeout(()=>{if(tok===SH.token)inShow(sc.run)},sc.delay==null?2200:sc.delay);
   narrate(text,()=>{
     if(tok!==SH.token)return;
     if(ask){
@@ -1886,7 +1889,7 @@ function applyScene(sc,pl,t,first){
 function showSubtitle(sc,withAsk,ask,ans){
   const el=$('#subtitle'); if(!SH.sub){el.style.display='none';return}
   const text=SH.cur&&SH.cur.sc===sc?SH.cur.text:resolve(sc.text,sc);
-  let html=`<span class="ttl">${esc(sc.title)}</span>${esc(text)}`;
+  let html=`<span class="ttl">${esc(sc.title)}</span>${SH.sub1?(withAsk?'':esc(SH.sub1)):esc(text)}`;
   if(withAsk&&ask)html+=`<span class="ask">생각해 볼까요? ${esc(ask)}</span>`;
   if(ans)html+=`<span class="ask" style="color:#ffe39a">정답: ${esc(ans)}</span>`;
   el.innerHTML=html; el.style.display='block';
@@ -1897,19 +1900,19 @@ function hidePanel(){if(panelEl)panelEl.style.display='none'}
 
 // ---- narration (TTS or timed)
 function narrate(text,onEnd){
-  const tok=SH.token; SH.narr={text,onEnd,tok};
+  const tok=SH.token; SH.narr={text,onEnd,tok}; const late=(SH.cur&&SH.cur.text===text?SH.steps:[]).filter(s=>s.after&&!s.done);
   const canTTS=SH.voice&&('speechSynthesis' in window)&&SH.koVoice;
   if(canTTS){
-    SH.usingTTS=true;
+    SH.usingTTS=true; late.forEach(s=>s.t=1e9); // 소리로 읽을 때는 그 문장을 읽기 시작하는 순간에 맞춘다
     const parts=text.split(/(?<=[.?!])\s+/).filter(Boolean); let k=0; speechSynthesis.cancel();
     const next=()=>{
       if(tok!==SH.token||!SH.on)return;
       if(k>=parts.length){SH.usingTTS=false;onEnd();return}
-      const u=new SpeechSynthesisUtterance(parts[k++]); u.lang='ko-KR'; u.voice=SH.koVoice; u.rate=SH.speed; u.pitch=1;
+      const said=parts[k++]; late.forEach(s=>{if(!s.done&&said.startsWith(s.after))s.t=0}); const u=new SpeechSynthesisUtterance(said); u.lang='ko-KR'; u.voice=SH.koVoice; u.rate=SH.speed; u.pitch=1;
       u.onend=()=>setTimeout(next,60); u.onerror=()=>{SH.usingTTS=false;fallback()};
       speechSynthesis.speak(u);
     };
-    const fallback=()=>{ if(tok!==SH.token)return; SH.fallbackLeft=Math.max(5,text.length/6.5/SH.speed); SH.fallbackTok=tok; SH.fallbackEnd=onEnd };
+    const fallback=()=>{ if(tok!==SH.token)return; late.forEach(s=>{if(!s.done)s.t=SH.clock+text.indexOf(s.after)/6.4/SH.speed}); SH.fallbackLeft=Math.max(5,text.length/6.5/SH.speed); SH.fallbackTok=tok; SH.fallbackEnd=onEnd };
     next();
   } else {
     SH.usingTTS=false; SH.fallbackLeft=Math.max(6,text.length/6.2/SH.speed); SH.fallbackTok=tok; SH.fallbackEnd=onEnd;
@@ -1933,6 +1936,7 @@ window.__tick=function(now,dt){
   if(SH.on&&!SH.paused){
     const d=dt/1000; SH.clock+=d;
     for(const st of SH.steps){ if(!st.done&&SH.clock>=st.t){st.done=true;
+      if(st.run)inShow(st.run); if(st.sub){SH.sub1=st.sub;if(SH.cur)showSubtitle(SH.cur.sc,false)}
       if(st.show)applyShowFlags(st.show);
       if(st.lp!=null)S.lp=st.lp;
       if(st.hl)S.hl=resolveHl(st.hl);
@@ -1943,7 +1947,6 @@ window.__tick=function(now,dt){
       if(SH.waitLeft<=0){const f=SH.afterWait;SH.afterWait=null;if(f)f()}}
     if(now-lastShowUI>250){lastShowUI=now;const pr=$('#shProg');if(pr)pr.style.width=((SH.i+1)/SHOW.length*100)+'%';const sn=$('#shSn');if(sn&&SH.i>=0)sn.textContent=(SH.i+1)+' / '+SHOW.length+' 장면'}
   }
-  if(V3.open){draw3D(now,dt);anim=false}
   return anim;
 };
 
@@ -1958,101 +1961,7 @@ function openScript(){
 }
 $('#scriptM').addEventListener('pointerdown',e=>{if(e.target.id==='scriptM')$('#scriptM').style.display='none'});
 
-// =============================================================== 3D 거리 보기
-const V3={open:false,con:'Ori',theta:0,auto:false,labels:true,stars:[],C:[0,0,0],Dc:1,spread:1,maxAhead:0,drag:null,animDir:1};
-const c3=$('#c3'),g3=c3.getContext('2d');
-function buildSel3(){
-  const sel=$('#sel3'); const keys=Object.keys(CON).filter(k=>(MEM[k]||[]).filter(i=>STARS[i][4]>0).length>=4).sort((a,b)=>CON[a].ko.localeCompare(CON[b].ko,'ko'));
-  sel.innerHTML=keys.map(k=>`<option value="${k}">${CON[k].ko}</option>`).join('');
-  sel.onchange=()=>{setup3(sel.value)};
-}
-function setup3(k){
-  if(!MEM[k]||MEM[k].filter(i=>STARS[i][4]>0).length<3)k='Ori';
-  V3.con=k; $('#sel3').value=k;
-  const idx=(MEM[k]||[]).filter(i=>STARS[i][4]>0);
-  V3.stars=idx.map(i=>({i,p:starVec3(i)}));
-  let cx=0,cy=0,cz=0; V3.stars.forEach(s=>{cx+=s.p[0];cy+=s.p[1];cz+=s.p[2]}); const n=V3.stars.length; V3.C=[cx/n,cy/n,cz/n];
-  V3.Dc=Math.hypot(...V3.C); const nv=V3.C.map(v=>v/V3.Dc); V3.n=nv;
-  let up=[0,0,1]; const d=up[0]*nv[0]+up[1]*nv[1]+up[2]*nv[2]; up=up.map((v,j)=>v-d*nv[j]); const ul=Math.hypot(...up)||1; V3.u0=up.map(v=>v/ul);
-  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  V3.r0=cr(nv,V3.u0); V3.cr=cr;
-  let sp=0,ah=0,bh=0; V3.stars.forEach(s=>{const q=[s.p[0]-V3.C[0],s.p[1]-V3.C[1],s.p[2]-V3.C[2]];const x=q[0]*V3.r0[0]+q[1]*V3.r0[1]+q[2]*V3.r0[2],y=q[0]*V3.u0[0]+q[1]*V3.u0[1]+q[2]*V3.u0[2],z=q[0]*nv[0]+q[1]*nv[1]+q[2]*nv[2];sp=Math.max(sp,Math.hypot(x,y));ah=Math.max(ah,z);bh=Math.min(bh,z)});
-  V3.spread=Math.max(sp,5); V3.ahead=ah; V3.behind=bh;
-  const sorted=V3.stars.map(s=>({i:s.i,ly:STARS[s.i][4]*3.26156})).sort((a,b)=>a.ly-b.ly);
-  const near=sorted[0],far=sorted[sorted.length-1];
-  const nm=i=>PL.starKo(i)||STARS[i][8]||('HIP '+STARS[i][5]);
-  V3.info=`${CON[k].ko} · 거리를 알 수 있는 별 ${sorted.length}개 · 가장 가까운 별 ${nm(near.i)} 약 ${PL.fmtLy(near.ly)} · 가장 먼 별 ${nm(far.i)} 약 ${PL.fmtLy(far.ly)} (히파르코스 위성 측정값, 먼 별은 오차가 큽니다)`;
-}
-function open3D(k,opt){
-  if(!$('#sel3').options.length)buildSel3();
-  $('#v3').style.display='block'; V3.open=true; setup3(k||'Ori'); V3.theta=0; $('#r3').value=0; V3.auto=!!(opt&&opt.anim); V3.animDir=1; $('#b3play').textContent=V3.auto?'멈춤':'돌려 보기'; resize3();
-}
-function close3D(){ if(V3.open){V3.open=false;$('#v3').style.display='none';V3.auto=false} }
-window.open3D=open3D; window.close3D=close3D;
-function resize3(){const r=c3.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);c3.width=Math.round(r.width*dpr);c3.height=Math.round(r.height*dpr);g3.setTransform(dpr,0,0,dpr,0,0);V3.W=r.width;V3.H=r.height}
-window.addEventListener('resize',()=>{if(V3.open)resize3()});
-$('#b3close').onclick=close3D; $('#r3').oninput=e=>{V3.theta=+e.target.value;V3.auto=false;$('#b3play').textContent='돌려 보기'};
-$('#b3play').onclick=()=>{V3.auto=!V3.auto;if(V3.auto&&V3.theta>=89)V3.animDir=-1;if(V3.auto&&V3.theta<=1)V3.animDir=1;$('#b3play').textContent=V3.auto?'멈춤':'돌려 보기'};
-$('#b3lab').onclick=e=>{V3.labels=!V3.labels;e.target.classList.toggle('on',V3.labels)};
-$('#b3lab').classList.add('on');
-c3.addEventListener('pointerdown',e=>{c3.setPointerCapture(e.pointerId);V3.drag={x:e.clientX,th:V3.theta};V3.auto=false});
-c3.addEventListener('pointermove',e=>{if(!V3.drag)return;V3.theta=clamp(V3.drag.th+(e.clientX-V3.drag.x)*0.25,0,90);$('#r3').value=V3.theta});
-c3.addEventListener('pointerup',()=>{V3.drag=null});
-function draw3D(now,dt){
-  if(V3.auto){V3.theta+=V3.animDir*dt*0.0075; if(V3.theta>=90){V3.theta=90;V3.auto=false;$('#b3play').textContent='돌려 보기'} if(V3.theta<=0&&V3.animDir<0){V3.theta=0;V3.auto=false;$('#b3play').textContent='돌려 보기'} $('#r3').value=V3.theta}
-  if(!V3.W)resize3(); const W=V3.W,H=V3.H; const g=g3;
-  g.clearRect(0,0,W,H);
-  const bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.7);bg.addColorStop(0,'#121419');bg.addColorStop(1,'#060708');g.fillStyle=bg;g.fillRect(0,0,W,H);
-  const th=V3.theta*D2R, s=smooth(0,1,V3.theta/90);
-  const n=V3.n,u0=V3.u0,r0=V3.r0;
-  const f=[Math.cos(th)*n[0]-Math.sin(th)*r0[0],Math.cos(th)*n[1]-Math.sin(th)*r0[1],Math.cos(th)*n[2]-Math.sin(th)*r0[2]];
-  const r=V3.cr(f,u0);
-  const shift=(Math.max(V3.ahead,0)-V3.Dc)/2*s;
-  const Q=[V3.C[0]+n[0]*shift,V3.C[1]+n[1]*shift,V3.C[2]+n[2]*shift];
-  const half=lerp(V3.spread*1.5,(V3.Dc+Math.max(V3.ahead,0))/2*1.14+25,s);
-  const top=W<900?130:80,bot=H-(W<900?170:110); const cy=(top+bot)/2; const cx=W/2;
-  const scl=Math.min((W*0.42)/half,(bot-top)/2/ (V3.spread*1.5+10));
-  const proj=p=>{const q=[p[0]-Q[0],p[1]-Q[1],p[2]-Q[2]];return [cx+(q[0]*r[0]+q[1]*r[1]+q[2]*r[2])*scl,cy-(q[0]*u0[0]+q[1]*u0[1]+q[2]*u0[2])*scl,(q[0]*f[0]+q[1]*f[1]+q[2]*f[2])]};
-  g.font='12px '+PL.FONT;g.textBaseline='middle';
-  // axis & ticks (distance from Earth)
-  if(s>0.05){
-    const far=V3.Dc+Math.max(V3.ahead,0)+V3.spread*0.6; const A=proj([0,0,0]),B=proj(n.map(v=>v*far));
-    g.strokeStyle=`rgba(255,255,255,${0.45*s})`;g.setLineDash([4,5]);g.lineWidth=1;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke();g.setLineDash([]);
-    const steps=[10,20,50,100,200,500,1000,2000,5000]; let st=steps.find(x=>far/x<=7)||5000;
-    for(let d=0;d<=far;d+=st){const P=proj(n.map(v=>v*d));g.strokeStyle=`rgba(255,255,255,${0.7*s})`;g.beginPath();g.moveTo(P[0],P[1]-6);g.lineTo(P[0],P[1]+6);g.stroke();g.fillStyle=`rgba(255,255,255,${0.9*s})`;g.textAlign='center';g.fillText(d===0?'0':d.toLocaleString('ko-KR'),P[0],P[1]+20)}
-    g.fillStyle=`rgba(255,255,255,${0.9*s})`;g.textAlign='right';g.fillText('지구로부터의 거리 (광년) →',W-18,bot-2);
-  }
-  // earth
-  {const E=proj([0,0,0]);const a=smooth(0,0.12,V3.theta/90);if(a>0.01){g.fillStyle=`rgba(90,160,255,${a})`;g.beginPath();g.arc(E[0],E[1],7,0,Math.PI*2);g.fill();g.strokeStyle=`rgba(190,225,255,${a})`;g.stroke();g.fillStyle=`rgba(200,230,255,${a})`;g.textAlign='center';g.fillText('지구',E[0],E[1]-18)}}
-  // lines
-  const pos=new Map(); for(const st of V3.stars){pos.set(st.i,proj(st.p))}
-  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.3;
-  for(const seg of (LINES[V3.con]||[])){ g.beginPath(); let st=false; for(const v of seg){ if(typeof v==='number'&&pos.has(v)){const p=pos.get(v); if(st)g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); st=true} else st=false } g.stroke() }
-  // stars sorted far→near by depth (draw nearer later)
-  const arr=V3.stars.map(st=>({st,p:pos.get(st.i)})).sort((a,b)=>b.p[2]-a.p[2]);
-  const placed=[];
-  for(const {st,p} of arr){
-    const mag=STARS[st.i][2]; const col=PL.sRGB[st.i]; const rad=clamp(2.6+(6.2-mag)*1.15,3,13);
-    const gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.6);gr.addColorStop(0,`rgba(${col[0]},${col[1]},${col[2]},.95)`);gr.addColorStop(0.35,`rgba(${col[0]},${col[1]},${col[2]},.45)`);gr.addColorStop(1,`rgba(${col[0]},${col[1]},${col[2]},0)`);
-    g.fillStyle=gr;g.beginPath();g.arc(p[0],p[1],rad*2.6,0,Math.PI*2);g.fill();
-    g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],Math.max(1.6,rad*0.45),0,Math.PI*2);g.fill();
-  }
-  if(V3.labels){
-    const byBright=arr.slice().sort((a,b)=>STARS[a.st.i][2]-STARS[b.st.i][2]);
-    for(const {st,p} of byBright){
-      const mag=STARS[st.i][2]; const rad=clamp(2.6+(6.2-mag)*1.15,3,13);
-      const ko=STARS[st.i][7]?STAR_KO[STARS[st.i][7]]:''; const nm=ko||STARS[st.i][8]||''; if(!nm)continue;
-      const ly=STARS[st.i][4]*3.26156; const t=nm+' '+PL.fmtLy(ly); const tw=g.measureText(t).width;
-      const lx=p[0]+rad+4,ly2=p[1]-rad*0.4; const box=[lx-2,ly2-8,tw+4,16];
-      if(placed.some(b=>box[0]<b[0]+b[2]&&box[0]+box[2]>b[0]&&box[1]<b[1]+b[3]&&box[1]+box[3]>b[1]))continue;
-      placed.push(box); g.textAlign='left';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(t,lx,ly2);g.fillStyle='#ffe9b0';g.fillText(t,lx,ly2);
-    }
-  }
-  $('#t3').textContent=V3.info+(V3.theta<3?'  ※ 지금은 지구에서 본 것과 같은 모습이에요. 오른쪽 막대를 움직여 옆에서 보세요.':V3.theta>80?'  ※ 왼쪽의 지구에서 오른쪽으로 멀어질수록 먼 별입니다.':'');
-}
-if(!$('#sel3').options.length)buildSel3();
-// boot hint
-window.SHOW_API={SHOW,startShow,stopShow,gotoScene,open3D,close3D,resolve,SH,V3};
+window.SHOW_API={SHOW,startShow,stopShow,gotoScene,resolve,SH,foot:()=>$('#dock').offsetHeight+(innerHeight<=480?84:innerWidth<900?165:150)};
 })();
 
 (function(){
@@ -3111,7 +3020,7 @@ function render(){
   let body='';
   try{ body=M.tab==='today'?renderToday():M.tab==='events'?renderEvents():renderShowers() }
   catch(e){ console.warn('now render',e); body='<div class="tip">계산 중 문제가 생겼어요. 장소나 시각을 바꿔 다시 눌러 보세요.</div>' }
-  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>지금 우주</h2><button class="btn sm" id="nowClose">닫기</button></div>
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>천문 달력</h2><button class="btn sm" id="nowClose">닫기</button></div>
    <span class="sub">${live?'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#5f5;margin-right:5px"></span>지금 기준':''+esc(dateStr(S.t,true))+' 기준'} · ${esc(S.place.name)}${live?'':' <button class="btn sm" id="nowLive" style="margin-left:6px">지금으로</button>'}</span>
    <div class="tabs"><button class="btn sm${M.tab==='today'?' on':''}" data-tab="today">오늘의 천문</button><button class="btn sm${M.tab==='events'?' on':''}" data-tab="events">다가오는 현상</button><button class="btn sm${M.tab==='showers'?' on':''}" data-tab="showers">유성우</button></div>`+body;
   $('#nowClose').onclick=close;
@@ -4464,34 +4373,58 @@ window.__pinch=on=>{pinching=on;PL.dirty()};
 // ---------------------------------------------------------------- 망원경 화면
 const kindOf=id=>B[id]?'행성':DEEP[id][0], listOf=k=>k==='행성'?IDS:DIDS.filter(i=>DEEP[i][0]===k), nameOf=id=>B[id]?B[id].ko:(NAME[id]||DS[id].d.ko).replace(/^(전갈|뱀|사냥개|궁수|쌍둥이|마차부|큰개|카시오페이아|헤라클레스)(자리)? (구상성단|산개성단).*/,(m,a)=>id);
 const SC={on:false,id:null}, LV=[['맨눈',60],['쌍안경 10배',6],['망원경 100배',.6],['꽉 차게',0]];
-const big=b=>b.deep?DEEP[b.id][2]*Math.max(1,FR.W/Math.max(220,FR.H-el.offsetHeight-(FR.W<900?170:40))):clamp(2*angR(b)*R2D*(b.id==='Saturn'?3.6:b.id==='Moon'?1.5:2.1)*Math.max(1,FR.W/Math.max(260,(FR.H-el.offsetHeight-(FR.W<900?170:40))*(b.id==='Saturn'?1.3:1))),.0035,3);
-function bestTime(id,t0){ // 앞뒤 하루에서 어둡고 그 천체가 가장 높은 때
+const inShow=()=>!!(window.SHOW_API&&window.SHOW_API.SH.on), panelH=()=>inShow()?window.SHOW_API.foot():el.offsetHeight;
+const big=b=>b.deep?DEEP[b.id][2]*Math.max(1,FR.W/Math.max(220,FR.H-panelH()-(FR.W<900?170:40))):clamp(2*angR(b)*R2D*(b.id==='Saturn'?3.6:b.id==='Moon'?1.5:2.1)*Math.max(1,FR.W/Math.max(260,(FR.H-panelH()-(FR.W<900?170:40))*(b.id==='Saturn'?1.3:1))),.0035,3);
+function bestTime(id,t0,st){st=st||10; // 앞뒤 하루에서 어둡고 그 천체가 가장 높은 때
   const o=new A.Observer(S.lat,S.lon,0); let best=null;
   const top=DS[id]?90-Math.abs(S.lat-DS[id].d.dec):0, need=top?Math.max(8,top*.55):8;
-  for(const lim of top?[-14]:[-10,-6,-2]){for(let m=0;m<=1440;m+=10){const d=new Date(t0+m*60e3),h=x=>{const q=DS[x]?{ra:DS[x].d.ra/15,dec:DS[x].d.dec}:A.Equator(x,d,o,true,true);return A.Horizon(d,o,q.ra,q.dec,'normal').altitude};if(h('Sun')>lim)continue;const al=h(id);if(!best||al>best.al)best={al,t:+d}}if(best&&best.al>need)return best;best=null}
+  for(const lim of top?[-14]:[-10,-6,-2]){for(let m=0;m<=1440;m+=st){const d=new Date(t0+m*60e3),h=x=>{const q=DS[x]?{ra:DS[x].d.ra/15,dec:DS[x].d.dec}:A.Equator(x,d,o,true,true);return A.Horizon(d,o,q.ra,q.dec,'normal').altitude};if(h('Sun')>lim)continue;const al=h(id);if(!best||al>best.al)best={al,t:+d}}if(best&&best.al>need)return best;best=null}
   return null;
 }
+const far=b=>{const k=b.dist*AU;return k<1e8?(Math.round(k/1e6)*100).toLocaleString('ko-KR')+'만 km':(k/1e8).toFixed(1)+'억 km'};
 function fact(b){
   if(b.deep){const f=DEEP[b.id];return f[3]+' · 약 '+f[1]+'광년'}
   const o=B[b.id], sec=2*angR(b)*R2D*3600, size=b.id==='Moon'?'':' · 보름달 너비의 1/'+Math.round(1865/sec), lit=Math.round((b.frac!=null?b.frac:1)*100);
-  const T={Moon:PL.moonPhaseName(b.phase||0)+', 밝은 부분 '+lit+'%',Mercury:'밝은 부분 '+lit+'%',Venus:'달처럼 모양이 변해요. 밝은 부분 '+lit+'%',Mars:'극관과 어두운 무늬',Jupiter:'구름 줄무늬와 갈릴레이 위성 4개',Saturn:b.id==='Saturn'?ringText():'',Uranus:'멀어서 옥빛 원반으로만 보여요',Neptune:'가장 먼 행성, 파르스름한 원반'}[b.id];
+  const T={Moon:PL.moonPhaseName(b.phase||0)+', 밝은 부분 '+lit+'%',Mercury:'밝은 부분 '+lit+'%',Venus:'밝은 부분 '+lit+'% · 지구에서 '+far(b),Mars:'지구에서 '+far(b),Jupiter:'구름 줄무늬와 갈릴레이 위성 4개',Saturn:b.id==='Saturn'?ringText():'',Uranus:'멀어서 옥빛 원반으로만 보여요',Neptune:'가장 먼 행성, 파르스름한 원반'}[b.id];
   return b.id==='Saturn'?T:T+size;
 }
 // ---- 토성: 해마다 달라지는 고리. 해마다 토성이 가장 가까운 날(충)의 밤으로 옮겨 가며 본다
-const YR={L:null,i:-1,timer:0};
+const YR={L:null,i:-1,timer:0,id:'',key:'',fov:0};
+const YB={Saturn:['해마다 보기',700,'토성을 볼 해'],Venus:['모양 변화',240,'금성을 볼 날'],Mars:['크기 변화',240,'화성을 볼 날']};
+const distOf=(id,t)=>{const g=A.GeoVector(id,new Date(t),true);return Math.hypot(g.x,g.y,g.z)};
 function ringTilt(t){const d=new Date(t),g=A.GeoVector('Saturn',d,true),x=A.RotationAxis('Saturn',d).north,l=Math.hypot(g.x,g.y,g.z);return Math.asin(-(g.x*x.x+g.y*x.y+g.z*x.z)/l)*R2D}
-function years(){
-  if(YR.L)return; YR.L=[]; let t=new Date(Date.UTC(2009,6,1)); while(t.getUTCFullYear()<2047){const o=A.SearchRelativeLongitude('Saturn',0,t).date;YR.L.push({t:+o,y:new Date(+o+S.tz*36e5).getUTCFullYear(),b:ringTilt(+o)});t=new Date(+o+300*864e5)}
-  const n=YR.L.length-1; $('#yrR').max=n; const pts=YR.L.map((q,i)=>(i/n*100).toFixed(2)+','+(50-q.b/28*42).toFixed(2)).join(' ');
-  el.querySelector('.yr svg').innerHTML=`<path d="M0 50H100" stroke="rgba(255,255,255,.28)" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="#e6d2a0" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+function years(id){
+  const day=864e5, key=[id,S.lat.toFixed(1),S.lon.toFixed(1)].join(); if(YR.key===key&&YR.L.length&&S.t>=YR.L[0].t-60*day&&S.t<=YR.L[YR.L.length-1].t+60*day)return; YR.L=[]; YR.key=key;
+  if(id==='Saturn'){let t=new Date(Date.UTC(2009,6,1)); while(t.getUTCFullYear()<2047){const o=A.SearchRelativeLongitude('Saturn',0,t).date;YR.L.push({t:+o,y:new Date(+o+S.tz*36e5).getUTCFullYear(),v:ringTilt(+o)/28});t=new Date(+o+300*day)}}
+  else { // 금성: 해 뒤에서 해 뒤까지 한 바퀴(약 1년 7개월). 화성: 해 뒤에서 시작해 여섯 번 가까워질 때까지
+    const P=id==='Venus'?584:780, find=t=>+A.SearchRelativeLongitude(id,180,new Date(t)).date; let a=find(S.t-P*day*1.04); if(a>S.t)a-=P*day; else {const b=find(a+30*day);if(b<=S.t)a=b}
+    const end=id==='Venus'?find(a+30*day):a+P*day*6, step=(id==='Venus'?7:24)*day, r=2*Math.asin(B[id].km/AU)*R2D*3600, top=id==='Venus'?64:26;
+    for(let t=a;t<end;t+=step){const d=new Date(t);if(A.AngleFromSun(id,d)<(id==='Venus'?11:24))continue;const b=bestTime(id,t-12*36e5,20);if(b)YR.L.push({t:+b.t,ok:1,v:r/distOf(id,b.t)/top*2-1})}
+  }
+  const n=YR.L.length-1; if(n<1)return; $('#yrR').max=n; $('#yrR').setAttribute('aria-label',YB[id][2]); const pts=YR.L.map((q,i)=>(i/n*100).toFixed(2)+','+(50-q.v*42).toFixed(2)).join(' ');
+  el.querySelector('.yr svg').innerHTML=`<path d="M0 ${id==='Saturn'?50:94}H100" stroke="rgba(255,255,255,.28)" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="#e6d2a0" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  YR.fov=id==='Saturn'?0:big({id,dist:Math.min(...YR.L.map(q=>distOf(id,q.t)))});
 }
-function toYear(i){const q=YR.L[i],b=bestTime('Saturn',q.t-12*36e5);YR.i=i;S.t=b?b.t:q.t;SC.moved=true;PL.frameSetup();$('#yrR').value=i;PL.dirty()}
-function playYears(on){clearInterval(YR.timer);YR.timer=0;pinching=!!on;$('#yrP').textContent=on?'멈추기':'해마다 보기';if(on){if(S.rate===600)spin(false);let i=YR.i<0?nowYear():YR.i;YR.timer=setInterval(()=>{if(SC.id!=='Saturn'||!SC.on)return playYears(false);i=(i+1)%YR.L.length;toYear(i)},700)}PL.dirty()}
+// 금성과 화성은 배율을 그대로 두고 날짜만 바꿔야 크기가 달라지는 것이 보인다
+function toYear(i){const q=YR.L[i];if(!q)return;const b=q.ok?q:bestTime(SC.id,q.t-12*36e5);YR.i=i;S.t=b?b.t:q.t;SC.moved=true;if(YR.fov){PL.tween.active=false;S.track={id:SC.id,da:0,dh:0};S.fov=YR.fov}PL.frameSetup();$('#yrR').value=i;PL.dirty()}
+function playYears(on){clearInterval(YR.timer);YR.timer=0;const id=SC.id,b=YB[id];pinching=!!on;if(b)$('#yrP').textContent=on?'멈추기':b[0];if(on&&b){if(S.rate===600)spin(false);let i=YR.i<0?nowYear():YR.i;YR.timer=setInterval(()=>{if(SC.id!==id||!SC.on)return playYears(false);i=(i+1)%YR.L.length;toYear(i)},b[1])}PL.dirty()}
+// 우주에서 본 자리: 북쪽 하늘에서 내려다본 모습. 지구를 늘 아래에 둔다
+const orb=document.createElement('button'); orb.id='orb'; orb.hidden=true; orb.setAttribute('aria-label','우주에서 본 자리 크게 보기'); let orbK='', orbP={};
+function drawOrb(){
+  const id=SC.id, on=SC.on&&(id==='Venus'||id==='Mars')&&(FR.W>=700||FR.H>=640); if(orb.hidden===on)orb.hidden=!on; if(!on)return; const k=id+Math.round(S.t/6e6); if(k===orbK)return; orbK=k;
+  const at=(p,t)=>{const h=A.HelioVector(p,new Date(t));return [h.x,h.y*.91748+h.z*.39778]}, E=at('Earth',S.t), a0=Math.atan2(E[1],E[0])+Math.PI/2, sc=id==='Venus'?44:29, xy=p=>{const r=Math.hypot(p[0],p[1])*sc,a=Math.atan2(p[1],p[0])-a0;return [r*Math.cos(a),-r*Math.sin(a)]};
+  if(!orbP[id])orbP[id]=[...Array(49).keys()].map(i=>at(id,S.t+i/48*(id==='Venus'?224.7:687)*864e5)); const pa=orbP[id].map(q=>xy(q).map(v=>v.toFixed(1)).join(' ')).join('L'), e=xy(E), v=xy(at(id,S.t)), c=id==='Venus'?'#f3e6bd':'#e59068', sun=q=>Math.atan2(-q[1],-q[0])*R2D;
+  const half=(q,r,col)=>`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${sun(q).toFixed(1)})"><circle r="${r}" fill="#33343a"/><path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}Z" fill="${col}"/></g>`;
+  const sd=v[0]>=e[0]?1:-1, near=Math.hypot(v[0]-e[0],v[1]-e[1])<30, lx=near?v[0]+sd*20:clamp(v[0],-40,40), ly=near?v[1]+3:v[1]+17;
+  orb.innerHTML=`<svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="${(Math.hypot(...e)).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.3)"/><path d="M${pa}Z" fill="none" stroke="${c}" stroke-opacity=".65"/><path d="M${e.map(q=>q.toFixed(1)).join(' ')}L${v.map(q=>q.toFixed(1)).join(' ')}" stroke="#fff" stroke-opacity=".8" stroke-dasharray="3 3"/><circle r="5" fill="#ffd98a"/>${half(e,4.5,'#7db4f0')}${half(v,5,c)}<g font-size="11" fill="#fff" text-anchor="middle" stroke="#060708" stroke-width="3" paint-order="stroke"><text x="${e[0]-sd*19}" y="${e[1]+(id==='Venus'?11:9)}">지구</text><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${B[id].ko}</text></g></svg><span>우주에서 본 자리</span>`;
+}
+orb.onclick=()=>window.SPACE&&window.SPACE.open(SC.id);
 const nowYear=()=>{let k=0;YR.L.forEach((q,i)=>{if(Math.abs(q.t-S.t)<Math.abs(YR.L[k].t-S.t))k=i});return k};
 function ringText(){const t=ringTilt(S.t),a=Math.abs(t);return a<1.2?'고리를 바로 옆에서 봐서 거의 안 보여요':a<4?`고리를 거의 옆에서 봐서 아주 얇아요 (${a.toFixed(0)}°)`:`고리의 ${t>0?'북쪽':'남쪽'} 면이 ${a.toFixed(0)}° 기울어 보여요`+(a>25?'. 활짝 열렸어요':'')}
 function tiltS(){const g=geom(body('Saturn'));return Math.asin(clamp(dot(g.z,g.n),-1,1))*R2D}
 const ga=n=>(n.charCodeAt(n.length-1)-44032)%28?'이':'가';
 const mag=()=>60/S.fov, magT=()=>{const m=mag();return m<1.5?'맨눈으로 본 크기':'맨눈의 약 '+(m<20?Math.round(m):Math.round(m/(m<1000?10:100))*(m<1000?10:100)).toLocaleString('ko-KR')+'배'};
+$('#app').appendChild(orb);
 const el=document.createElement('div'); el.id='scope'; el.hidden=true; el.setAttribute('role','group'); el.setAttribute('aria-label','망원경으로 보기');
 el.innerHTML=`<div class="sh"><h2 id="scN"></h2><button class="btn sm" id="scP" aria-pressed="false">시간 빨리</button><button class="btn sm" id="scX">닫기</button></div><p id="scF"></p><div class="yr" hidden><button class="btn sm" id="yrP">해마다 보기</button><div class="yw"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="yrR" min="0" step="1" aria-label="토성을 볼 해"></div><b id="yrT"></b></div><div class="lv">${LV.map(([n],i)=>`<button data-l="${i}">${n}</button>`).join('')}</div><div class="gr">${['행성','성운','성단','은하'].map(k=>`<button data-g="${k}">${k}</button>`).join('')}<span id="scM"></span></div><div class="who"></div>`;
 $('#app').appendChild(el);
@@ -4500,20 +4433,20 @@ let shown='';
 function who(k,id){const w=el.querySelector('.who'); if(shown!==k){shown=k;w.innerHTML=listOf(k).map(i=>`<button data-b="${i}">${nameOf(i)}</button>`).join('');w.classList.toggle('few',k==='은하');w.scrollLeft=0;w.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>open(x.dataset.b))} const x=w.querySelector(`[data-b="${id}"]`);if(x)w.scrollLeft=x.offsetLeft-w.offsetLeft-(w.clientWidth-x.offsetWidth)/2}
 function open(id,lv){
   for(const n of ['TONIGHT_API','NOW_API','ZODIAC_API'])if(window[n])window[n].close();
-  if(window.SHOW_API&&window.SHOW_API.SH.on)window.SHOW_API.stopShow(); if(window.__sphereOn&&window.__sphereOn())window.toggleSphere();
+  const showing=!!(window.SHOW_API&&window.SHOW_API.SH.busy); if(window.SHOW_API&&window.SHOW_API.SH.on&&!showing)window.SHOW_API.stopShow(); if(window.__sphereOn&&window.__sphereOn())window.toggleSphere();
   if(SC.on&&SC.moved){S.t=SC.t0+Date.now()-SC.w0;SC.moved=false} PL.frameSetup(); let b=body(id), moved=''; const t0=S.t; let mv=false;
   if(b.alt<10||FR.sunAlt>-4&&id!=='Moon'){
     const b0=SC.on?SC.t0:S.t; let t=null,far=0; for(let k=0;k<=36&&!t;k++){t=bestTime(id,b0+k*10*864e5);far=k} if(!t){PL.toast('이곳에서는 '+b.ko+ga(b.ko)+' 지평선 위로 높이 뜨지 않아요.',4500);return}
     S.t=t.t;mv=true;if(S.rate!==1){PL.setRateIdx(5);PL.setRate(1)}PL.frameSetup();b=body(id);const p=PL.localParts(S.t,S.tz);moved=(far?`요즘은 ${b.deep?'밤에 보기 어려워서':'해와 가까워서'} `:'')+`잘 보이는 ${p.m}월 ${p.d}일 ${p.h}시 ${String(p.mi!=null?p.mi:p.min!=null?p.min:0).padStart(2,'0')}분으로 옮겼어요`;
   }
-  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.cx=S.cxFrac==null?.5:S.cxFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=id!=='Saturn'; if(id==='Saturn'){years();$('#yrR').value=nowYear()} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
-  zoomTo(lv==null?3:lv,2200); $('#toast').style.display='none'; if(moved)setTimeout(()=>PL.toast(moved,3500),300);
+  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.cx=S.cxFrac==null?.5:S.cxFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=!YB[id]; if(YB[id]){years(id);if(YR.L.length<2)yr.hidden=true;else $('#yrR').value=nowYear();$('#yrP').textContent=YB[id][0]} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
+  zoomTo(lv==null?3:lv,2200); $('#toast').style.display='none'; if(moved&&!showing)setTimeout(()=>PL.toast(moved,3500),300);
 }
-function close(){if(!SC.on)return;if(YR.timer)playYears(false);pinching=false;eye=false;if(S.rate===600)spin(false);SC.on=false;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;S.cxFrac=SC.cx;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
+function close(){if(!SC.on)return;if(YR.timer)playYears(false);pinching=false;eye=false;if(S.rate===600)spin(false);SC.on=false;orb.hidden=true;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;S.cxFrac=SC.cx;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
 function ui(){
   if(!SC.on)return; const b=body(SC.id), fast=S.playing&&S.rate===600, sp=$('#scP'); if(fast&&(b.alt<3||FR.sunAlt>-5)){spin(false);PL.toast(b.alt<3?b.ko+ga(b.ko)+' 지평선 가까이 내려가서 멈췄어요.':'날이 밝아 와서 멈췄어요.',3000)} sp.textContent=b.deep?(eye?'사진으로 보기':'눈으로 보면'):fast?'멈추기':'시간 빨리';sp.setAttribute('aria-pressed',b.deep?eye:fast);
-  const sh=el.offsetHeight+'px',ap=$('#app').style; if(ap.getPropertyValue('--sch')!==sh)ap.setProperty('--sch',sh); const land=FR.H<=480&&FR.W>FR.H,cxf=land?.25:SC.cx; if(Math.abs((S.cxFrac==null?.5:S.cxFrac)-cxf)>.004){S.cxFrac=cxf;PL.dirty()} const top=FR.W<900?($('#hudTL').offsetHeight||0):30,cy=land?.58:clamp((top+FR.H-el.offsetHeight)/2/FR.H,.2,.5); if(Math.abs((S.cyFrac||.5)-cy)>.004){S.cyFrac=cy;PL.dirty()}
-  if(SC.id==='Saturn'){const y=new Date(S.t+S.tz*36e5).getUTCFullYear()+'년';if($('#yrT').textContent!==y)$('#yrT').textContent=y}
+  const sh=el.offsetHeight+'px',ap=$('#app').style; if(ap.getPropertyValue('--sch')!==sh)ap.setProperty('--sch',sh); const land=FR.H<=480&&FR.W>FR.H&&!inShow(),cxf=land?.25:!orb.hidden&&FR.W<700?.33:SC.cx; if(Math.abs((S.cxFrac==null?.5:S.cxFrac)-cxf)>.004){S.cxFrac=cxf;PL.dirty()} const top=FR.W<900?($('#hudTL').offsetHeight||0):30,cy=inShow()?clamp((FR.H-panelH()+20)/2/FR.H,.16,.5):land?.58:clamp((top+FR.H-el.offsetHeight)/2/FR.H,.2,.5); if(Math.abs((S.cyFrac||.5)-cy)>.004){S.cyFrac=cy;PL.dirty()}
+  drawOrb(); if(YB[SC.id]){const q=new Date(S.t+S.tz*36e5),y=SC.id==='Saturn'?q.getUTCFullYear()+'년':String(q.getUTCFullYear()).slice(2)+'년 '+(q.getUTCMonth()+1)+'월';if($('#yrT').textContent!==y)$('#yrT').textContent=y}
   const put=(q,v)=>{const e=$(q);if(e.textContent!==v)e.textContent=v};
   put('#scN',b.ko);put('#scM',magT());put('#scF',b.alt<0?'지평선 아래로 졌어요. 이름을 다시 누르면 잘 보이는 때로 옮겨요.':fact(b));
   const f=PL.tween.active?PL.tween.to.fov:S.fov; let on=0,bd=9; LV.forEach(([,v],i)=>{const d=Math.abs(Math.log(f/(v||big(b))));if(d<bd){bd=d;on=i}}); if(bd>.35)on=-1;
@@ -4533,13 +4466,14 @@ const hint=document.createElement('div'); hint.id='starHint'; hint.hidden=true; 
 const STARS=PL.STARS, vec=STARS.map(q=>{const a=q[0]*D2R,e=q[1]*D2R;return [Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)]}); let hk='';
 function starHint(){
   let i=-1; if(!SC.on&&!S.track&&S.fov<1.6&&!S.camBasis&&!PL.tween.active){const c=toJ([FR.fE,FR.fN,FR.fU]);let bd=Math.cos(S.fov*D2R*.75),bm=9;for(let k=0;k<vec.length;k++)if(STARS[k][2]<5&&dot(vec[k],c)>bd&&STARS[k][2]<bm){bm=STARS[k][2];i=k}}
-  if(!SC.on&&S.track&&!PL.tween.active){const id=S.track.id,b=body(id),w=b.deep?FR.F*DS[id].w*.5:FR.F*angR(b); if(w>28){const k='b'+id;if(k===hk)return;hk=k;hint.hidden=false;hint.querySelector('p').innerHTML=`<b>${b.ko}</b> ${fact(b)}`;const x=hint.querySelector('[data-h=near]');x.hidden=false;x.dataset.id=id;x.textContent=id==='Saturn'?'해마다 달라지는 고리 보기':'망원경으로 자세히 보기';hint.querySelector('[data-h=Jupiter]').hidden=true;return}}
+  if(!SC.on&&S.track&&!PL.tween.active){const id=S.track.id,b=body(id),w=b.deep?FR.F*DS[id].w*.5:FR.F*angR(b); if(w>28){const k='b'+id;if(k===hk)return;hk=k;hint.hidden=false;hint.querySelector('p').innerHTML=`<b>${b.ko}</b> ${fact(b)}`;const x=hint.querySelector('[data-h=near]');x.hidden=false;x.dataset.id=id;x.textContent=id==='Saturn'?'해마다 달라지는 고리 보기':id==='Venus'?'모양이 변하는 까닭 보기':'망원경으로 자세히 보기';hint.querySelector('[data-h=Jupiter]').hidden=true;return}}
   const k=i<0?'':'s'+i; if(k===hk)return; hint.querySelector('[data-h=Jupiter]').hidden=false; hk=k; hint.hidden=i<0; if(i<0)return;
   const nm=PL.starKo(i)||'이 별', ly=PL.starDistLy(i); hint.querySelector('p').innerHTML=`<b>별은 아무리 확대해도 점이에요.</b> ${ly>0?`${PL.esc(nm)}의 빛이 여기까지 오는 데 약 ${PL.fmtLy(ly).replace('광년','년')}이 걸릴 만큼 멀어요.`:'그만큼 아주 멀리 있어요.'}`;
   let best=null,b0=-2; for(const id of DIDS){const v=DS[id].v,q=dot(v,vec[i]);if(deepObj(id).alt>10&&q>b0){b0=q;best=id}} const b=hint.querySelector('[data-h=near]'); b.hidden=!best; if(best){b.dataset.id=best;b.textContent=(NAME[best]||DS[best].d.ko)+' 보기'}
 }
 hint.querySelectorAll('button').forEach(x=>x.onclick=()=>open(x.dataset.id||x.dataset.h));
-window.SCOPE={tex:n=>tex(n),YR,ringTilt,open,close,SC,B,geom,paint,big,body};
+function openBest(){PL.frameSetup();const id=FR.sunAlt<-6&&['Saturn','Jupiter','Moon','Mars','Venus'].find(i=>body(i).alt>15);open(id||'Jupiter')}
+window.SCOPE={playYears,openBest,big,tex:n=>tex(n),YR,ringTilt,open,close,SC,B,geom,paint,big,body};
 })();
 </script>
 <script>
@@ -4599,19 +4533,30 @@ const LYD={M42:1300,M45:440,M1:6500,M57:2500,M13:23000,M22:10600,M3:34000,M92:27
 
 // ---------------------------------------------------------------- 단계
 const ST=[['지구',.00021],['달',.0088],['안쪽 행성',4.6],['태양계',82],['이웃 별',46*LY],['별자리',2100*LY],['우리은하',112000*LY],['이웃 은하',4.9e6*LY]];
-const LMIN=Math.log10(.00012), LMAX=Math.log10(3.4e7*LY); const stage=()=>{let k=0,b=99;ST.forEach(([,r],i)=>{const d=Math.abs(Math.log10(r)-X.s);if(d<b){b=d;k=i}});return k};
+const LMIN=Math.log10(.00012), LMAX=Math.log10(3.4e7*LY); const inC=()=>X.cn.k!=='Ori'&&Math.pow(10,X.s)/LY>X.cr*.16&&Math.pow(10,X.s)/LY<X.cr*3;
+const stage=()=>{if(inC())return 5;let k=0,b=99;ST.forEach(([,r],i)=>{const d=Math.abs(Math.log10(r)-X.s);if(d<b){b=d;k=i}});return k};
 const ORI=rd(83.2,1.5).map(x=>x*850*LY); // 오리온자리 별들의 한가운데쯤
+// 별자리마다: 가운데 방향과, 가장 먼 별까지 한눈에 들어오는 거리
+const cids=k=>[...new Set(LINES[k].flat())].filter(i=>typeof i==='number'&&STARS[i][4]>0&&STARS[i][4]<800);
+function conSet(k){
+  if(k==='Ori')return {k,c:ORI,D:850,r:2300,z:1}; const L=cids(k), v=unit(L.reduce((a,i)=>add(a,rd(STARS[i][0],STARS[i][1]),1),[0,0,0])), far=Math.max(...L.map(i=>STARS[i][4]*3.26156)), a=Math.max(...L.map(i=>Math.acos(clamp(dot(rd(STARS[i][0],STARS[i][1]),v),-1,1)))), D=Math.max(30,far*.45);
+  return {k,c:v.map(x=>x*D*LY),D,r:Math.max(70,far*1.2),z:clamp(.34/Math.tan(Math.min(a,1.2)),.25,2.2)};
+}
+const CONS=Object.keys(LINES).filter(k=>CON[k]&&cids(k).length>=3).sort((a,b)=>CON[a].ko.localeCompare(CON[b].ko,'ko'));
+X.cn=conSet('Ori'); X.cc=X.cn.c; X.cr=2300; X.cz=1;
+// 가깝지만 어두워서 맨눈에 안 보이는 별 [이름, 적경(시), 적위, 거리(광년), 등급]
+const DIM=[['프록시마',14.4959,-62.679,4.24,11],['바너드별',17.9634,4.693,5.96,9.5],['볼프 359',10.9414,7.015,7.86,13.5],['랄랑드 21185',11.0556,35.97,8.3,7.5],['로스 154',18.8303,-23.836,9.7,10.4],['로스 128',11.7956,.805,11,11.1],['루이텐별',7.4568,5.226,12.3,9.8],['캅테인별',5.1942,-45.018,12.8,8.9],['트라피스트-1',23.1083,-5.041,40.7,18.8]].map(q=>({n:q[0],ly:q[3],m:q[4],p:rd(q[1]*15,q[2]).map(x=>x*q[3]*LY)}));
 const VIEW=[[null,14],[null,34],[null,60],[null,58],[25,28],[35,20],[205,62],[150,38]]; // 처음 볼 때의 방향
 let W=0,H=0,DP=1,cv,g,el,cam={};
 function camera(){
   const R=Math.pow(10,X.s), P=X.pos, toS=smooth(.03,1.4,R), toG=smooth(9000*LY,70000*LY,R); let T;
   if(X.focus&&P[X.focus])T=P[X.focus]; else T=P.Earth.map(x=>x*(1-toS));
   if(X.focus&&R>1){const k=smooth(1,6,R);T=T.map(x=>x*(1-k));if(R>6&&!X.fly)X.focus=null}
-  const w=smooth(260*LY,800*LY,R)*(1-smooth(4500*LY,15000*LY,R)); if(w>0)T=add(T.map(x=>x*(1-w)),ORI,w);
+  const q0=X.cr*LY,w=smooth(q0*.113,q0*.35,R)*(1-smooth(q0*1.96,q0*6.5,R)); if(w>0)T=add(T.map(x=>x*(1-w)),X.cc,w); const zz=1+(X.cz-1)*w;
   T=add(T,GC,toG*.8); const m=smooth(6e5*LY,2.4e6*LY,R); if(m>0){const c=others()[0].c;T=[0,1,2].map(i=>T[i]*(1-m)+c[i]*.47*m)}
   const u=smooth(300*LY,20000*LY,R), U=unit(add(ECL.map(x=>x*(1-u)),NGP,u)); let A0=add([1-u,0,0],GCD,u); A0=unit(add(A0,U,-dot(A0,U))); const C0=cross(U,A0);
   const y=X.yaw*D2R,p=X.pitch*D2R, d=[0,1,2].map(i=>Math.cos(p)*(Math.cos(y)*A0[i]+Math.sin(y)*C0[i])+Math.sin(p)*U[i]); // 카메라 쪽
-  const right=unit(cross(U,d)), up=cross(d,right); cam={T,R,d,right,up,pos:add(T,d,R),F:Math.min((X.side?W*.5:W)*1.12,Math.max((H-X.top-X.bot)*1.27,X.side?0:W*.8)),cx:X.side?W*.25:W/2,cy:(X.top+(H-X.bot))/2};
+  const right=unit(cross(U,d)), up=cross(d,right); cam={T,R,d,right,up,pos:add(T,d,R),F:zz*Math.min((X.side?W*.5:W)*1.12,Math.max((H-X.top-X.bot)*1.27,X.side||inShow()?0:W*.8)),cx:X.side?W*.25:W/2,cy:(X.top+(H-X.bot))/2};
 }
 const Q={x:0,y:0,z:0}; function proj(p0,p1,p2){const a=p0-cam.pos[0],b=p1-cam.pos[1],c=p2-cam.pos[2],z=-(a*cam.d[0]+b*cam.d[1]+c*cam.d[2]);Q.z=z;if(z<=1e-9)return false;const k=cam.F/z;Q.x=cam.cx+k*(a*cam.right[0]+b*cam.right[1]+c*cam.right[2]);Q.y=cam.cy-k*(a*cam.up[0]+b*cam.up[1]+c*cam.up[2]);return true}
 let boxes=[]; function label(t,x,y,o){
@@ -4653,10 +4598,10 @@ function draw(){
     g.globalAlpha=1}
   g.globalCompositeOperation='source-over';
   // 별자리 선: 실제 거리의 별을 이은 모습
-  const lA=smooth(8*LY,120*LY,R)*(1-smooth(5000*LY,14000*LY,R)); if(lA>.02)for(const c of ['Ori']){g.strokeStyle=`rgba(150,185,255,${.85*lA})`;g.lineWidth=1.5;let hx=0,hy=0,hn=0;for(const L of LINES[c]){g.beginPath();let pen=false;for(const i of L){if(typeof i!=='number'||!(STARS[i][4]>0)||!proj(sp[i*3],sp[i*3+1],sp[i*3+2])){pen=false;continue}hx+=Q.x;hy+=Q.y;hn++;pen?g.lineTo(Q.x,Q.y):g.moveTo(Q.x,Q.y);pen=true}g.stroke()} }
+  const cq=X.cr*LY,ic=inC(),lA=X.cn.k==='Ori'?smooth(8*LY,120*LY,R)*(1-smooth(5000*LY,14000*LY,R)):smooth(cq*.12,cq*.3,R)*(1-smooth(cq*2,cq*5,R)); if(lA>.02)for(const c of [X.cn.k]){g.strokeStyle=`rgba(150,185,255,${.85*lA})`;g.lineWidth=1.5;let hx=0,hy=0,hn=0;for(const L of LINES[c]){g.beginPath();let pen=false;for(const i of L){if(typeof i!=='number'||!(STARS[i][4]>0)||!proj(sp[i*3],sp[i*3+1],sp[i*3+2])){pen=false;continue}hx+=Q.x;hy+=Q.y;hn++;pen?g.lineTo(Q.x,Q.y):g.moveTo(Q.x,Q.y);pen=true}g.stroke()} for(const i of cids(c))if(proj(sp[i*3],sp[i*3+1],sp[i*3+2])){const q=PL.sRGB[i];g.globalAlpha=lA;g.fillStyle=`rgb(${q[0]},${q[1]},${q[2]})`;g.beginPath();g.arc(Q.x,Q.y,clamp(3.4-STARS[i][2]*.45,1.4,3.6),0,TAU);g.fill()}g.globalAlpha=1}
   // 거리 동그라미
   const ring=(c,r,U,t,a)=>{const A0=unit(Math.abs(U[0])<.9?cross(U,[1,0,0]):cross(U,[0,1,0])),B0=cross(U,A0);g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=1;g.beginPath();let pen=false,bx=0,by=1e9;for(let i=0;i<=72;i++){const w=i/72*TAU,p=[0,1,2].map(j=>c[j]+r*(Math.cos(w)*A0[j]+Math.sin(w)*B0[j]));if(!proj(...p)){pen=false;continue}pen?g.lineTo(Q.x,Q.y):g.moveTo(Q.x,Q.y);pen=true;if(Q.y<by){by=Q.y;bx=Q.x}}g.stroke();if(t)label(t,bx,by-6,{center:true,size:13,color:'#bdbab0',a:Math.min(1,a*3.4)})};
-  const nA=smooth(2*LY,12*LY,R)*(1-smooth(110*LY,260*LY,R)); if(nA>.02)for(const r of [5,10,20])ring([0,0,0],r*LY,ECL,r+'광년',.26*nA);
+  const nA=smooth(2*LY,12*LY,R)*(1-smooth(110*LY,260*LY,R)); if(nA>.02&&!ic)for(const r of [5,10,20])ring([0,0,0],r*LY,ECL,r+'광년',.26*nA);
   const vA=smooth(12000*LY,60000*LY,R)*(1-smooth(5e5*LY,1.2e6*LY,R)); if(vA>.02)ring([0,0,0],3000*LY,NGP,'',.95*vA);
   // 궤도
   const oA=1-smooth(400,2500,R); g.lineWidth=1.1; if(oA>.01&&R>.05){for(const id of ID){const big=YR[id]>5,a=(big?1:1-smooth(25,60,R))*(big?smooth(1.2,12,R):1)*oA*smooth(.05,.6,R); if(a<.02)continue; g.strokeStyle=id===X.sel?COL[id]:'#ffffff'; g.globalAlpha=a*(id===X.sel?.8:.3); g.beginPath();let pen=false;for(const p of orbit(id)){if(!proj(...p)){pen=false;continue}pen?g.lineTo(Q.x,Q.y):g.moveTo(Q.x,Q.y);pen=true}g.stroke()} g.globalAlpha=1}
@@ -4675,8 +4620,9 @@ function draw(){
     for(const q of L.sort((a,b)=>(b.id===X.sel)-(a.id===X.sel)||(b.id==='Earth')-(a.id==='Earth')||kmOf(b.id)-kmOf(a.id)))if(q.lab){const m=q.lab.r*(q.id==='Saturn'?2.3:1);label(koOf(q.id),q.x,q.y+m+18,{center:true,bold:q.id===X.sel||q.id==='Earth',size:15,color:COL[q.id],a:q.lab.a})||label(koOf(q.id),q.x+m+8,q.y+5,{size:15,color:COL[q.id],a:q.lab.a})}
   }
   // 별이 된 태양과 이웃 별 이름
-  if(R>=900&&proj(0,0,0)){const a=smooth(900,6000,R)*(1-smooth(3e5*LY,7e5*LY,R));if(a>.02&&Q.z>60*LY*smooth(200*LY,700*LY,R)){const far=R>8000*LY;g.globalAlpha=a;glow(Q.x,Q.y,13,'255,214,140',.9);g.fillStyle='#fff4d6';g.beginPath();g.arc(Q.x,Q.y,2.6,0,TAU);g.fill();g.globalAlpha=1;label(far?'태양 (우리가 있는 곳)':'태양',Q.x,Q.y+24,{center:true,bold:true,size:15,color:'#ffd98a',a}); if(far&&vA>.3)label('맨눈에 보이는 별은 거의 이 안에',Q.x,Q.y+44,{center:true,size:13,a:vA})}}
-  if(R>.3*LY&&R<4500*LY){const near=R<220*LY; let c=0; for(const i of near?NEAR:FAMOUS){if(c>(near?16:14))break; const j=i*3; if(!proj(sp[j],sp[j+1],sp[j+2]))continue; if(Q.x<0||Q.x>W||Q.y<X.top||Q.y>H-X.bot)continue; const nm=STARS[i][7]==='Rigil Kentaurus'?'센타우루스자리 알파':PL.starKo(i).replace(/\(.*/,''),x=Q.x,y=Q.y; if(R>700*LY&&STARS[i][9]!=='Ori')continue; if(label(nm+' '+(near?(STARS[i][4]*3.26156).toFixed(1):fly(STARS[i][4]*3.26156)),x+7,y+5,{size:13,color:'#dfe3f2',a:smooth(.3*LY,3*LY,R)})){c++;X.hits.push({star:i,x,y,r:20})}}}
+  if(R>=900&&proj(0,0,0)){const a=smooth(900,6000,R)*(1-smooth(3e5*LY,7e5*LY,R));if(a>.02&&Q.z>(ic?R*.08:60*LY*smooth(200*LY,700*LY,R))){const far=R>8000*LY;g.globalAlpha=a;glow(Q.x,Q.y,13,'255,214,140',.9);g.fillStyle='#fff4d6';g.beginPath();g.arc(Q.x,Q.y,2.6,0,TAU);g.fill();g.globalAlpha=1;label(far?'태양 (우리가 있는 곳)':'태양',Q.x,Q.y+24,{center:true,bold:true,size:15,color:'#ffd98a',a}); if(far&&vA>.3)label('맨눈에 보이는 별은 거의 이 안에',Q.x,Q.y+44,{center:true,size:13,a:vA})}}
+  if(ic){let c=0;for(const i of cids(X.cn.k).sort((a,b)=>STARS[a][2]-STARS[b][2])){if(c>11)break;const j=i*3;if(!proj(sp[j],sp[j+1],sp[j+2]))continue;const nm=PL.starKo(i).replace(/\(.*/,''),x=Q.x,y=Q.y;if(!nm&&c>5)continue;if(label((nm?nm+' ':'')+fly(STARS[i][4]*3.26156),x+7,y+5,{size:13,color:'#dfe3f2',a:lA})){c++;X.hits.push({star:i,x,y,r:20})}}}
+  else if(R>.3*LY&&R<4500*LY){const near=R<220*LY; let c=0; const da=smooth(.3*LY,3*LY,R)*(1-smooth(90*LY,220*LY,R)); if(da>.02)DIM.forEach((q,i)=>{if(!proj(...q.p))return;const x=Q.x,y=Q.y;g.globalAlpha=da;g.fillStyle='#ff9a7a';g.beginPath();g.arc(x,y,1.8,0,TAU);g.fill();g.globalAlpha=1;if((i<1||W>800||R<30*LY||i%2===0)&&label(q.n+' '+q.ly.toFixed(1),x+7,y+5,{size:13,color:'#ffac90',a:da}))X.hits.push({star:-1-i,x,y,r:20})}); for(const i of near?NEAR:FAMOUS){if(c>(near?16:14))break; const j=i*3; if(!proj(sp[j],sp[j+1],sp[j+2]))continue; if(Q.x<0||Q.x>W||Q.y<X.top||Q.y>H-X.bot)continue; const nm=STARS[i][7]==='Rigil Kentaurus'?'센타우루스자리 알파':PL.starKo(i).replace(/\(.*/,''),x=Q.x,y=Q.y; if(R>700*LY&&STARS[i][9]!=='Ori')continue; if(label(nm+' '+(near?(STARS[i][4]*3.26156).toFixed(1):fly(STARS[i][4]*3.26156)),x+7,y+5,{size:13,color:'#dfe3f2',a:smooth(.3*LY,3*LY,R)})){c++;X.hits.push({star:i,x,y,r:20})}}}
   const dA=smooth(300*LY,1500*LY,R)*(1-smooth(3e5*LY,7e5*LY,R)); if(dA>.02)for(const q of DSO){if(R>20000*LY&&!['M13','M1','M42'].includes(q.id)||R<9000*LY&&q.ly>7000)continue;if(!proj(...q.p))continue;const x=Q.x,y=Q.y;g.globalAlpha=dA;glow(x,y,q.c==='c'?7:9,q.c==='c'?'255,240,200':'255,140,170',.95);g.globalAlpha=1;if(label(q.ko,x+9,y+5,{size:13,color:q.c==='c'?'#ffeec4':'#ffb3c6',a:dA}))X.hits.push({deep:q.id,x,y,r:20})}
   if(inG>.5&&R<9e5*LY&&proj(...GC))label('은하 중심',Q.x,Q.y+5,{center:true,size:13,color:'#ffe2b0',a:inG});
   if(R>1.2e5*LY){for(const q of others())if(proj(...q.c)){const x=Q.x,y=Q.y,r=q.R*cam.F/Q.z;if(label(q.ko,x,y+Math.max(12,r*.6)+14,{center:true,bold:true,size:14,color:'#dfe3f2',a:smooth(1.2e5*LY,4e5*LY,R)})&&!/MC/.test(q.id))X.hits.push({deep:q.id,x,y,r:Math.max(24,r)})} if(R>9e5*LY&&proj(...GC))label('우리은하',Q.x,Q.y-16,{center:true,bold:true,size:15,color:'#ffd98a'})}
@@ -4694,7 +4640,8 @@ function relation(id){ // 해–지구–행성의 자리가 하늘에서 보이
   return `<b>${ko}</b>지금 지구에서 ${kmT(len(p))} 떨어져 있고, 빛이 오는 데 ${light(len(p))} 걸려요. ${t}${faint}`;
 }
 function info(){
-  const P=X.pos,k=stage(); if(X.star!=null){const i=X.star,ly=STARS[i][4]*3.26156;return `<b>${PL.esc(PL.starKo(i))}</b> 태양에서 약 ${fly(ly)}광년. 지금 보이는 빛은 약 ${fly(ly).replace(/\.\d+$/,'')}년 전에 떠났어요.`}
+  const P=X.pos,k=stage(); if(X.star<0&&X.star!=null){const q=DIM[-1-X.star];return `<b>${q.n}</b> 태양에서 약 ${q.ly.toFixed(1)}광년. 가깝지만 ${q.m}등급으로 어두워서 맨눈에는 보이지 않아요. 태양보다 훨씬 작고 붉은 별이에요.`}
+  if(X.star!=null){const i=X.star,ly=STARS[i][4]*3.26156;return `<b>${PL.esc(PL.starKo(i))}</b> 태양에서 약 ${fly(ly)}광년. 지금 보이는 빛은 약 ${fly(ly).replace(/\.\d+$/,'')}년 전에 떠났어요.`}
   if(X.focus&&X.focus!=='Earth'&&X.focus!=='Moon')return relation(X.focus);
   const m=sub(P.Moon,P.Earth),md=len(m)*KM;
   switch(X.focus==='Moon'?1:k){
@@ -4702,8 +4649,8 @@ function info(){
     case 1:{const e=ang(P.Earth.map(v=>-v),m),ph=A.MoonPhase(new Date(X.t));return `<b>${PL.moonPhaseName(ph)}</b> 달이 ${e<30?'해와 같은 쪽':e>150?'해의 반대편':'해의 옆쪽'}에 있어서 이렇게 보여요. 지구에서 ${Math.round(md/1e3/10)}만 km, 지구 ${Math.round(md/12742)}개를 늘어놓은 거리예요.`}
     case 2: return relation(X.sel==='Earth'||!X.sel||YR[X.sel]>5&&cam.R<8?'Venus':X.sel);
     case 3: return X.sel&&YR[X.sel]>5?relation(X.sel):`<b>해왕성까지 ${kmT(len(P.Neptune))}</b> 햇빛이 지구에는 8분, 해왕성에는 ${light(len(P.Neptune))} 만에 닿아요.`;
-    case 4: return '<b>가장 가까운 별도 4.3광년</b> 태양계를 100원 동전만 하게 줄이면 이 별은 약 110 m 밖에 있어요. 맨눈에 보이는 별만 그렸고, 숫자는 광년이에요.';
-    case 5: return X.oriFront?'<b>지구에서 본 오리온자리</b> 한 장의 그림처럼 보이지만 거리는 저마다 달라요. 이제 옆으로 돌아가 볼까요?':'<b>옆에서 본 오리온자리</b> 같은 별들인데 모양이 흩어졌어요. 별 옆의 숫자는 지구에서 잰 거리(광년)예요.';
+    case 4: return '<b>가장 가까운 별, 프록시마도 4.2광년</b> 태양계를 100원 동전만 하게 줄이면 약 110 m 밖이에요. 붉은 이름은 가까운데도 어두워서 맨눈에 안 보이는 별이에요.';
+    case 5:{const n=CON[X.cn.k].ko; if(X.oriFront)return `<b>지구에서 본 ${n}</b> 한 장의 그림처럼 보이지만 거리는 저마다 달라요. 이제 옆으로 돌아가 볼까요?`; const L=cids(X.cn.k).map(i=>STARS[i][4]*3.26156); return `<b>옆에서 본 ${n}</b> 같은 별들인데 모양이 흩어졌어요. 선으로 이은 별이 가까운 것은 ${fly(Math.min(...L))}광년, 먼 것은 ${fly(Math.max(...L))}광년이에요.`}
     case 6: return '<b>우리은하</b> 지름은 약 10만 광년, 태양은 중심에서 약 2만 7천 광년 떨어져 있어요. 은하수는 이 원반을 안에서 옆으로 본 모습이에요.';
     default: return '<b>안드로메다은하까지 250만 광년</b> 우리은하 지름의 약 25배예요. 크기에 비하면 은하끼리는 별끼리보다 훨씬 가까워요.';
   }
@@ -4720,46 +4667,50 @@ function build(){
   const pt=new Map(); let d0=0,s0=0,mv=0; cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);mv=0;X.fly=null;if(pt.size===2){const q=[...pt.values()];d0=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);s0=X.s}};
   cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];if(pt.size===1){mv+=Math.abs(dx)+Math.abs(dy);if(mv<6)return;X.drag=true;X.oriFront=false;X.yaw=(X.yaw-dx*.35+360)%360;X.pitch=clamp(X.pitch+dy*.35,-89,89)}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){mv=99;const q=[...pt.values()],d=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);X.s=clamp(s0-Math.log10(d/Math.max(d0,1)),lo(),LMAX)}kick()};
   const up=e=>{if(!pt.delete(e.pointerId))return;X.drag=false;if(mv<6&&e.type==='pointerup')tap(e.clientX,e.clientY);kick()}; cv.onpointerup=up;cv.onpointercancel=up;
-  cv.onwheel=e=>{e.preventDefault();X.fly=null;X.s=clamp(X.s+e.deltaY*.0011,lo(),LMAX);kick()}; addEventListener('resize',()=>X.on&&(size(),kick())); addEventListener('keydown',e=>{if(!X.on)return;e.stopPropagation();if(e.key==='Escape')close();else if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(e.target.type==='range')return;X.s=clamp(X.s+(e.key==='ArrowUp'?-.08:.08),lo(),LMAX);kick()}},true);
+  cv.onwheel=e=>{e.preventDefault();X.fly=null;X.s=clamp(X.s+e.deltaY*.0011,lo(),LMAX);kick()}; addEventListener('resize',()=>X.on&&(size(),kick())); addEventListener('keydown',e=>{if(!X.on||inShow())return;e.stopPropagation();if(e.key==='Escape')close();else if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(e.target.type==='range')return;X.s=clamp(X.s+(e.key==='ArrowUp'?-.08:.08),lo(),LMAX);kick()}},true);
 }
 const lo=()=>X.focus?Math.log10(kmOf(X.focus)/KM*(X.focus==='Saturn'?6:3.2)):LMIN;
 function aim(s){if(X.focus&&X.focus!=='Earth'&&Math.pow(10,s)>2)X.focus=null}
 function go(i,o){
-  o=o||{}; X.star=null; X.focus=o.focus||null; if(i===3&&(!X.sel||YR[X.sel]<5))X.sel='Saturn'; if(i===2&&(!X.sel||YR[X.sel]>5||X.sel==='Earth'))X.sel='Venus'; let [y,p]=VIEW[i]; positions();
+  o=o||{}; X.star=null; X.focus=o.focus||null; if(o.con&&LINES[o.con]&&cids(o.con).length>=2)X.cn=conSet(o.con); if(i===3&&(!X.sel||YR[X.sel]<5))X.sel='Saturn'; if(i===2&&(!X.sel||YR[X.sel]>5||X.sel==='Earth'))X.sel='Venus'; let [y,p]=VIEW[i]; positions();
   const E=X.pos.Earth,sa=Math.atan2(dot(E,cross(ECL,[1,0,0])),E[0])/D2R; // 지구가 있는 쪽
   if(i===0){const h=here(earthG()),su=unit(E.map(v=>-v));[y,p]=toView(unit(add(h,su,.75)),0)} if(i===1)y=(sa+90)%360; if(i===2||i===3)y=(sa+18)%360; if(o.yaw!=null){y=o.yaw;p=o.pitch}
-  if(i===5&&!o.side){const [a,b]=toView(unit(ORI.map(v=>-v)),smooth(300*LY,20000*LY,850*LY));y=a;p=b;o.s=Math.log10(850*LY*1.001);X.oriFront=true} else X.oriFront=false;
-  X.fly={t:performance.now(),d:o.dur||2200,s0:X.s,s1:o.s!=null?o.s:Math.log10(ST[i][1]),y0:X.yaw,y1:y,p0:X.pitch,p1:p}; kick();
+  if(i===5&&!o.side){const [a,b]=toView(unit(X.cn.c.map(v=>-v)),smooth(300*LY,20000*LY,X.cn.D*LY));y=a;p=b;o.s=Math.log10(X.cn.D*LY*1.001);X.oriFront=true} else X.oriFront=false;
+  const c1=i===5?X.cn:conSet('Ori'); if(i!==5)X.cn=c1;
+  X.fly={c0:X.cc,c1:c1.c,r0:X.cr,r1:c1.r,z0:X.cz,z1:i===5&&!o.side?c1.z:1,t:performance.now(),d:o.dur||2200,s0:X.s,s1:o.s!=null?o.s:Math.log10(ST[i][1]),y0:X.yaw,y1:y,p0:X.pitch,p1:p}; kick();
 }
+function side(){go(5,{side:1,yaw:(X.yaw+82)%360,pitch:16,s:Math.log10(X.cn.r*LY),dur:3800})}
 function visit(id){ // 행성에 가까이: 햇빛이 비치는 쪽을 비스듬히
   X.sel=id; positions(); const p=X.pos[id],a=Math.atan2(dot(p,cross(ECL,[1,0,0])),p[0])/D2R; go(2,{focus:id,s:Math.log10(kmOf(id)/KM*(id==='Saturn'?11:6.5)),yaw:(a+180+48)%360,pitch:id==='Saturn'?24:12,dur:2600}); X.sel=id;
 }
-function tap(x,y){let b=null,bd=1e9;for(const h of X.hits){const d=Math.hypot(h.x-x,h.y-y);if(d<h.r&&d<bd){bd=d;b=h}} if(!b){X.star=null;return} if(b.star!=null)X.star=b.star;else if(b.deep){close();SC.open(b.deep)}else if(b.id==='Sun'){X.star=null}else{X.star=null;if(X.sel===b.id&&cam.R>.4)visit(b.id);else X.sel=b.id}}
-function size(){W=el.clientWidth;H=el.clientHeight;DP=Math.min(devicePixelRatio||1,2);cv.width=W*DP;cv.height=H*DP;measure()} function measure(){X.top=el.querySelector('.st').offsetHeight+18;X.side=H<=480&&W>H;X.bot=X.side?44:el.querySelector('.sb').offsetHeight}
+function tap(x,y){if(inShow())return;let b=null,bd=1e9;for(const h of X.hits){const d=Math.hypot(h.x-x,h.y-y);if(d<h.r&&d<bd){bd=d;b=h}} if(!b){X.star=null;return} if(b.star!=null)X.star=b.star;else if(b.deep){close();SC.open(b.deep)}else if(b.id==='Sun'){X.star=null}else{X.star=null;if(X.sel===b.id&&cam.R>.4)visit(b.id);else X.sel=b.id}}
+const inShow=()=>!!(window.SHOW_API&&window.SHOW_API.SH.on);
+function size(){W=el.clientWidth;H=el.clientHeight;DP=Math.min(devicePixelRatio||1,2);cv.width=W*DP;cv.height=H*DP;measure()} function measure(){X.top=el.querySelector('.st').offsetHeight+18;X.side=H<=480&&W>H&&!inShow();X.bot=inShow()?window.SHOW_API.foot():X.side?44:el.querySelector('.sb').offsetHeight}
 const RATE=[3600*2,864e2*.6,864e2*9,864e2*200]; // 1초에 흐르는 시간(초)
 let html='',act='';
 function ui(){
-  const k=stage(),q=(s,v,h)=>{const e=el.querySelector(s);if(h?e._h!==v:e.textContent!==v){if(h){e.innerHTML=v;e._h=v}else e.textContent=v;return true}}; let ch=0;
+  if(inShow())return; const k=stage(),q=(s,v,h)=>{const e=el.querySelector(s);if(h?e._h!==v:e.textContent!==v){if(h){e.innerHTML=v;e._h=v}else e.textContent=v;return true}}; let ch=0;
   q('.st h2',X.focus&&X.focus!=='Earth'?koOf(X.focus):ST[k][0]==='달'?'지구와 달':ST[k][0]); const p=PL.localParts(X.t,S.tz); q('.st p',k<4?`${p.y}년 ${p.m}월 ${p.d}일${k<2?' '+p.h+'시':''}`:'실제 거리 비율'); if(q('.sx',info(),true))ch=1;
-  const id=X.focus||X.sel, can=X.star!=null?'star':(k===2||k===3||X.focus)&&id&&id!=='Earth'?id:k===1?'Moon':k===7?'M31':''; const h=!can?'':(can!=='star'&&SC.B[can]&&X.focus!==can?`<button class="btn sm" data-v="${can}">${koOf(can)} 가까이</button>`:'')+`<button class="btn sm" data-s="${can}">${k===7?'안드로메다은하 ':''}하늘에서 찾기</button>`;
-  const h2=k===5&&X.star==null?`<button class="btn sm" data-o="${X.oriFront?1:0}">${X.oriFront?'옆에서 보기':'지구에서 본 모습'}</button>`:h; const sa=el.querySelector('.sa'); if(act!==h2){act=h2;sa.innerHTML=h2;ch=1;sa.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>b.dataset.o==='1'?go(5,{side:1,yaw:(X.yaw+82)%360,pitch:16,s:Math.log10(2300*LY),dur:3800}):go(5));sa.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visit(b.dataset.v));sa.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=b.dataset.s,st=X.star,far=stage()<4&&Math.abs(X.t-S.t)>36e5*12;close();if(far){S.t=X.t;PL.frameSetup();const q=PL.localParts(X.t,S.tz);setTimeout(()=>PL.toast(`${q.y}년 ${q.m}월 ${q.d}일의 하늘이에요. 오늘로 돌아오려면 [지금]을 누르세요.`,5000),2600)}if(c==='star'){const v=PL.j2000H(PL.sX[st],PL.sY[st],PL.sZ[st]);PL.select({type:'star',i:st});PL.lookAtH(v,50,1400);if(PL.vecAzAlt(v).alt<0)PL.toast('지금은 지평선 아래에 있어요.',3500)}else SC.open(c)})}
+  const id=X.focus||X.sel, can=X.star<0&&X.star!=null?'':X.star!=null?'star':(k===2||k===3||X.focus)&&id&&id!=='Earth'?id:k===1?'Moon':k===7?'M31':''; const h=!can?'':(can!=='star'&&SC.B[can]&&X.focus!==can?`<button class="btn sm" data-v="${can}">${koOf(can)} 가까이</button>`:'')+`<button class="btn sm" data-s="${can}">${k===7?'안드로메다은하 ':''}하늘에서 찾기</button>`;
+  const h2=k===5&&X.star==null?`<button class="btn sm" data-o="${X.oriFront?1:0}">${X.oriFront?'옆에서 보기':'지구에서 본 모습'}</button><select aria-label="별자리 고르기">${[...new Set([X.cn.k,...CONS])].sort((a,b)=>CON[a].ko.localeCompare(CON[b].ko,'ko')).map(q=>`<option value="${q}"${q===X.cn.k?' selected':''}>${CON[q].ko}</option>`).join('')}</select>`:h; const sa=el.querySelector('.sa'); if(act!==h2){act=h2;sa.innerHTML=h2;ch=1;sa.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>b.dataset.o==='1'?side():go(5)); const se=sa.querySelector('select');if(se)se.onchange=()=>go(5,{con:se.value,dur:1600});sa.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visit(b.dataset.v));sa.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=b.dataset.s,st=X.star,far=stage()<4&&Math.abs(X.t-S.t)>36e5*12;close();if(far){S.t=X.t;PL.frameSetup();const q=PL.localParts(X.t,S.tz);setTimeout(()=>PL.toast(`${q.y}년 ${q.m}월 ${q.d}일의 하늘이에요. 오늘로 돌아오려면 [지금]을 누르세요.`,5000),2600)}if(c==='star'){const v=PL.j2000H(PL.sX[st],PL.sY[st],PL.sZ[st]);PL.select({type:'star',i:st});PL.lookAtH(v,50,1400);if(PL.vecAzAlt(v).alt<0)PL.toast('지금은 지평선 아래에 있어요.',3500)}else SC.open(c)})}
   const r=el.querySelector('input');if(document.activeElement!==r||X.fly)r.value=(X.s-LMIN)/(LMAX-LMIN)*1000; el.querySelectorAll('.sg button').forEach((b,i)=>{const on=i===k&&!(X.focus&&X.focus!=='Earth'&&X.focus!=='Moon');if((b.getAttribute('aria-pressed')==='true')!==on){b.setAttribute('aria-pressed',on);if(on)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.offsetLeft-(b.parentNode.clientWidth-b.offsetWidth)/2}});
   const c=n=>el.querySelector(`[data-c=${n}]`); c('run').textContent=X.run?'멈추기':'시간 흐르게'; c('run').hidden=c('now').hidden=k>3; c('real').hidden=k<1||k>3; c('real').textContent=X.real?'크기 키우기':'실제 크기'; if(ch)measure();
 }
 function frame(now){
   X.raf=0; if(!X.on)return; const dt=X.last?Math.min(.1,(now-X.last)/1000):0; X.last=now; if(X.run){const k=stage();if(k>3)X.run=false;else X.t+=dt*1000*RATE[X.focus?0:k]}
-  if(X.fly){const f=X.fly,p=clamp((performance.now()-f.t)/f.d,0,1),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;X.s=f.s0+(f.s1-f.s0)*e;X.yaw=(f.y0+(((f.y1-f.y0+540)%360+360)%360-180)*e+360)%360;X.pitch=f.p0+(f.p1-f.p0)*e;if(p>=1)X.fly=null}
+  if(X.fly){const f=X.fly,p=clamp((performance.now()-f.t)/f.d,0,1),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;X.s=f.s0+(f.s1-f.s0)*e;X.cc=[0,1,2].map(i=>f.c0[i]+(f.c1[i]-f.c0[i])*e);X.cr=f.r0*Math.pow(f.r1/f.r0,e);X.cz=f.z0+(f.z1-f.z0)*e;X.yaw=(f.y0+(((f.y1-f.y0+540)%360+360)%360-180)*e+360)%360;X.pitch=f.p0+(f.p1-f.p0)*e;if(p>=1)X.fly=null}
   positions(); camera(); draw(); ui(); if(X.run||X.fly)kick(); else if(X.fine){X.fine=false;kick()}
 }
 function kick(){if(X.drag||X.run||X.fly)X.fine=true;if(!X.raf&&X.on)X.raf=requestAnimationFrame(frame)}
-function open(id){
-  if(!el)build(); if(SC.SC.on)SC.close(); for(const n of ['TONIGHT_API','NOW_API','ZODIAC_API'])if(window[n])window[n].close(); if(window.__sphereOn&&window.__sphereOn())window.toggleSphere(); if(window.SHOW_API&&window.SHOW_API.SH.on)window.SHOW_API.stopShow(); if(window.close3D)window.close3D(); PL.select(null);
-  $('#toast').style.display='none'; X.on=true;X.t=S.t;X.run=false;X.star=null;X.last=0;X.wasPlay=S.playing; el.hidden=false; $('#app').classList.add('spacing'); SC.onTex=()=>kick(); size(); X.s=LMIN;X.focus=null;X.yaw=0;X.pitch=10; positions(); X.fly=null;
-  if(id&&YR[id]){X.sel=id;X.s=Math.log10(.001);go(YR[id]>5?3:2,{dur:3600});X.sel=id}else if(id==='Moon'){go(1)}else{go(0,{dur:1});setTimeout(()=>X.on&&!X.fly&&go(1,{dur:3000}),1400)} 
+function open(id,o){
+  o=o||{}; const tt=S.t; if(!el)build(); if(SC.SC.on)SC.close(); for(const n of ['TONIGHT_API','NOW_API','ZODIAC_API'])if(window[n])window[n].close(); if(window.__sphereOn&&window.__sphereOn())window.toggleSphere(); if(inShow()&&!window.SHOW_API.SH.busy)window.SHOW_API.stopShow(); PL.select(null);
+  $('#toast').style.display='none'; X.on=true;X.t=tt;X.run=false;X.star=null;X.last=0;X.wasPlay=S.playing; el.hidden=false; $('#app').classList.add('spacing'); SC.onTex=()=>kick(); size(); X.s=LMIN;X.focus=null;X.yaw=0;X.pitch=10; positions(); X.fly=null;
+  X.cn=conSet('Ori');X.cc=X.cn.c;X.cr=X.cn.r;X.cz=1;
+  if(o.con){X.s=Math.log10(8*LY);go(5,{con:o.con,dur:inShow()?1:1400});if(o.anim)setTimeout(()=>X.on&&X.oriFront&&side(),3000)}else if(o.stage!=null)go(o.stage,{dur:1});else if(id&&YR[id]){X.sel=id;X.s=Math.log10(.001);go(YR[id]>5?3:2,{dur:3600});X.sel=id}else if(id==='Moon'){go(1)}else{go(0,{dur:1});setTimeout(()=>X.on&&!X.fly&&go(1,{dur:3000}),1400)} 
 }
 function close(){if(!X.on)return;X.on=false;X.run=false;el.hidden=true;$('#app').classList.remove('spacing');if(X.raf)cancelAnimationFrame(X.raf);X.raf=0;PL.dirty()}
-window.SPACE={earthG,open,close,X,go,visit,ST,cam:()=>cam};
-const bt=document.createElement('button');bt.className='btn sm';bt.id='toSpace';bt.textContent='우주에서 보기';bt.onclick=()=>open();$('#hView').after(bt);
+window.SPACE={side,conSet,CONS,earthG,open,close,X,go,visit,ST,cam:()=>cam};
+window.open3D=(k,o)=>open(null,{con:k,anim:!!(o&&o.anim)});
 const sb=document.createElement('button');sb.className='lk';sb.textContent='우주에서는 어디?';sb.onclick=()=>open(SC.SC.id);$('#scF').after(sb);const ou=window.__postRender;window.__postRender=n=>{if(ou)ou(n);if(SC.SC.on)sb.hidden=!SC.B[SC.SC.id]};
 if(/[#&]space/.test(location.hash))setTimeout(()=>open(),600);
 })();
