@@ -4308,7 +4308,7 @@ function deepObj(id){const o=DS[id],h=PL.j2000H(...o.v);return {id,deep:true,ko:
 const NAME={M42:'오리온 대성운',M45:'플레이아데스',M44:'프레세페',M31:'안드로메다은하',M33:'삼각형자리 은하',M17:'오메가성운',M13:'헤라클레스 성단'};
 const DT={}, YT={};
 function deepTex(id){
-  if(DT[id])return DT[id].ok?DT[id].im:null; const im=new Image(),t=DT[id]={im}; im.onload=()=>{t.ok=true;PL.dirty()}; im.src='planets/deep/'+id+'.webp'; return null;
+  if(DT[id]&&DT[id].fail&&performance.now()-DT[id].fail>8000)delete DT[id]; if(DT[id])return DT[id].ok?DT[id].im:null; const im=new Image(),t=DT[id]={im}; im.onload=()=>{t.ok=true;PL.dirty()}; im.onerror=()=>{t.fail=performance.now();failMsg()}; im.src='planets/deep/'+id+'.webp'; return null;
 }
 // 눈으로 본 모습: 어두운 빛에서는 색을 느끼지 못해 뿌연 회색으로 보인다
 function eyeTex(id,im){
@@ -4328,11 +4328,13 @@ const toJ=v=>{const M=FR.M;return [M[0]*v[0]+M[3]*v[1]+M[6]*v[2],M[1]*v[0]+M[4]*
 const angR=b=>Math.asin(B[b.id].km/(b.dist*AU)); // 겉보기 반지름(라디안)
 
 // ---------------------------------------------------------------- 표면 지도
-const TEX={};
+const TEX={}; let failT=-1e9; // 사진을 못 불러오면 알려 주고, 8초 뒤부터 다시 시도한다
+function failMsg(){const n=performance.now();if(n-failT>8000)PL.toast('인터넷이 약해서 사진을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.',4500);failT=n}
 function tex(name){
-  if(!name)return null; if(TEX[name])return TEX[name].d?TEX[name]:null;
+  if(!name)return null; if(TEX[name]&&TEX[name].fail&&performance.now()-failT>8000)delete TEX[name]; if(TEX[name])return TEX[name].d?TEX[name]:null;
   const t=TEX[name]={}; const im=new Image();
   im.onload=()=>{const c=document.createElement('canvas');c.width=t.w=im.width;c.height=t.h=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);t.d=g.getImageData(0,0,t.w,t.h).data;IMG={};PL.dirty();if(window.SCOPE&&window.SCOPE.onTex)window.SCOPE.onTex()};
+  im.onerror=()=>{TEX[name].fail=true;failMsg();IMG={};PL.dirty();if(window.SCOPE&&window.SCOPE.onTex)window.SCOPE.onTex()};
   im.src='planets/'+name+'.webp'; return null;
 }
 // 토성 고리: 토성 반지름을 1로 한 안쪽부터 C, B, 카시니 틈, A 고리
@@ -4417,7 +4419,7 @@ function picture(b,R){
 window.__disc=function(b,x,y,k){
   if(!B[b.id])return 0; const R=FR.F*k*Math.tan(angR(b)); b._R=R;
   if(S.fov<9)tex(B[b.id].tex);
-  if(R<(b.id==='Moon'?12:1.2))return R<1.2?0:-1; if(B[b.id].tex&&!tex(B[b.id].tex))return b.id==='Moon'?-1:0;
+  if(R<(b.id==='Moon'?12:1.2))return R<1.2?0:-1; if(B[b.id].tex&&!tex(B[b.id].tex)&&!(TEX[B[b.id].tex]||{}).fail)return b.id==='Moon'?-1:0;
   if(b.id==='Jupiter')moons(b,x,y,R,-1);
   const p=picture(b,R), e=p.ext*R, c=G.ctx; c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'; c.globalCompositeOperation='lighter'; c.drawImage(p.c,x-e,y-e,e*2,e*2); c.globalCompositeOperation='source-over'; // 하늘빛은 천체 앞의 공기에서 오므로 더한다
   if(b.id==='Jupiter')moons(b,x,y,R,1);
@@ -4619,14 +4621,16 @@ let boxes=[]; function label(t,x,y,o){
 }
 // 천체 그림(그날의 낮과 밤, 기울기). 화면을 돌리면 다시 그린다
 const PC={}; function globe(id,p,x,y,R){
-  const o=SC.B[id], z=unit(sub(cam.pos,p)), up=unit(add(cam.up,z,-dot(cam.up,z))), r=cross(up,z), px=Math.min(R*DP,X.drag||X.run||X.fly?70:190), ax=A.RotationAxis(id,new Date(X.t)), n=unit(V(ax.north)), ra=Math.atan2(n[1],n[0]), q=[-Math.sin(ra),Math.cos(ra),0], q2=cross(n,q), w=ax.spin*D2R, XX=[0,1,2].map(i=>q[i]*Math.cos(w)+q2[i]*Math.sin(w));
+  const o=SC.B[id], z=unit(sub(cam.pos,p)), up=unit(add(cam.up,z,-dot(cam.up,z))), r=cross(up,z), px=Math.min(R*DP,X.drag||X.run||X.fly?70:190), ax=A.RotationAxis(id,new Date(X.t)), n=unit(V(ax.north)), ra=Math.atan2(n[1],n[0]), q=[-Math.sin(ra),Math.cos(ra),0], q2=cross(n,q), w=ax.spin*D2R, XX=id==='Earth'?meridian(n):[0,1,2].map(i=>q[i]*Math.cos(w)+q2[i]*Math.sin(w));
   const G={o,r,u:up,z,n,X:XX,Y:cross(n,XX),s:unit(p.map(v=>-v)),amb:id==='Earth'?.13:.1}, c=PC[id], tol=Math.max(.012,.7/px), ok=(a,b)=>dot(a,b)>1-tol*tol/2, T=SC.tex(o.tex), key=T||!o.tex?1:0;
   if(!c||c.key!==key||!ok(c.G.r,r)||!ok(c.G.z,z)||!ok(c.G.X,XX)||!ok(c.G.s,G.s)||px/c.px>1.12||px/c.px<.5)PC[id]={G,px,key,pic:SC.paint({id},G,Math.max(px,3))};
   const f=PC[id].pic,e=f.ext*R; g.imageSmoothingQuality='high'; g.drawImage(f.c,x-e,y-e,e*2,e*2);
   if(id==='Earth'&&R>40){const h=here(G),q=dot(h,z);if(q>.08){const a=x+dot(h,r)*R,b=y-dot(h,up)*R;g.strokeStyle='#fff';g.fillStyle='#ff5a4d';g.lineWidth=2;g.beginPath();g.arc(a,b,5,0,TAU);g.fill();g.stroke();label(S.place&&S.place.name&&S.place.id!=='here'?S.place.name:'우리가 있는 곳',a+10,b+5,{bold:true,size:14,color:'#fff'})}}
 }
 const here=G=>{const a=S.lat*D2R,b=S.lon*D2R;return [0,1,2].map(i=>Math.cos(a)*(Math.cos(b)*G.X[i]+Math.sin(b)*G.Y[i])+Math.sin(a)*G.n[i])};
-function earthG(){const ax=A.RotationAxis('Earth',new Date(X.t)),n=unit(V(ax.north)),ra=Math.atan2(n[1],n[0]),q=[-Math.sin(ra),Math.cos(ra),0],q2=cross(n,q),w=ax.spin*D2R,XX=[0,1,2].map(i=>q[i]*Math.cos(w)+q2[i]*Math.sin(w));return {n,X:XX,Y:cross(n,XX)}}
+// 지구 본초 자오선의 방향(세차·장동까지 반영)
+function meridian(n){const v=V(A.ObserverVector(new Date(X.t),new A.Observer(0,0,0),false));return unit(add(v,n,-dot(v,n)))}
+function earthG(){const n=unit(V(A.RotationAxis('Earth',new Date(X.t)).north)),x=meridian(n);return {n,X:x,Y:cross(n,x)}}
 const toView=(d,u)=>{const U=unit(add(ECL.map(x=>x*(1-u)),NGP,u));let A0=add([1-u,0,0],GCD,u);A0=unit(add(A0,U,-dot(A0,U)));const C0=cross(U,A0);return [(Math.atan2(dot(d,C0),dot(d,A0))/D2R+360)%360,Math.asin(clamp(dot(d,U),-1,1))/D2R]};
 const CLR=['190,208,255','235,232,222','255,214,150','255,150,190'];
 function cloud(P,al,size){
@@ -4750,11 +4754,11 @@ function frame(now){
 function kick(){if(X.drag||X.run||X.fly)X.fine=true;if(!X.raf&&X.on)X.raf=requestAnimationFrame(frame)}
 function open(id){
   if(!el)build(); if(SC.SC.on)SC.close(); for(const n of ['TONIGHT_API','NOW_API','ZODIAC_API'])if(window[n])window[n].close(); if(window.__sphereOn&&window.__sphereOn())window.toggleSphere(); if(window.SHOW_API&&window.SHOW_API.SH.on)window.SHOW_API.stopShow(); if(window.close3D)window.close3D(); PL.select(null);
-  X.on=true;X.t=S.t;X.run=false;X.star=null;X.last=0;X.wasPlay=S.playing; el.hidden=false; $('#app').classList.add('spacing'); SC.onTex=()=>kick(); size(); X.s=LMIN;X.focus=null;X.yaw=0;X.pitch=10; positions(); X.fly=null;
+  $('#toast').style.display='none'; X.on=true;X.t=S.t;X.run=false;X.star=null;X.last=0;X.wasPlay=S.playing; el.hidden=false; $('#app').classList.add('spacing'); SC.onTex=()=>kick(); size(); X.s=LMIN;X.focus=null;X.yaw=0;X.pitch=10; positions(); X.fly=null;
   if(id&&YR[id]){X.sel=id;X.s=Math.log10(.001);go(YR[id]>5?3:2,{dur:3600});X.sel=id}else if(id==='Moon'){go(1)}else{go(0,{dur:1});setTimeout(()=>X.on&&!X.fly&&go(1,{dur:3000}),1400)} 
 }
 function close(){if(!X.on)return;X.on=false;X.run=false;el.hidden=true;$('#app').classList.remove('spacing');if(X.raf)cancelAnimationFrame(X.raf);X.raf=0;PL.dirty()}
-window.SPACE={open,close,X,go,visit,ST,cam:()=>cam};
+window.SPACE={earthG,open,close,X,go,visit,ST,cam:()=>cam};
 const bt=document.createElement('button');bt.className='btn sm';bt.id='toSpace';bt.textContent='우주에서 보기';bt.onclick=()=>open();$('#hView').after(bt);
 const sb=document.createElement('button');sb.className='lk';sb.textContent='우주에서는 어디?';sb.onclick=()=>open(SC.SC.id);$('#scF').after(sb);const ou=window.__postRender;window.__postRender=n=>{if(ou)ou(n);if(SC.SC.on)sb.hidden=!SC.B[SC.SC.id]};
 if(/[#&]space/.test(location.hash))setTimeout(()=>open(),600);
