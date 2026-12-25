@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>파동의 모양</title>
-<meta name="claude:search" content="파동의 진폭·파장·진동수를 하나씩 바꾸며 파형과 소리를 비교하는 중학교 과학 전시입니다. 마루를 손으로 끌어 파동을 바꾸고, 목소리와 악기의 실제 파형도 볼 수 있습니다.">
+<meta name="claude:search" content="파동의 진폭·파장·진동수를 하나씩 바꾸며 파형과 소리를 비교하는 중학교 과학 전시입니다. 마루를 손으로 끌어 파동을 바꾸고, 여러 파동을 더해 네모 모양이 되는 과정을 입체로 돌려 보며, 목소리와 악기의 실제 파형도 볼 수 있습니다.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/400.css">
@@ -65,6 +65,9 @@ label{display:block;margin-bottom:6px;font-size:15px;color:var(--soft)}
 .notice.show{display:block}
 
 /* 전시물 */
+#wave,#mix,#realWave{background:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 50% 50%/44px 44px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 50% 50%/44px 44px,#050607}
+#mix{width:calc(100% + 40px);margin:0 -20px;height:340px;touch-action:pan-y;cursor:grab}#mix:active{cursor:grabbing}
+.mixb .pick button{padding:0 12px}.sum{font-size:18px;font-variant-numeric:tabular-nums}.sum b{font-weight:600;color:#ffcf6b}
 #wave{width:calc(100% + 40px);margin:0 -20px;height:300px;touch-action:pan-y}
 #realWave{width:calc(100% + 40px);margin:0 -20px;height:260px}
 
@@ -109,7 +112,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
 @media print{.madeby{display:none}}
 @media (max-width:480px){#expRow{gap:0 15px}#expRow button{font-size:15px}}
 @media (min-width:700px){
-  .hall{padding:0 34px}header{padding:22px 34px 4px}#wave,#realWave{width:calc(100% + 68px);margin:0 -34px;height:340px}
+  .hall{padding:0 34px}header{padding:22px 34px 4px}#wave,#realWave,#mix{width:calc(100% + 68px);margin:0 -34px;height:340px}#mix{height:400px}.bench.mixb{grid-template-columns:1fr 1fr}.mixb .set{grid-column:auto}
   .ask.done{grid-template-columns:1.25fr 1fr;gap:10px 50px}
   .two{grid-template-columns:1fr 1fr}.concepts{grid-template-columns:repeat(3,1fr)}
   .bench{grid-template-columns:repeat(3,1fr);gap:0 34px}.var,.set{border:0}.set{grid-column:span 3}
@@ -118,9 +121,10 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
 }
 @media (min-width:1100px){
   h1{font-size:46px}
-  #waveView .hall,#realView .hall{height:calc(100svh - 84px);min-height:620px}
+  #waveView .hall,#realView .hall,#mixView .hall{height:calc(100svh - 84px);min-height:620px}
   .ask{min-height:152px}#wave{flex:1 1 0;height:0;min-height:220px}
   .bench{grid-template-columns:1fr 1fr 1fr auto auto;gap:0 32px;padding-bottom:10px}.set.media,.set.snd{grid-column:auto}.set{padding-left:32px;border-left:1px solid var(--line)}.var{padding-top:10px}.set{padding-block:12px 4px}
+  #mix{flex:1 1 0;height:0;min-height:300px}.bench.mixb{grid-template-columns:auto minmax(200px,1fr) auto auto}.mixb .set:first-child{padding-left:0;border-left:0}
   #realWave{flex:1 1 0;height:0;min-height:240px}.hear{grid-template-columns:1fr 1.35fr 1.1fr 1fr}.hear section{border:0}
   .snd .small{max-width:19em}
 }
@@ -131,6 +135,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
   <h1>파동의 모양</h1>
   <div class="tabs" role="group" aria-label="화면 전환">
     <button type="button" id="tabWave" aria-pressed="true">움직이는 모형</button>
+    <button type="button" id="tabMix" aria-pressed="false">겹친 파동</button>
     <button type="button" id="tabReal" aria-pressed="false">진짜 소리</button>
   </div>
 </header>
@@ -214,6 +219,45 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
       <p class="small" style="margin:8px 0 12px">A 진폭, L 파장, F 진동수, M 같은 매질, X 자유 모드</p>
       <div class="row"><button type="button" class="btn" id="restoreBtn">이 파동 열기</button><span class="msg" id="restoreMsg" role="status"></span></div></div>
   </div>
+</section>
+</div>
+
+<div id="mixView" hidden>
+<main class="hall">
+  <div class="ask" style="min-height:0;flex:none;padding:14px 0 12px">
+    <p class="qt" id="mixSay"></p>
+    <p class="sum" id="mixSum"></p>
+  </div>
+  <canvas id="mix" tabindex="0" role="img" aria-label="겹친 파동의 입체 모형. 끌거나 화살표 키로 돌려 볼 수 있습니다"></canvas>
+  <div class="bench mixb" aria-label="겹친 파동 조절">
+    <section class="set">
+      <h2 style="font-size:16px;font-weight:400">만들 모양</h2>
+      <div class="pick" id="mixShape" role="group" aria-label="만들 모양"><button type="button" data-v="sq" aria-pressed="true">네모</button><button type="button" data-v="tri" aria-pressed="false">세모</button><button type="button" data-v="saw" aria-pressed="false">톱니</button></div>
+    </section>
+    <section class="var">
+      <h2>더한 파동의 수</h2>
+      <div class="num"><span id="mixN">1</span> <small>개</small></div>
+      <input type="range" id="mixRange" min="1" max="15" step="1" value="1" aria-label="더한 파동의 수">
+    </section>
+    <section class="set">
+      <h2 style="font-size:16px;font-weight:400">보는 방향</h2>
+      <div class="pick" id="mixCam" role="group" aria-label="보는 방향"><button type="button" data-v="side" aria-pressed="false">옆에서</button><button type="button" data-v="tilt" aria-pressed="true">비스듬히</button><button type="button" data-v="front" aria-pressed="false">앞에서</button></div>
+      <div class="row"><button type="button" class="btn primary" id="mixPlay">멈추기</button><button type="button" class="switch" id="mixParts" aria-pressed="false">더하기 전 파동</button></div>
+    </section>
+    <section class="set">
+      <div class="row"><button type="button" class="btn" id="mixAuto">하나씩 더해 보기</button><button type="button" class="btn" id="mixSound">소리 듣기</button></div>
+      <p class="small" id="mixMsg" role="status" style="max-width:21em">1초 동안 들려요. 볼륨을 먼저 낮춰 두세요.</p>
+    </section>
+  </div>
+</main>
+<section class="wall">
+  <div><h2>복잡한 파동도 단순한 파동을 더한 것이에요</h2></div>
+  <div class="concepts">
+    <div><h3>옆에서 보면 파동</h3><p>원을 도는 점의 높이만 시간에 따라 늘어놓으면 매끄러운 파동이 됩니다. 앞에서 보면 원, 옆에서 보면 파동이에요.</p></div>
+    <div><h3>더하면 모양이 바뀌어요</h3><p>진동수가 3배, 5배인 작은 파동을 더할수록 네모에 가까워집니다. 많이 더해도 모서리 끝은 조금 튀어나와요.</p></div>
+    <div><h3>모양이 다르면 음색이 달라요</h3><p>가장 느린 파동의 진동수가 같으면 소리의 높이는 같습니다. 무엇을 더했는지에 따라 음색이 달라져요.</p></div>
+  </div>
+  <p class="small">실제 물이나 공기가 이렇게 돌면서 나아가는 것은 아닙니다. 높이가 변하는 모습을 회전으로 나타낸 그림이에요.</p>
 </section>
 </div>
 
@@ -373,7 +417,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
   }
   function lightRamp(a){
     var g = ctx.createLinearGradient(0, PY(5), 0, PY(-5));
-    g.addColorStop(0, "rgba(255,214,140," + a + ")"); g.addColorStop(0.3, "rgba(255,240,214," + a + ")"); g.addColorStop(0.5, "rgba(190,226,255," + a + ")"); g.addColorStop(1, "rgba(66,120,255," + a + ")");
+    g.addColorStop(0, "rgba(255,214,140," + a + ")"); g.addColorStop(0.3, "rgba(255,240,214," + a + ")"); g.addColorStop(0.5, "rgba(214,244,222," + a + ")"); g.addColorStop(1, "rgba(79,214,190," + a + ")");
     return g;
   }
   function paint(){
@@ -806,6 +850,8 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
   function showTab(which){
     $("waveView").hidden = which !== "wave";
     $("realView").hidden = which !== "real";
+    $("mixView").hidden = which !== "mix";
+    $("tabMix").setAttribute("aria-pressed", which === "mix" ? "true" : "false");
     $("tabWave").setAttribute("aria-pressed", which === "wave" ? "true" : "false");
     $("tabReal").setAttribute("aria-pressed", which === "real" ? "true" : "false");
     if (which === "real"){
@@ -819,6 +865,154 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
   }
   $("tabWave").addEventListener("click", function(){ showTab("wave"); });
   $("tabReal").addEventListener("click", function(){ showTab("real"); });
+  $("tabMix").addEventListener("click", function(){ showTab("mix"); });
+
+  /* ---------- 겹친 파동: 도는 화살표를 이어 붙인 끝점이 시간축을 따라 남긴 자취 ----------
+     x 시간, y 높이(사인 성분의 합), z 옆으로 벗어난 정도(코사인 성분의 합) */
+  var mc = $("mix"), mx = mc.getContext("2d"), LEN = 6.4, TURNS = 3;
+  var CAM = { side:[0, 0], tilt:[.62, .3], front:[Math.PI / 2, 0] };
+  var M = { shape:"sq", n:1, shown:1, cam:"tilt", yaw:.62, pitch:.3, t:1.1, play:state.playing, parts:false, w:0, h:0, last:null, drag:null, auto:0 };
+  var FULL = { sq:"네모", tri:"세모", saw:"톱니" };
+  function parts(shape, n){
+    var out = [], c = shape === "tri" ? 8 / (Math.PI * Math.PI) : shape === "sq" ? 4 / Math.PI : 2 / Math.PI;
+    for (var k = 0; k < n; k++){
+      var m = shape === "saw" ? k + 1 : 2 * k + 1, a = shape === "tri" ? (k % 2 ? -1 : 1) / (m * m) : shape === "saw" ? (k % 2 ? -1 : 1) / m : 1 / m;
+      out.push({ m:m, a:a * c });
+    }
+    return out;
+  }
+  function target(shape, u){
+    var p = ((u / (2 * Math.PI)) % 1 + 1) % 1;
+    return shape === "sq" ? (p < .5 ? 1 : -1) : shape === "tri" ? (p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4) : (p < .5 ? 2 * p : 2 * p - 2);
+  }
+  /* 새로 더한 파동은 서서히 커진다 */
+  function live(){ return parts(M.shape, Math.ceil(M.shown - 1e-6)).map(function(p, i){ return { m:p.m, a:p.a * clamp(M.shown - i, 0, 1) }; }); }
+  function sumAt(L, u){ var y = 0, z = 0; for (var i = 0; i < L.length; i++){ y += L[i].a * Math.sin(L[i].m * u); z += L[i].a * Math.cos(L[i].m * u); } return [y, z]; }
+  function P3(x, y, z){
+    var cy = Math.cos(M.yaw), sy = Math.sin(M.yaw), cp = Math.cos(M.pitch), sp = Math.sin(M.pitch);
+    var x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, k = 17 / (17 - z2 * (1 - M.flat)) * M.u;
+    return [M.w / 2 + x1 * k, M.h / 2 - y2 * k];
+  }
+  function sizeMix(){
+    var w = mc.clientWidth, h = mc.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) return;
+    if (mc.width !== Math.round(w * d) || mc.height !== Math.round(h * d)){ mc.width = Math.round(w * d); mc.height = Math.round(h * d); }
+    M.w = w; M.h = h; M.d = d;
+  }
+  new ResizeObserver(function(){ sizeMix(); paintMix(); }).observe(mc);
+  function line(pts){ mx.beginPath(); pts.forEach(function(p, i){ if (i) mx.lineTo(p[0], p[1]); else mx.moveTo(p[0], p[1]); }); }
+  function mixCol(q, a){ /* 가까운 쪽은 노랑, 먼 쪽은 민트 */
+    var A = [255, 206, 96], B = [79, 214, 190]; return "rgba(" + A.map(function(v, i){ return Math.round(v + (B[i] - v) * q); }).join(",") + "," + a + ")";
+  }
+  function arrow(a, b, col, w){
+    var t = Math.atan2(b[1] - a[1], b[0] - a[0]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.min(9, L * .45);
+    mx.strokeStyle = mx.fillStyle = col; mx.lineWidth = w; line([a, b]); mx.stroke();
+    if (L > 5){ mx.beginPath(); mx.moveTo(b[0], b[1]); mx.lineTo(b[0] + q * Math.cos(t + 2.7), b[1] + q * Math.sin(t + 2.7)); mx.lineTo(b[0] + q * Math.cos(t - 2.7), b[1] + q * Math.sin(t - 2.7)); mx.fill(); }
+  }
+  function say(t, x, y, col, align){
+    mx.font = "400 " + (M.w < 700 ? 14 : 16) + "px " + FONT; mx.textAlign = align || "center"; mx.textBaseline = "middle"; mx.lineWidth = 5; mx.lineJoin = "round"; mx.strokeStyle = "rgba(5,6,7,.9)";
+    mx.strokeText(t, x, y); mx.fillStyle = col; mx.fillText(t, x, y);
+  }
+  function paintMix(){
+    if (!M.w) return;
+    var L = live(), top = L[L.length - 1].m, N = Math.max(260, Math.round(TURNS * top * 18)), x0 = -LEN / 2, S = TURNS * 2 * Math.PI, i, j;
+    var side = Math.pow(Math.max(0, Math.cos(M.yaw)), 6) * Math.pow(Math.max(0, Math.cos(M.pitch)), 6), front = Math.max(0, Math.sin(M.yaw)), wall = Math.max(0, Math.sin(2 * M.yaw));
+    M.flat = side; M.u = Math.min(M.w / 8.6, M.h / 4.7) * (1 - side) + Math.min(M.w / 7.3, M.h / 3.7) * side;
+    mx.setTransform(M.d, 0, 0, M.d, 0, 0); mx.clearRect(0, 0, M.w, M.h); mx.lineJoin = "round"; mx.lineCap = "round";
+    /* 축 */
+    arrow(P3(x0 - .15, 0, 0), P3(LEN / 2 + .3, 0, 0), "rgba(255,255,255,.55)", 1.4);
+    arrow(P3(x0, -1.55, 0), P3(x0, 1.6, 0), "rgba(255,255,255,.55)", 1.4);
+    /* 뒤쪽 벽에 비친, 옆에서 본 모양 */
+    var V = []; for (i = 0; i <= N; i++) V.push(sumAt(L, M.t - S * i / N));
+    if (wall > .05){
+      mx.strokeStyle = "rgba(255,255,255," + (.5 * Math.min(1, wall * 1.4)).toFixed(3) + ")"; mx.lineWidth = 1.6;
+      line(V.map(function(v, i){ return P3(x0 + LEN * i / N, v[0], -3); })); mx.stroke();
+    }
+    /* 목표 모양: 옆에서 볼 때만 점선 */
+    if (side > .3 && M.n > 1){
+      mx.save(); mx.setLineDash([2, 7]); mx.strokeStyle = "rgba(255,255,255," + (.75 * side).toFixed(3) + ")"; mx.lineWidth = 2; var T = [];
+      for (i = 0; i <= 900; i++) T.push(P3(x0 + LEN * i / 900, target(M.shape, M.t - S * i / 900), 0)); line(T); mx.stroke(); mx.restore();
+    }
+    /* 더하기 전의 파동 */
+    if (M.parts) L.slice(0, 6).forEach(function(p, k){
+      var n = Math.max(120, TURNS * p.m * 20), Q = []; for (i = 0; i <= n; i++){ var u = p.m * (M.t - S * i / n); Q.push(P3(x0 + LEN * i / n, p.a * Math.sin(u), p.a * Math.cos(u))); }
+      mx.strokeStyle = "hsla(" + (200 + k * 34) + ",80%,74%,.7)"; mx.lineWidth = 1.5; line(Q); mx.stroke();
+    });
+    /* 자취: 먼 쪽부터 */
+    var G = V.map(function(v, i){ return P3(x0 + LEN * i / N, v[0], v[1]); }), C = 36, fade = M.parts ? .55 : 1;
+    [[15, .05], [7, .13], [2.6, 1]].forEach(function(q){
+      mx.globalCompositeOperation = q[1] < 1 ? "lighter" : "source-over"; mx.lineWidth = q[0]; mx.lineCap = q[1] < 1 ? "butt" : "round";
+      for (j = C - 1; j >= 0; j--){ var f = j / (C - 1), a = Math.floor(N * j / C), b = Math.min(N, Math.floor(N * (j + 1) / C)); mx.strokeStyle = mixCol(f, (q[1] * fade * (1 - f * (.35 + .5 * front))).toFixed(3)); line(G.slice(a, b + 1)); mx.stroke(); }
+    });
+    mx.globalCompositeOperation = "source-over"; mx.lineCap = "round";
+    /* 앞쪽 끝: 이어 붙인 화살표 */
+    var y = 0, z = 0; L.forEach(function(p){
+      if (Math.abs(p.a) < .012) return; var u = p.m * M.t, r = Math.abs(p.a), O = [], ny = y + p.a * Math.sin(u), nz = z + p.a * Math.cos(u);
+      for (i = 0; i <= 48; i++) O.push(P3(x0, y + r * Math.sin(i * Math.PI / 24), z + r * Math.cos(i * Math.PI / 24)));
+      mx.strokeStyle = "rgba(255,255,255,.2)"; mx.lineWidth = 1; line(O); mx.stroke(); arrow(P3(x0, y, z), P3(x0, ny, nz), "rgba(255,255,255,.85)", 1.8); y = ny; z = nz;
+    });
+    var h = P3(x0, y, z), g = mx.createRadialGradient(h[0], h[1], 0, h[0], h[1], 30); g.addColorStop(0, "rgba(255,244,210,.95)"); g.addColorStop(.22, "rgba(255,220,140,.5)"); g.addColorStop(1, "rgba(255,206,96,0)");
+    mx.fillStyle = g; mx.beginPath(); mx.arc(h[0], h[1], 30, 0, 7); mx.fill(); mx.fillStyle = "#fff"; mx.beginPath(); mx.arc(h[0], h[1], 5, 0, 7); mx.fill();
+    /* 이름 */
+    var hy = P3(x0, 1.6, 0); say("높이", hy[0], hy[1] - 13, "#dddbd3");
+    if (Math.cos(M.yaw) > .35){ var tx = P3(LEN / 2 + .3, 0, 0); say("시간", Math.min(M.w - 24, tx[0]), tx[1] + 20, "#dddbd3"); }
+    if (wall > .5){ var wl = P3(LEN / 2 - .6, 1.62, -3); say("옆에서 본 모양", Math.min(M.w - 58, wl[0]), Math.max(14, wl[1]), "#bfbdb5"); }
+  }
+  function mixUI(){
+    $("mixN").textContent = M.n; $("mixRange").value = M.n;
+    document.querySelectorAll("#mixShape button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v === M.shape ? "true" : "false"); });
+    document.querySelectorAll("#mixCam button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v === M.cam ? "true" : "false"); });
+    $("mixPlay").textContent = M.play ? "멈추기" : "움직이기"; $("mixParts").setAttribute("aria-pressed", M.parts ? "true" : "false");
+    $("mixAuto").textContent = M.auto ? "그만 더하기" : "하나씩 더해 보기";
+    $("mixSay").textContent = M.n === 1
+      ? (M.cam === "front" ? "앞에서 보면 원을 도는 점이에요. 이제 옆에서 보세요." : M.cam === "side" ? "옆에서 보면 매끄러운 파동이에요. 도는 점의 높이가 그대로 파동이 됩니다." : "원을 도는 점이 시간을 따라 나아가면 용수철 모양이 돼요. 화면을 끌어 옆에서도 보고 앞에서도 보세요.")
+      : (M.cam === "side" ? "옆에서 보면 " + FULL[M.shape] + " 모양에 가까워요. 점선은 끝없이 더했을 때의 모양이에요." : "빠르고 작은 파동을 " + (M.n - 1) + "개 더했어요. 옆에서 보면 어떤 모양일까요?");
+    var P = parts(M.shape, M.n), show = P.slice(0, M.w < 700 ? 3 : 5).map(function(p, i){
+      var d = M.shape === "tri" ? p.m * p.m : p.m; return (i ? (p.a < 0 ? " − " : " + ") : "") + "<b>" + (i ? "진동수 " + p.m + "배" : "기본 파동") + "</b>" + (i ? " (진폭 1/" + d + ")" : ""); });
+    $("mixSum").innerHTML = show.join("") + (P.length > show.length ? " " + (P[show.length].a < 0 ? "−" : "+") + " …" : "");
+  }
+  function setN(n){ M.n = clamp(n, 1, 15); mixUI(); }
+  function stopAuto(){ clearInterval(M.auto); M.auto = 0; }
+  $("mixRange").addEventListener("input", function(){ stopAuto(); setN(+this.value); });
+  document.querySelectorAll("#mixShape button").forEach(function(b){ b.addEventListener("click", function(){ M.shape = b.dataset.v; mixUI(); }); });
+  document.querySelectorAll("#mixCam button").forEach(function(b){ b.addEventListener("click", function(){ M.cam = b.dataset.v; mixUI(); }); });
+  $("mixPlay").addEventListener("click", function(){ M.play = !M.play; mixUI(); });
+  $("mixParts").addEventListener("click", function(){ M.parts = !M.parts; mixUI(); });
+  $("mixAuto").addEventListener("click", function(){
+    if (M.auto){ stopAuto(); return mixUI(); }
+    M.shown = 1; setN(1); M.auto = setInterval(function(){ if (M.n >= 10 || $("mixView").hidden) stopAuto(); else M.n++; mixUI(); }, 1300); mixUI();
+  });
+  $("mixSound").addEventListener("click", function(){
+    var ac = ensureAudio(); if (!ac){ $("mixMsg").textContent = "이 기기에서는 소리를 재생할 수 없어요."; return; }
+    if (soundBusy) return; soundBusy = true;
+    var P = parts(M.shape, M.n), top = P[P.length - 1].m, im = new Float32Array(top + 1), re = new Float32Array(top + 1), t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    P.forEach(function(p){ im[p.m] = p.a; });
+    o.setPeriodicWave(ac.createPeriodicWave(re, im, { disableNormalization:true })); o.frequency.value = 220;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .05); g.gain.setValueAtTime(.06, t + .85); g.gain.linearRampToValueAtTime(0, t + 1);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1); $("mixMsg").textContent = "듣는 중이에요.";
+    setTimeout(function(){ soundBusy = false; $("mixMsg").textContent = "파동을 더 더하고 다시 들어 보세요. 높이는 같고 음색이 달라져요."; }, 1050);
+  });
+  mc.addEventListener("pointerdown", function(e){ M.drag = [e.clientX, e.clientY, M.yaw, M.pitch]; mc.setPointerCapture(e.pointerId); });
+  mc.addEventListener("pointermove", function(e){
+    if (!M.drag) return; var dx = e.clientX - M.drag[0], dy = e.clientY - M.drag[1]; if (M.cam && Math.hypot(dx, dy) < 5) return;
+    if (M.cam){ M.cam = ""; mixUI(); } M.yaw = clamp(M.drag[2] + dx * .007, -.3, Math.PI / 2 + .1); if (e.pointerType !== "touch") M.pitch = clamp(M.drag[3] + dy * .006, -.5, 1.2); paintMix();
+  });
+  ["pointerup", "pointercancel"].forEach(function(k){ mc.addEventListener(k, function(){ M.drag = null; }); });
+  mc.addEventListener("keydown", function(e){
+    var k = { ArrowLeft:[-.1, 0], ArrowRight:[.1, 0], ArrowUp:[0, .1], ArrowDown:[0, -.1] }[e.key]; if (!k) return; e.preventDefault();
+    M.cam = ""; M.yaw = clamp(M.yaw + k[0], -.3, Math.PI / 2 + .1); M.pitch = clamp(M.pitch + k[1], -.5, 1.2); mixUI(); paintMix();
+  });
+  function stepMix(now){
+    var dt = M.last === null ? 0 : Math.min(.05, (now - M.last) / 1000); M.last = now;
+    if (!$("mixView").hidden){
+      if (M.play && !M.drag) M.t += dt * 1.5;
+      var d = M.n - M.shown; M.shown = Math.abs(d) < .01 ? M.n : M.shown + d * Math.min(1, dt * 5);
+      if (M.cam){ var c = CAM[M.cam], q = Math.min(1, dt * 4.5); M.yaw += (c[0] - M.yaw) * q; M.pitch += (c[1] - M.pitch) * q; }
+      if (!M.w) sizeMix(); paintMix();
+    }
+    requestAnimationFrame(stepMix);
+  }
+  mixUI(); requestAnimationFrame(stepMix);
+  if (location.hash === "#mix") setTimeout(function(){ showTab("mix"); }, 0);
 
   /* ---------- real sound (진짜 소리, #26~#28, v2.2.2 수정) ----------
      실제 소리를 분석한다. 마이크 소리는 기기 안에서만 분석하고 저장·전송하지 않는다.
@@ -913,7 +1107,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
       strokeWave(g, realState.ghostBuf, realState.ghostPeriod, DISPLAY_GAIN.inst, W, H);
       g.setLineDash([]);
     }
-    var ramp = function(a){ var l = g.createLinearGradient(0, H * .08, 0, H * .92); l.addColorStop(0, "rgba(255,214,140," + a + ")"); l.addColorStop(.35, "rgba(255,240,214," + a + ")"); l.addColorStop(.5, "rgba(190,226,255," + a + ")"); l.addColorStop(1, "rgba(66,120,255," + a + ")"); return l; };
+    var ramp = function(a){ var l = g.createLinearGradient(0, H * .08, 0, H * .92); l.addColorStop(0, "rgba(255,214,140," + a + ")"); l.addColorStop(.35, "rgba(255,240,214," + a + ")"); l.addColorStop(.5, "rgba(214,244,222," + a + ")"); l.addColorStop(1, "rgba(79,214,190," + a + ")"); return l; };
     g.lineJoin = "round"; g.globalCompositeOperation = "lighter";
     [[22, .05], [11, .1], [5.5, .24]].forEach(function(q){ g.strokeStyle = ramp(q[1]); g.lineWidth = q[0] * dpr; strokeWave(g, buf, period, gain, W, H); });
     g.globalCompositeOperation = "source-over"; g.strokeStyle = ramp(1); g.lineWidth = 3 * dpr;
