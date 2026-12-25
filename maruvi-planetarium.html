@@ -192,6 +192,7 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #scope .lv{border-bottom:1px solid var(--line)}#scope .lv button,#scope .who button{min-height:46px;white-space:nowrap;color:#dcdad3;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px;flex:1}
 #scope button[aria-pressed=true]{color:#fff;font-weight:600;border-color:#fff!important}
 #scope .who button[aria-pressed=true]{border-color:transparent!important;text-decoration:underline;text-underline-offset:6px}
+#starHint{pointer-events:auto;font-size:16px}#starHint[hidden]{display:none}#starHint p{margin:0 0 10px}#starHint div{display:flex;flex-wrap:wrap;gap:8px}#starHint:not([hidden])~#hello,#starHint:not([hidden])~.ask,.scoping #starHint{display:none!important}
 .scoping #dock,.scoping #steps,.scoping #hello,.scoping .ask,.scoping #info,.scoping #layers{display:none!important}
 .scoping #wm{bottom:auto;top:22px}.scoping #toast{bottom:290px}
 @media (max-width:899px){#scope{padding:16px 20px 12px}#scope h2{font-size:26px}#scope .sh{gap:8px}#scM{font-size:14px;letter-spacing:-.03em}#scope .sh .btn{padding:0 12px}#scope .lv button,#scope .who button{font-size:14px;letter-spacing:-.03em}#scope .who{gap:0}#scope .who button{padding:0 5px}.scoping #wm{top:14px;transform-origin:top right}}
@@ -4422,6 +4423,7 @@ window.__follow=function(){
 window.__drag=function(dx,dy){const k=S.track;if(!k)return false;k.da-=dx/Math.max(.08,Math.cos(S.alt*D2R));k.dh+=dy;return true};
 // 손가락(또는 마우스)이 있는 자리를 붙잡고 확대한다
 window.__zoomAt=function(f,x,y){
+  if(!S.track&&!SC.on)f=Math.max(f,Math.min(S.fov,.35)); // 별만 있는 하늘은 더 확대해도 달라지지 않는다
   if(S.track||S.camBasis||PL.tween.active){S.fov=f;return}
   const at=()=>{PL.camSetup();const X=(x-FR.cx)/FR.F,Y=-(y-FR.cy)/FR.F,r2=X*X+Y*Y,q=(4-r2)/(4+r2),k=4/(4+r2);return PL.vecAzAlt([q*FR.fE+X*k*FR.rE+Y*k*FR.uE,q*FR.fN+X*k*FR.rN+Y*k*FR.uN,q*FR.fU+X*k*FR.rU+Y*k*FR.uU])};
   if(S.fov>70){S.fov=f;return} const a=at(); S.fov=f; for(let i=0;i<2;i++){const b=at();S.az=(S.az+((a.az-b.az+540)%360)-180+360)%360;S.alt=clamp(S.alt+a.alt-b.alt,-89,89)}
@@ -4477,10 +4479,20 @@ el.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>zoomTo(+x.dataset.l)); 
 function spin(on){PL.setRateIdx(on?7:5);PL.setRate(on?600:1);if(on)SC.moved=true}
 $('#scP').onclick=()=>{if(DEEP[SC.id]){eye=!eye;if(eye)PL.toast('망원경에 눈을 대고 보면 이렇게 뿌연 회색으로 보여요. 색이 있는 사진은 빛을 오래 모아 찍은 거예요.',5000);PL.dirty();ui()}else spin(S.rate!==600)};
 document.querySelectorAll('.ask .pl [data-b]').forEach(x=>x.onclick=()=>open(x.dataset.b));
-const pp=window.__postRender; window.__postRender=function(n){if(pp)pp(n);if(SC.on)ui()};
+const pp=window.__postRender; window.__postRender=function(n){if(pp)pp(n);starHint();if(SC.on)ui()};
 for(const k of ['toggleZodiac','toggleTonight','toggleNow','toggleSphere','toggleShow','startShow','open3D']){const f=window[k];if(typeof f==='function')window[k]=function(){close();PL.tween.active=false;return f.apply(this,arguments)}}
 // 정보창의 단추
 const ie=window.__infoExtra; window.__infoExtra=function(o,box){if(ie)ie(o,box);const key=o.type==='body'?o.b.id:o.type==='dso'?o.d.id:''; if(B[key]||DEEP[key]){const f=box.querySelector('#btnFly');if(f){f.textContent='망원경으로 크게 보기';f.onclick=()=>open(key)}}};
+// 별을 크게 확대했을 때: 왜 더 커지지 않는지 알려 준다
+const hint=document.createElement('div'); hint.id='starHint'; hint.hidden=true; hint.innerHTML='<p></p><div><button class="btn sm" data-h="near"></button><button class="btn sm" data-h="Jupiter">목성 보기</button></div>'; $('#steps').after(hint);
+const STARS=PL.STARS, vec=STARS.map(q=>{const a=q[0]*D2R,e=q[1]*D2R;return [Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)]}); let hk='';
+function starHint(){
+  let i=-1; if(!SC.on&&!S.track&&S.fov<1.6&&!S.camBasis&&!PL.tween.active){const c=toJ([FR.fE,FR.fN,FR.fU]);let bd=Math.cos(S.fov*D2R*.75),bm=9;for(let k=0;k<vec.length;k++)if(STARS[k][2]<5&&dot(vec[k],c)>bd&&STARS[k][2]<bm){bm=STARS[k][2];i=k}}
+  const k=i<0?'':'s'+i; if(k===hk)return; hk=k; hint.hidden=i<0; if(i<0)return;
+  const nm=PL.starKo(i)||'이 별', ly=PL.starDistLy(i); hint.querySelector('p').innerHTML=`<b>별은 아무리 확대해도 점이에요.</b> ${ly>0?`${PL.esc(nm)}의 빛이 여기까지 오는 데 약 ${PL.fmtLy(ly).replace('광년','년')}이 걸릴 만큼 멀어요.`:'그만큼 아주 멀리 있어요.'}`;
+  let best=null,b0=-2; for(const id of DIDS){const v=DS[id].v,q=dot(v,vec[i]);if(deepObj(id).alt>10&&q>b0){b0=q;best=id}} const b=hint.querySelector('[data-h=near]'); b.hidden=!best; if(best){b.dataset.id=best;b.textContent=(NAME[best]||DS[best].d.ko)+' 보기'}
+}
+hint.querySelectorAll('button').forEach(x=>x.onclick=()=>open(x.dataset.id||x.dataset.h));
 window.SCOPE={open,close,SC,B,geom,paint,big,body};
 })();
 </script>
