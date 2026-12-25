@@ -2765,6 +2765,14 @@ function bestView(t0,ids,obs,span,sl){sl=sl==null?-6:sl; // t0 앞뒤 span(ms) �
   }
   return best&&best.alt>5?best:null;
 }
+// 두 천체가 가장 가까운 순간(t0)에서 제일 가까운, 어둡고 둘 다 12° 넘게 떠 있는 시각
+function nearestNight(t0,ids,obs){
+  for(let k=0;k<=48;k++)for(const g of k?[1,-1]:[1]){
+    const t=t0+g*k*20*60e3,d=new Date(t);if(sunAlt(d,obs)>-6)continue;
+    let mn=90;for(const id of ids)mn=Math.min(mn,eqh(id,d,obs).alt); if(mn>12)return {t,alt:mn};
+  }
+  return null;
+}
 function pairs(from,days,obs){
   const ids=['Moon','Mercury','Venus','Mars','Jupiter','Saturn'],step=3*3600e3,n=Math.ceil(days*DAY/step);
   const T=[],P=ids.map(()=>[]);
@@ -2780,7 +2788,7 @@ function pairs(from,days,obs){
       for(let k=0;k<22;k++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(f(m1)<f(m2))hi=m2;else lo=m1}
       const tm=(lo+hi)/2,sm=f(tm);if(sm>lim)continue;
       const d=new Date(tm);if(Math.min(A.AngleFromSun(ids[a],d),A.AngleFromSun(ids[b],d))<14)continue; // 태양 빛에 묻힘
-      const view=bestView(tm,[ids[a],ids[b]],obs,16*3600e3);
+      const view=nearestNight(tm,[ids[a],ids[b]],obs)||bestView(tm,[ids[a],ids[b]],obs,16*3600e3);
       out.push({t:tm,a:ids[a],b:ids[b],sep:sm,view});
     }
   }
@@ -2834,10 +2842,14 @@ function events(from,to,lat,lon,tz){
     [['mar_equinox','춘분','밤낮 길이가 같아지고 해가 정동에서 떠요.'],['jun_solstice','하지','북반구에서 낮이 가장 긴 날이에요.'],['sep_equinox','추분','밤낮 길이가 같아지고 해가 정동에서 떠요.'],['dec_solstice','동지','북반구에서 낮이 가장 짧은 날이에요.']]
       .forEach(([k,n,d])=>push({t:s[k].date.getTime(),type:'season',icon:'',title:n,desc:d}))}catch(e){}}
   // 달-행성, 행성-행성 접근
+  // 가장 가까운 때가 낮이거나 지평선 아래면, 밤에 가장 잘 보이는 때와 그때의 간격을 알려 준다
+  const nearView=p=>{const v=p.view;if(Math.abs(v.t-p.t)<90*60e3)return '서산에서 그 무렵 밤에 볼 수 있어요.';
+    const d=new Date(v.t),q=[p.a,p.b].map(i=>A.Equator(i,d,obs,true,true)),k=new Date(v.t+tz*3600e3);
+    return '서산에서는 '+(k.getUTCMonth()+1)+'월 '+k.getUTCDate()+'일 '+k.getUTCHours()+'시쯤 보기 좋고, 그때는 약 '+sepDeg(q[0],q[1]).toFixed(1)+'° 떨어져 있어요.'};
   try{for(const p of pairs(from,Math.min(120,(to-from)/DAY),obs)){
     const moon=p.a==='Moon';const sep=p.sep;
     push({t:p.t,type:'near',icon:moon?'':'',a:p.a,b:p.b,view:p.view,title:KO[p.a]+'–'+KO[p.b]+(moon?' 가까이':' 근접'),
-      desc:(moon?'달이 '+KO[p.b]+' 곁을 지나요. ':KO[p.a]+'과 '+KO[p.b]+'이 ')+'가장 가까울 때 약 '+sep.toFixed(1)+'° '+(moon?'떨어져 있어요. ':'떨어져 보여요. ')+(p.view?'서산에서 밤에 볼 수 있어요.':'서산의 밤하늘에서는 보기 어려워요.')})}
+      desc:(moon?'달이 '+KO[p.b]+' 곁을 지나요. ':KO[p.a]+'과 '+KO[p.b]+'이 ')+'가장 가까울 때 약 '+sep.toFixed(1)+'° '+(moon?'떨어져 있어요. ':'떨어져 보여요. ')+(p.view?nearView(p):'서산의 밤하늘에서는 보기 어려워요.')})}
   }catch(e){}
   return ev.sort((a,b)=>a.t-b.t);
 }
@@ -2957,19 +2969,19 @@ function jumpEvent(e){
   const obs=C.obsOf(S.lat,S.lon); let t=e.t;
   const best=(ids,span,lims)=>{for(const sl of lims){const b=C.bestView(e.t,ids,obs,span,sl);if(b)return b.t}return null};
   if(e.type==='planet')t=best([e.body],14*3600e3,[-14,-8,-6,-2])||e.t;
-  if(e.type==='near'&&e.view)t=best([e.a,e.b],16*3600e3,[-14,-8,-6])||e.view.t;
-  if(e.type==='eclipse'&&!e.vis){PL.toast(e.title+'은(는) 서산에서는 볼 수 없어요 ('+dateStr(e.t,true)+'). 달·해가 지평선 아래이거나 그림자가 지구의 다른 곳을 지나요.',6000);return}
+  if(e.type==='near'&&e.view)t=e.view.t;
+  if(e.type==='eclipse'&&!e.vis){PL.toast(pn(e.title+'은 서산에서는 볼 수 없어요 ('+dateStr(e.t,true)+'). 달·해가 지평선 아래이거나 그림자가 지구의 다른 곳을 지나요.'),6000);return}
   setTime(t); prep(); M.showerSel=null;
   if(e.type==='eclipse'){
     const d=e.detail||{}; let m='';
     if(e.title.indexOf('월식')>=0){m=(d.kind==='penumbral'?'반그림자 ':'부분식 ')+hhmm(d.pb)+'~'+hhmm(d.pe)+(d.tb?' · 개기식 '+hhmm(d.tb)+'~'+hhmm(d.te):'')+' · 최대 '+hhmm(e.t)}
-    else m='일식 최대 '+hhmm(e.t)+' (서산 기준)';
+    else m=pn('일식 최대 '+hhmm(e.t)+' (서산 기준)');
     PL.toast(m,6500); goBody(e.title.indexOf('일식')>=0?'Sun':'Moon',e.title.indexOf('일식')>=0?30:25);
   }else if(e.type==='moon'){
     if(e.title.indexOf('삭')>=0){PL.toast('삭에는 달이 해와 같은 쪽에 있어서 보이지 않아요. 달 옆의 어두운 하늘을 구경해 보세요!',4500);goBody('Moon',40)}
     else goBody('Moon',30);
   }else if(e.type==='planet'){goBody(e.body,e.body==='Venus'||e.body==='Mercury'?40:30)}
-  else if(e.type==='near'){goPair(e.a,e.b);PL.toast((e.view?'가장 잘 보이는 시각으로 이동했어요 ('+dateStr(t,true)+')':'서산에서는 보기 어려운 시각이에요'),4000)}
+  else if(e.type==='near'){goPair(e.a,e.b);PL.toast((e.view?'보기 좋은 시각으로 이동했어요 ('+dateStr(t,true)+')':pn('서산에서는 보기 어려운 시각이에요')),4000)}
   else if(e.type==='season'){goBody('Sun',60)}
   render();
 }
@@ -3043,6 +3055,8 @@ function renderToday(){
    <small>0°에 가까울수록 고리가 얇은 선처럼 보이고, 클수록 활짝 열려 보여요. 약 15년마다 고리가 옆모습이 되어 거의 사라져 보여요.</small></div>`;
   return h;
 }
+// 계산은 지금 고른 장소로 하므로 글에 나오는 지명도 맞춘다
+const pn=t=>{const p=S.place;return !p||p.id==='seosan'?t:t.replace(/서산/g,p.name)};
 function renderEvents(){
   const ev=evData(),nowT=Date.now();
   const F=[['all','전체'],['near','가까워짐'],['eclipse','일·월식'],['planet','행성'],['moon','달'],['season','절기']];
@@ -3057,7 +3071,7 @@ function renderEvents(){
     else if(e.super)chip=`<span class="chip y">슈퍼문</span>`;
     return `<div class="card" data-ev="${ev.indexOf(e)}"><b>${esc(e.title)}</b>${chip} <span class="sub">${dday(e.t,nowT)}</span><small style="color:#bfbdb5">${dateStr(e.t,true)}</small><small>${esc(e.desc)}</small></div>`}).join('');
   h+=`<div class="sub" style="margin-top:8px">※ 시각은 한국 표준시(서산 기준) 계산값이에요. 일식은 반드시 일식 안경으로 보세요.</div>`;
-  return h;
+  return pn(h);
 }
 function renderShowers(){
   const sh=shData(),nowT=Date.now();
@@ -3074,7 +3088,7 @@ function renderShowers(){
       <small>${esc(s.note)}</small></div>`}).join('');
   h+=`<div class="btns" style="margin-top:8px"><button class="btn sm" id="nowShOff">복사점 표시 끄기</button></div>
    <div class="sub" style="margin-top:6px">※ 복사점 위치는 극대일 기준 근사값이에요(하루 약 1°씩 이동). 시간당 개수(ZHR)는 이상적인 조건의 값이라 실제로는 더 적게 보여요.</div>`;
-  return h;
+  return pn(h);
 }
 function render(){
   if(!el)build();
@@ -4474,7 +4488,7 @@ function open(id,lv){
   if(SC.on&&SC.moved){S.t=SC.t0+Date.now()-SC.w0;SC.moved=false} PL.frameSetup(); let b=body(id), moved=''; const t0=S.t; let mv=false;
   if(b.alt<10||FR.sunAlt>-4&&id!=='Moon'){
     const b0=SC.on?SC.t0:S.t; let t=null,far=0; for(let k=0;k<=36&&!t;k++){t=bestTime(id,b0+k*10*864e5);far=k} if(!t){PL.toast('이곳에서는 '+b.ko+ga(b.ko)+' 지평선 위로 높이 뜨지 않아요.',4500);return}
-    S.t=t.t;mv=true;if(S.rate!==1){PL.setRateIdx(5);PL.setRate(1)}PL.frameSetup();b=body(id);const p=PL.localParts(S.t,S.tz);moved=(far?`요즘은 ${b.deep?'밤에 잘 보이지 않아서':'해와 가까워서'} `:'')+`잘 보이는 ${p.m}월 ${p.d}일 ${p.h}시 ${String(p.mi!=null?p.mi:p.min!=null?p.min:0).padStart(2,'0')}분으로 옮겼어요`;
+    S.t=t.t;mv=true;if(S.rate!==1){PL.setRateIdx(5);PL.setRate(1)}PL.frameSetup();b=body(id);const p=PL.localParts(S.t,S.tz);moved=(far?`요즘은 ${b.deep?'밤에 보기 어려워서':'해와 가까워서'} `:'')+`잘 보이는 ${p.m}월 ${p.d}일 ${p.h}시 ${String(p.mi!=null?p.mi:p.min!=null?p.min:0).padStart(2,'0')}분으로 옮겼어요`;
   }
   PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=id!=='Saturn'; if(id==='Saturn'){years();$('#yrR').value=nowYear()} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
   zoomTo(lv==null?3:lv,2200); $('#toast').style.display='none'; if(moved)setTimeout(()=>PL.toast(moved,3500),300);
