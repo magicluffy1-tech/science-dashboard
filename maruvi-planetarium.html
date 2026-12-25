@@ -186,6 +186,7 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #scope[hidden]{display:none}
 #scope .sh{display:flex;align-items:baseline;gap:14px;max-width:760px;margin:0 auto}#scope h2{margin:0;font-size:30px;font-weight:300;letter-spacing:-.02em}#scope h2{flex:1;white-space:nowrap}#scope .sh .btn{flex:none}#scM{color:var(--dim);font-size:15px;margin-left:auto;align-self:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 #scF{max-width:760px;margin:2px auto 10px;font-size:15px}
+#scope .yr{max-width:760px;margin:0 auto 6px;display:flex;align-items:center;gap:12px}#scope .yr[hidden]{display:none}#scope .yr .btn{flex:none}#yrT{flex:none;font-size:18px;font-weight:500;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}.yw{position:relative;flex:1;min-width:0;height:48px}.yw svg{position:absolute;left:11px;width:calc(100% - 22px);height:100%}.yw input{position:absolute;left:0;top:6px;width:100%}
 #scope .lv,#scope .who,#scope .gr{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;gap:0 6px}
 #scope .gr{justify-content:flex-start;gap:4px;margin-top:10px}#scope .gr button{min-height:44px;padding:0 13px;border-radius:999px;color:#dcdad3;font-size:15px}#scope .gr button[aria-pressed=true]{background:rgba(255,255,255,.16)}
 #scope .who{overflow-x:auto;scrollbar-width:none}#scope .who button{padding:0 7px}#scope .who.few{justify-content:flex-start}#scope .who.few button{flex:none}
@@ -4443,14 +4444,26 @@ function bestTime(id,t0){ // 앞뒤 하루에서 어둡고 그 천체가 가장 
 function fact(b){
   if(b.deep){const f=DEEP[b.id];return f[3]+' · 약 '+f[1]+'광년'}
   const o=B[b.id], sec=2*angR(b)*R2D*3600, size=b.id==='Moon'?'':' · 보름달 너비의 1/'+Math.round(1865/sec), lit=Math.round((b.frac!=null?b.frac:1)*100);
-  const T={Moon:PL.moonPhaseName(b.phase||0)+', 밝은 부분 '+lit+'%',Mercury:'밝은 부분 '+lit+'%',Venus:'달처럼 모양이 변해요. 밝은 부분 '+lit+'%',Mars:'극관과 어두운 무늬',Jupiter:'구름 줄무늬와 갈릴레이 위성 4개',Saturn:'고리가 '+Math.abs(tiltS()).toFixed(0)+'° 기울어 보여요',Uranus:'멀어서 옥빛 원반으로만 보여요',Neptune:'가장 먼 행성, 파르스름한 원반'}[b.id];
-  return T+size;
+  const T={Moon:PL.moonPhaseName(b.phase||0)+', 밝은 부분 '+lit+'%',Mercury:'밝은 부분 '+lit+'%',Venus:'달처럼 모양이 변해요. 밝은 부분 '+lit+'%',Mars:'극관과 어두운 무늬',Jupiter:'구름 줄무늬와 갈릴레이 위성 4개',Saturn:b.id==='Saturn'?ringText():'',Uranus:'멀어서 옥빛 원반으로만 보여요',Neptune:'가장 먼 행성, 파르스름한 원반'}[b.id];
+  return b.id==='Saturn'?T:T+size;
 }
+// ---- 토성: 해마다 달라지는 고리. 해마다 토성이 가장 가까운 날(충)의 밤으로 옮겨 가며 본다
+const YR={L:null,i:-1,timer:0};
+function ringTilt(t){const d=new Date(t),g=A.GeoVector('Saturn',d,true),x=A.RotationAxis('Saturn',d).north,l=Math.hypot(g.x,g.y,g.z);return Math.asin(-(g.x*x.x+g.y*x.y+g.z*x.z)/l)*R2D}
+function years(){
+  if(YR.L)return; YR.L=[]; let t=new Date(Date.UTC(2009,6,1)); while(t.getUTCFullYear()<2047){const o=A.SearchRelativeLongitude('Saturn',0,t).date;YR.L.push({t:+o,y:new Date(+o+S.tz*36e5).getUTCFullYear(),b:ringTilt(+o)});t=new Date(+o+300*864e5)}
+  const n=YR.L.length-1; $('#yrR').max=n; const pts=YR.L.map((q,i)=>(i/n*100).toFixed(2)+','+(50-q.b/28*42).toFixed(2)).join(' ');
+  el.querySelector('.yr svg').innerHTML=`<path d="M0 50H100" stroke="rgba(255,255,255,.28)" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="#e6d2a0" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+function toYear(i){const q=YR.L[i],b=bestTime('Saturn',q.t-12*36e5);YR.i=i;S.t=b?b.t:q.t;SC.moved=true;PL.frameSetup();$('#yrR').value=i;PL.dirty()}
+function playYears(on){clearInterval(YR.timer);YR.timer=0;pinching=!!on;$('#yrP').textContent=on?'멈추기':'해마다 보기';if(on){if(S.rate===600)spin(false);let i=YR.i<0?nowYear():YR.i;YR.timer=setInterval(()=>{if(SC.id!=='Saturn'||!SC.on)return playYears(false);i=(i+1)%YR.L.length;toYear(i)},700)}PL.dirty()}
+const nowYear=()=>{let k=0;YR.L.forEach((q,i)=>{if(Math.abs(q.t-S.t)<Math.abs(YR.L[k].t-S.t))k=i});return k};
+function ringText(){const t=ringTilt(S.t),a=Math.abs(t);return a<1.2?'고리를 바로 옆에서 봐서 거의 안 보여요':a<4?`고리를 거의 옆에서 봐서 아주 얇아요 (${a.toFixed(0)}°)`:`고리의 ${t>0?'북쪽':'남쪽'} 면이 ${a.toFixed(0)}° 기울어 보여요`+(a>25?'. 활짝 열렸어요':'')}
 function tiltS(){const g=geom(body('Saturn'));return Math.asin(clamp(dot(g.z,g.n),-1,1))*R2D}
 const ga=n=>(n.charCodeAt(n.length-1)-44032)%28?'이':'가';
 const mag=()=>60/S.fov, magT=()=>{const m=mag();return m<1.5?'맨눈으로 본 크기':'맨눈의 약 '+(m<20?Math.round(m):Math.round(m/(m<1000?10:100))*(m<1000?10:100)).toLocaleString('ko-KR')+'배'};
 const el=document.createElement('div'); el.id='scope'; el.hidden=true; el.setAttribute('role','group'); el.setAttribute('aria-label','망원경으로 보기');
-el.innerHTML=`<div class="sh"><h2 id="scN"></h2><button class="btn sm" id="scP" aria-pressed="false">시간 빨리</button><button class="btn sm" id="scX">닫기</button></div><p id="scF"></p><div class="lv">${LV.map(([n],i)=>`<button data-l="${i}">${n}</button>`).join('')}</div><div class="gr">${['행성','성운','성단','은하'].map(k=>`<button data-g="${k}">${k}</button>`).join('')}<span id="scM"></span></div><div class="who"></div>`;
+el.innerHTML=`<div class="sh"><h2 id="scN"></h2><button class="btn sm" id="scP" aria-pressed="false">시간 빨리</button><button class="btn sm" id="scX">닫기</button></div><p id="scF"></p><div class="yr" hidden><button class="btn sm" id="yrP">해마다 보기</button><div class="yw"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="yrR" min="0" step="1" aria-label="토성을 볼 해"></div><b id="yrT"></b></div><div class="lv">${LV.map(([n],i)=>`<button data-l="${i}">${n}</button>`).join('')}</div><div class="gr">${['행성','성운','성단','은하'].map(k=>`<button data-g="${k}">${k}</button>`).join('')}<span id="scM"></span></div><div class="who"></div>`;
 $('#app').appendChild(el);
 function zoomTo(i,dur){const b=body(SC.id);S.track={id:SC.id,da:0,dh:0};PL.flyTo({fov:LV[i][1]||big(b),follow:SC.id},dur||1500);PL.dirty()}
 let shown='';
@@ -4463,19 +4476,21 @@ function open(id,lv){
     const b0=SC.on?SC.t0:S.t; let t=null,far=0; for(let k=0;k<=36&&!t;k++){t=bestTime(id,b0+k*10*864e5);far=k} if(!t){PL.toast('이곳에서는 '+b.ko+ga(b.ko)+' 지평선 위로 높이 뜨지 않아요.',4500);return}
     S.t=t.t;mv=true;if(S.rate!==1){PL.setRateIdx(5);PL.setRate(1)}PL.frameSetup();b=body(id);const p=PL.localParts(S.t,S.tz);moved=(far?`요즘은 ${b.deep?'밤에 잘 보이지 않아서':'해와 가까워서'} `:'')+`잘 보이는 ${p.m}월 ${p.d}일 ${p.h}시 ${String(p.mi!=null?p.mi:p.min!=null?p.min:0).padStart(2,'0')}분으로 옮겼어요`;
   }
-  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); SC.id=id; if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
+  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=id!=='Saturn'; if(id==='Saturn'){years();$('#yrR').value=nowYear()} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
   zoomTo(lv==null?3:lv,2200); $('#toast').style.display='none'; if(moved)setTimeout(()=>PL.toast(moved,3500),300);
 }
-function close(){if(!SC.on)return;eye=false;if(S.rate===600)spin(false);SC.on=false;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
+function close(){if(!SC.on)return;if(YR.timer)playYears(false);pinching=false;eye=false;if(S.rate===600)spin(false);SC.on=false;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
 function ui(){
   if(!SC.on)return; const b=body(SC.id), fast=S.playing&&S.rate===600, sp=$('#scP'); if(fast&&(b.alt<3||FR.sunAlt>-5)){spin(false);PL.toast(b.alt<3?b.ko+ga(b.ko)+' 지평선 가까이 내려가서 멈췄어요.':'날이 밝아 와서 멈췄어요.',3000)} sp.textContent=b.deep?(eye?'사진으로 보기':'눈으로 보면'):fast?'멈추기':'시간 빨리';sp.setAttribute('aria-pressed',b.deep?eye:fast);
   const top=FR.W<900?($('#hudTL').offsetHeight||0):30,cy=clamp((top+FR.H-el.offsetHeight)/2/FR.H,.2,.5); if(Math.abs((S.cyFrac||.5)-cy)>.004){S.cyFrac=cy;PL.dirty()}
+  if(SC.id==='Saturn'){const y=new Date(S.t+S.tz*36e5).getUTCFullYear()+'년';if($('#yrT').textContent!==y)$('#yrT').textContent=y}
   const put=(q,v)=>{const e=$(q);if(e.textContent!==v)e.textContent=v};
   put('#scN',b.ko);put('#scM',magT());put('#scF',b.alt<0?'지평선 아래로 졌어요. 이름을 다시 누르면 잘 보이는 때로 옮겨요.':fact(b));
   const f=PL.tween.active?PL.tween.to.fov:S.fov; let on=0,bd=9; LV.forEach(([,v],i)=>{const d=Math.abs(Math.log(f/(v||big(b))));if(d<bd){bd=d;on=i}}); if(bd>.35)on=-1;
   el.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===on)); el.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===SC.id)); el.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===kindOf(SC.id)));
 }
 el.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>zoomTo(+x.dataset.l)); el.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>open({행성:'Jupiter',성운:'M42',성단:'M45',은하:'M31'}[x.dataset.g])); $('#scX').onclick=close;
+$('#yrR').oninput=e=>{if(YR.timer)playYears(false);pinching=true;toYear(+e.target.value)}; $('#yrR').onchange=()=>{pinching=false;PL.dirty()}; $('#yrP').onclick=()=>playYears(!YR.timer);
 function spin(on){PL.setRateIdx(on?7:5);PL.setRate(on?600:1);if(on)SC.moved=true}
 $('#scP').onclick=()=>{if(DEEP[SC.id]){eye=!eye;if(eye)PL.toast('망원경에 눈을 대고 보면 이렇게 뿌연 회색으로 보여요. 색이 있는 사진은 빛을 오래 모아 찍은 거예요.',5000);PL.dirty();ui()}else spin(S.rate!==600)};
 document.querySelectorAll('.ask .pl [data-b]').forEach(x=>x.onclick=()=>open(x.dataset.b));
@@ -4488,12 +4503,13 @@ const hint=document.createElement('div'); hint.id='starHint'; hint.hidden=true; 
 const STARS=PL.STARS, vec=STARS.map(q=>{const a=q[0]*D2R,e=q[1]*D2R;return [Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)]}); let hk='';
 function starHint(){
   let i=-1; if(!SC.on&&!S.track&&S.fov<1.6&&!S.camBasis&&!PL.tween.active){const c=toJ([FR.fE,FR.fN,FR.fU]);let bd=Math.cos(S.fov*D2R*.75),bm=9;for(let k=0;k<vec.length;k++)if(STARS[k][2]<5&&dot(vec[k],c)>bd&&STARS[k][2]<bm){bm=STARS[k][2];i=k}}
-  const k=i<0?'':'s'+i; if(k===hk)return; hk=k; hint.hidden=i<0; if(i<0)return;
+  if(!SC.on&&S.track&&!PL.tween.active){const id=S.track.id,b=body(id),w=b.deep?FR.F*DS[id].w*.5:FR.F*angR(b); if(w>28){const k='b'+id;if(k===hk)return;hk=k;hint.hidden=false;hint.querySelector('p').innerHTML=`<b>${b.ko}</b> ${fact(b)}`;const x=hint.querySelector('[data-h=near]');x.hidden=false;x.dataset.id=id;x.textContent=id==='Saturn'?'해마다 달라지는 고리 보기':'망원경으로 자세히 보기';hint.querySelector('[data-h=Jupiter]').hidden=true;return}}
+  const k=i<0?'':'s'+i; if(k===hk)return; hint.querySelector('[data-h=Jupiter]').hidden=false; hk=k; hint.hidden=i<0; if(i<0)return;
   const nm=PL.starKo(i)||'이 별', ly=PL.starDistLy(i); hint.querySelector('p').innerHTML=`<b>별은 아무리 확대해도 점이에요.</b> ${ly>0?`${PL.esc(nm)}의 빛이 여기까지 오는 데 약 ${PL.fmtLy(ly).replace('광년','년')}이 걸릴 만큼 멀어요.`:'그만큼 아주 멀리 있어요.'}`;
   let best=null,b0=-2; for(const id of DIDS){const v=DS[id].v,q=dot(v,vec[i]);if(deepObj(id).alt>10&&q>b0){b0=q;best=id}} const b=hint.querySelector('[data-h=near]'); b.hidden=!best; if(best){b.dataset.id=best;b.textContent=(NAME[best]||DS[best].d.ko)+' 보기'}
 }
 hint.querySelectorAll('button').forEach(x=>x.onclick=()=>open(x.dataset.id||x.dataset.h));
-window.SCOPE={open,close,SC,B,geom,paint,big,body};
+window.SCOPE={YR,ringTilt,open,close,SC,B,geom,paint,big,body};
 })();
 </script>
 </body>
