@@ -199,7 +199,7 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 .spacing #wm{z-index:41;bottom:auto;top:22px}.spacing #toast{z-index:42}
 @media (max-width:899px){#space .st{padding:16px 20px 0}#space h2{font-size:32px}#space .sb{padding:22px 20px 12px}.spacing #wm{top:16px;right:12px}#space .sc .btn{padding:0 13px}}
 .scoping #toast{bottom:calc(var(--sch,280px) + 8px)}
-@media (max-width:350px){#timebar .rate{display:none}#scope h2{font-size:21px;letter-spacing:-.05em}#scope .sh{gap:6px}#scope .sh .btn{padding:0 9px;font-size:13px}#scM{display:none}.scoping #hudTL h1{font-size:30px}#space .sc{gap:6px}#space .sc .btn{padding:0 9px;font-size:13px}}
+@media (max-width:350px){#toolbar .tab{min-width:0;font-size:14px}#timebar .rate{display:none}#scope h2{font-size:21px;letter-spacing:-.05em}#scope .sh{gap:6px}#scope .sh .btn{padding:0 9px;font-size:13px}#scM{display:none}.scoping #hudTL h1{font-size:30px}#space .sc{gap:6px}#space .sc .btn{padding:0 9px;font-size:13px}}
 @media (max-height:480px) and (orientation:landscape){#space .sb{left:50%;top:0;padding:14px 18px 10px;background:rgba(4,5,10,.94);overflow-y:auto;display:flex;flex-direction:column;justify-content:center}#space .sb>*{margin-left:0;margin-right:0;width:100%}#space .sx{min-height:0;font-size:15px}#space .sx b{font-size:16px}#space input{height:34px;flex:none}#space .sg,#space .sc,#space .sa{flex:none}#space h2{font-size:26px}.spacing #wm{top:auto;right:auto;left:16px;bottom:10px}
 #scope{left:50%;top:0;padding:12px 18px 8px;background:rgba(6,7,8,.94);overflow-y:auto}#scope h2{font-size:22px}#scF{margin:0 0 4px;font-size:14px}.scoping #wm{top:auto;right:auto;left:16px;bottom:10px}#scope .lv button,#scope .who button,#scope .gr button{min-height:40px;font-size:14px}#scope .gr{margin-top:4px}.scoping #hudTL{width:50%}#orb{right:calc(50% + 10px);bottom:8px;width:112px}#moreP{flex-direction:row}#moreP fieldset{flex:1}#moreP small{display:none}#moreP button{min-height:40px;padding:4px 0}.scoping #toast{left:25%;bottom:50px;max-width:44%}.scoping #hudTL h1{font-size:28px;margin-bottom:4px}}
 </style>
@@ -4374,7 +4374,7 @@ window.__pinch=on=>{pinching=on;PL.dirty()};
 const kindOf=id=>B[id]?'행성':DEEP[id][0], listOf=k=>k==='행성'?IDS:DIDS.filter(i=>DEEP[i][0]===k), nameOf=id=>B[id]?B[id].ko:(NAME[id]||DS[id].d.ko).replace(/^(전갈|뱀|사냥개|궁수|쌍둥이|마차부|큰개|카시오페이아|헤라클레스)(자리)? (구상성단|산개성단).*/,(m,a)=>id);
 const SC={on:false,id:null}, LV=[['맨눈',60],['쌍안경 10배',6],['망원경 100배',.6],['꽉 차게',0]];
 const inShow=()=>!!(window.SHOW_API&&window.SHOW_API.SH.on), panelH=()=>inShow()?window.SHOW_API.foot():el.offsetHeight;
-const big=b=>b.deep?DEEP[b.id][2]*Math.max(1,FR.W/Math.max(220,FR.H-panelH()-(FR.W<900?170:40))):clamp(2*angR(b)*R2D*(b.id==='Saturn'?3.6:b.id==='Moon'?1.5:2.1)*Math.max(1,FR.W/Math.max(260,(FR.H-panelH()-(FR.W<900?170:40))*(b.id==='Saturn'?1.3:1))),.0035,3);
+const big=b=>b.deep?DEEP[b.id][2]*Math.max(1,FR.W/Math.max(220,FR.H-panelH()-(FR.W<900?170:40))):clamp(2*angR(b)*R2D*(b.id==='Saturn'?3.6:b.id==='Moon'?1.5:2.1)*Math.max(1,FR.W/Math.max(170,(FR.H-panelH()-(FR.W<900?170:40))*(b.id==='Saturn'?1.3:1))),.0035,3);
 function bestTime(id,t0,st){st=st||10; // 앞뒤 하루에서 어둡고 그 천체가 가장 높은 때
   const o=new A.Observer(S.lat,S.lon,0); let best=null;
   const top=DS[id]?90-Math.abs(S.lat-DS[id].d.dec):0, need=top?Math.max(8,top*.55):8;
