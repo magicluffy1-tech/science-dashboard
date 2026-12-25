@@ -207,6 +207,10 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
 #space .sc{display:flex;gap:8px;margin-top:12px}#space .sc [hidden]{display:none}#space .sc .solid{margin-left:auto}
 .spacing #wm{z-index:41;bottom:auto;top:22px}.spacing #toast{z-index:42}
 @media (max-width:899px){#space .st{padding:16px 20px 0}#space h2{font-size:32px}#space .sb{padding:22px 20px 12px}.spacing #wm{top:16px;right:12px}#space .sc .btn{padding:0 13px}}
+.scoping #toSpace{display:none}.scoping #toast{bottom:calc(var(--sch,280px) + 8px)}
+@media (max-width:350px){#timebar .rate{display:none}#scope h2{font-size:21px;letter-spacing:-.05em}#scope .sh{gap:6px}#scope .sh .btn{padding:0 9px;font-size:13px}#scM{display:none}.scoping #hudTL h1{font-size:30px}#space .sc{gap:6px}#space .sc .btn{padding:0 9px;font-size:13px}}
+@media (max-height:480px) and (orientation:landscape){#space .sb{left:50%;top:0;padding:14px 18px 10px;background:rgba(4,5,10,.94);overflow-y:auto;display:flex;flex-direction:column;justify-content:center}#space .sb>*{margin-left:0;margin-right:0;width:100%}#space .sx{min-height:0;font-size:15px}#space .sx b{font-size:16px}#space input{height:34px;flex:none}#space .sg,#space .sc,#space .sa{flex:none}#space h2{font-size:26px}.spacing #wm{top:auto;right:auto;left:16px;bottom:10px}
+#scope{left:50%;top:0;padding:12px 18px 8px;background:rgba(6,7,8,.94);overflow-y:auto}#scope h2{font-size:22px}#scF{margin:0 0 4px;font-size:14px}.scoping #wm{top:auto;right:auto;left:16px;bottom:10px}#scope .lv button,#scope .who button,#scope .gr button{min-height:40px;font-size:14px}#scope .gr{margin-top:4px}.scoping #hudTL{width:50%}.scoping #toast{left:25%;bottom:50px;max-width:44%}.scoping #hudTL h1{font-size:28px;margin-bottom:4px}}
 </style>
 </head>
 <body>
@@ -4500,13 +4504,13 @@ function open(id,lv){
     const b0=SC.on?SC.t0:S.t; let t=null,far=0; for(let k=0;k<=36&&!t;k++){t=bestTime(id,b0+k*10*864e5);far=k} if(!t){PL.toast('이곳에서는 '+b.ko+ga(b.ko)+' 지평선 위로 높이 뜨지 않아요.',4500);return}
     S.t=t.t;mv=true;if(S.rate!==1){PL.setRateIdx(5);PL.setRate(1)}PL.frameSetup();b=body(id);const p=PL.localParts(S.t,S.tz);moved=(far?`요즘은 ${b.deep?'밤에 보기 어려워서':'해와 가까워서'} `:'')+`잘 보이는 ${p.m}월 ${p.d}일 ${p.h}시 ${String(p.mi!=null?p.mi:p.min!=null?p.min:0).padStart(2,'0')}분으로 옮겼어요`;
   }
-  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=id!=='Saturn'; if(id==='Saturn'){years();$('#yrR').value=nowYear()} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
+  PL.select(null); if(!SC.on){SC.on=true;SC.back=clamp(S.fov,50,105);SC.cy=S.cyFrac;SC.cx=S.cxFrac==null?.5:S.cxFrac;SC.t0=t0;SC.w0=Date.now();SC.moved=false} if(S.rate===600)spin(false); if(YR.timer)playYears(false);YR.i=-1; SC.id=id; const yr=el.querySelector('.yr'); yr.hidden=id!=='Saturn'; if(id==='Saturn'){years();$('#yrR').value=nowYear()} if(mv)SC.moved=true; el.hidden=false; $('#app').classList.add('scoping'); document.body.dataset.sc=id; if(b.deep){deepTex(id);S.show.dso=true}else tex(B[id].tex); who(kindOf(id),id); ui();
   zoomTo(lv==null?3:lv,2200); $('#toast').style.display='none'; if(moved)setTimeout(()=>PL.toast(moved,3500),300);
 }
-function close(){if(!SC.on)return;if(YR.timer)playYears(false);pinching=false;eye=false;if(S.rate===600)spin(false);SC.on=false;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
+function close(){if(!SC.on)return;if(YR.timer)playYears(false);pinching=false;eye=false;if(S.rate===600)spin(false);SC.on=false;el.hidden=true;$('#app').classList.remove('scoping');delete document.body.dataset.sc;S.track=null;S.cyFrac=SC.cy;S.cxFrac=SC.cx;if(SC.moved)S.t=SC.t0+Date.now()-SC.w0;PL.flyTo({fov:SC.back,alt:clamp(S.alt,20,80)},1200);PL.dirty()}
 function ui(){
   if(!SC.on)return; const b=body(SC.id), fast=S.playing&&S.rate===600, sp=$('#scP'); if(fast&&(b.alt<3||FR.sunAlt>-5)){spin(false);PL.toast(b.alt<3?b.ko+ga(b.ko)+' 지평선 가까이 내려가서 멈췄어요.':'날이 밝아 와서 멈췄어요.',3000)} sp.textContent=b.deep?(eye?'사진으로 보기':'눈으로 보면'):fast?'멈추기':'시간 빨리';sp.setAttribute('aria-pressed',b.deep?eye:fast);
-  const top=FR.W<900?($('#hudTL').offsetHeight||0):30,cy=clamp((top+FR.H-el.offsetHeight)/2/FR.H,.2,.5); if(Math.abs((S.cyFrac||.5)-cy)>.004){S.cyFrac=cy;PL.dirty()}
+  const sh=el.offsetHeight+'px',ap=$('#app').style; if(ap.getPropertyValue('--sch')!==sh)ap.setProperty('--sch',sh); const land=FR.H<=480&&FR.W>FR.H,cxf=land?.25:SC.cx; if(Math.abs((S.cxFrac==null?.5:S.cxFrac)-cxf)>.004){S.cxFrac=cxf;PL.dirty()} const top=FR.W<900?($('#hudTL').offsetHeight||0):30,cy=land?.58:clamp((top+FR.H-el.offsetHeight)/2/FR.H,.2,.5); if(Math.abs((S.cyFrac||.5)-cy)>.004){S.cyFrac=cy;PL.dirty()}
   if(SC.id==='Saturn'){const y=new Date(S.t+S.tz*36e5).getUTCFullYear()+'년';if($('#yrT').textContent!==y)$('#yrT').textContent=y}
   const put=(q,v)=>{const e=$(q);if(e.textContent!==v)e.textContent=v};
   put('#scN',b.ko);put('#scM',magT());put('#scF',b.alt<0?'지평선 아래로 졌어요. 이름을 다시 누르면 잘 보이는 때로 옮겨요.':fact(b));
@@ -4605,11 +4609,11 @@ function camera(){
   T=add(T,GC,toG*.8); const m=smooth(6e5*LY,2.4e6*LY,R); if(m>0){const c=others()[0].c;T=[0,1,2].map(i=>T[i]*(1-m)+c[i]*.47*m)}
   const u=smooth(300*LY,20000*LY,R), U=unit(add(ECL.map(x=>x*(1-u)),NGP,u)); let A0=add([1-u,0,0],GCD,u); A0=unit(add(A0,U,-dot(A0,U))); const C0=cross(U,A0);
   const y=X.yaw*D2R,p=X.pitch*D2R, d=[0,1,2].map(i=>Math.cos(p)*(Math.cos(y)*A0[i]+Math.sin(y)*C0[i])+Math.sin(p)*U[i]); // 카메라 쪽
-  const right=unit(cross(U,d)), up=cross(d,right); cam={T,R,d,right,up,pos:add(T,d,R),F:Math.min(W,H*.62)*1.12,cx:W/2,cy:(X.top+(H-X.bot))/2};
+  const right=unit(cross(U,d)), up=cross(d,right); cam={T,R,d,right,up,pos:add(T,d,R),F:Math.min((X.side?W*.5:W)*1.12,Math.max((H-X.top-X.bot)*1.27,X.side?0:W*.8)),cx:X.side?W*.25:W/2,cy:(X.top+(H-X.bot))/2};
 }
 const Q={x:0,y:0,z:0}; function proj(p0,p1,p2){const a=p0-cam.pos[0],b=p1-cam.pos[1],c=p2-cam.pos[2],z=-(a*cam.d[0]+b*cam.d[1]+c*cam.d[2]);Q.z=z;if(z<=1e-9)return false;const k=cam.F/z;Q.x=cam.cx+k*(a*cam.right[0]+b*cam.right[1]+c*cam.right[2]);Q.y=cam.cy-k*(a*cam.up[0]+b*cam.up[1]+c*cam.up[2]);return true}
 let boxes=[]; function label(t,x,y,o){
-  o=o||{}; const fs=o.size||14; g.font=(o.bold?'600 ':'')+fs+'px '+PL.FONT; const w=g.measureText(t).width; let lx=o.center?x-w/2:x, ly=y; if(!o.force&&(lx<4||lx+w>W-4||ly<X.top||ly>H-X.bot))return false;
+  o=o||{}; const fs=o.size||14; g.font=(o.bold?'600 ':'')+fs+'px '+PL.FONT; const w=g.measureText(t).width; let lx=o.center?x-w/2:x, ly=y; if(!o.force&&(lx<4||lx+w>(X.side?W*.5:W)-4||ly<X.top||ly>H-X.bot))return false;
   const b=[lx-3,ly-fs,lx+w+3,ly+5]; if(!o.force)for(const q of boxes)if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]){if(o.center||o.tried)return false;return label(t,x-w-14,y,{...o,tried:1})||label(t,x-7,y-16,{...o,tried:1,center:true})||label(t,x-7,y+15,{...o,tried:1,center:true})} boxes.push(b);
   g.globalAlpha=o.a==null?1:o.a; g.lineWidth=3; g.strokeStyle='rgba(4,5,9,.85)'; g.strokeText(t,lx,ly); g.fillStyle=o.color||'#e9e6dc'; g.fillText(t,lx,ly); g.globalAlpha=1; return true;
 }
@@ -4673,8 +4677,8 @@ function draw(){
   if(inG>.5&&R<9e5*LY&&proj(...GC))label('은하 중심',Q.x,Q.y+5,{center:true,size:13,color:'#ffe2b0',a:inG});
   if(R>1.2e5*LY){for(const q of others())if(proj(...q.c)){const x=Q.x,y=Q.y,r=q.R*cam.F/Q.z;if(label(q.ko,x,y+Math.max(12,r*.6)+14,{center:true,bold:true,size:14,color:'#dfe3f2',a:smooth(1.2e5*LY,4e5*LY,R)})&&!/MC/.test(q.id))X.hits.push({deep:q.id,x,y,r:Math.max(24,r)})} if(R>9e5*LY&&proj(...GC))label('우리은하',Q.x,Q.y-16,{center:true,bold:true,size:15,color:'#ffd98a'})}
   // 자
-  const want=W*.3*R/cam.F, u=R<.5?[1/KM,'km']:R<3000?[1,'AU']:[LY,'광년']; let v=want/u[0],e=Math.pow(10,Math.floor(Math.log10(v)));v=v/e>=5?5*e:v/e>=2?2*e:e; const w=v*u[0]*cam.F/R, t=u[1]==='km'?(v>=1e4?(v/1e4).toLocaleString('ko-KR')+'만 km':v.toLocaleString('ko-KR')+' km'):u[1]==='AU'?(v*1.496).toLocaleString('ko-KR',{maximumFractionDigits:v<2?2:0})+'억 km':(v>=1e4?(v/1e4).toLocaleString('ko-KR')+'만 ':v.toLocaleString('ko-KR'))+'광년';
-  const by=H-X.bot-10,bx=20; g.strokeStyle='#d6d3ca';g.lineWidth=1.4;g.beginPath();g.moveTo(bx,by-5);g.lineTo(bx,by);g.lineTo(bx+w,by);g.lineTo(bx+w,by-5);g.stroke();label(t,bx,by-10,{size:13,force:true,color:'#d6d3ca'});
+  const want=(X.side?W*.5:W)*.3*R/cam.F, u=R<.5?[1/KM,'km']:R<3000?[1,'AU']:[LY,'광년']; let v=want/u[0],e=Math.pow(10,Math.floor(Math.log10(v)));v=v/e>=5?5*e:v/e>=2?2*e:e; const w=v*u[0]*cam.F/R, t=u[1]==='km'?(v>=1e4?(v/1e4).toLocaleString('ko-KR')+'만 km':v.toLocaleString('ko-KR')+' km'):u[1]==='AU'?(v*1.496).toLocaleString('ko-KR',{maximumFractionDigits:v<2?2:0})+'억 km':(v>=1e4?(v/1e4).toLocaleString('ko-KR')+'만 ':v.toLocaleString('ko-KR'))+'광년';
+  const by=H-X.bot-10-(X.side?6:0),bx=20; g.strokeStyle='#d6d3ca';g.lineWidth=1.4;g.beginPath();g.moveTo(bx,by-5);g.lineTo(bx,by);g.lineTo(bx+w,by);g.lineTo(bx+w,by-5);g.stroke();label(t,bx,by-10,{size:13,force:true,color:'#d6d3ca'});
 }
 const NEAR=[...Array(N).keys()].filter(i=>STARS[i][7]&&STARS[i][4]>0&&STARS[i][4]<9.5&&STARS[i][2]<3.7&&PL.starKo(i)!=='톨리만').sort((a,b)=>STARS[a][4]-STARS[b][4]), FAMOUS=['Betelgeuse','Rigel','Alnilam','Saiph','Mintaka','Alnitak','Tabit','Deneb','Antares','Polaris','Spica','Canopus','Dubhe','Alkaid','Regulus','Bellatrix','Cih','Schedar','Algieba','Arcturus'].map(PL.idxByName).filter(i=>i!=null);
 
@@ -4727,7 +4731,7 @@ function visit(id){ // 행성에 가까이: 햇빛이 비치는 쪽을 비스듬
   X.sel=id; positions(); const p=X.pos[id],a=Math.atan2(dot(p,cross(ECL,[1,0,0])),p[0])/D2R; go(2,{focus:id,s:Math.log10(kmOf(id)/KM*(id==='Saturn'?11:6.5)),yaw:(a+180+48)%360,pitch:id==='Saturn'?24:12,dur:2600}); X.sel=id;
 }
 function tap(x,y){let b=null,bd=1e9;for(const h of X.hits){const d=Math.hypot(h.x-x,h.y-y);if(d<h.r&&d<bd){bd=d;b=h}} if(!b){X.star=null;return} if(b.star!=null)X.star=b.star;else if(b.deep){close();SC.open(b.deep)}else if(b.id==='Sun'){X.star=null}else{X.star=null;if(X.sel===b.id&&cam.R>.4)visit(b.id);else X.sel=b.id}}
-function size(){W=el.clientWidth;H=el.clientHeight;DP=Math.min(devicePixelRatio||1,2);cv.width=W*DP;cv.height=H*DP;measure()} function measure(){X.top=el.querySelector('.st').offsetHeight+18;X.bot=el.querySelector('.sb').offsetHeight}
+function size(){W=el.clientWidth;H=el.clientHeight;DP=Math.min(devicePixelRatio||1,2);cv.width=W*DP;cv.height=H*DP;measure()} function measure(){X.top=el.querySelector('.st').offsetHeight+18;X.side=H<=480&&W>H;X.bot=X.side?44:el.querySelector('.sb').offsetHeight}
 const RATE=[3600*2,864e2*.6,864e2*9,864e2*200]; // 1초에 흐르는 시간(초)
 let html='',act='';
 function ui(){
