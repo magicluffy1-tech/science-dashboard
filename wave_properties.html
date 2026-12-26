@@ -1033,10 +1033,18 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
   var realBuf = null;
   var INST_PITCH = 440;
   var FILE_MAX_SEC = 10;
-  /* 화면 세로 배율. 악기는 크기가 같으므로 같은 배율로 그려야 크기 비교가 맞다.
-     마이크·파일도 고정 배율이라 '크게·작게 말하기'에서 파형 높이 차이가 그대로 보인다.
-     마이크 배율 3은 가정값이다(확인 필요: 학교 태블릿 마이크 크기). */
-  var DISPLAY_GAIN = { inst: 8, mic: 3, file: 3 };
+  /* 화면 세로 배율. 악기는 크기가 같으므로 같은 배율로 그려야 크기 비교가 맞다. 마이크와 파일은 STEPS를 쓴다 */
+  var DISPLAY_GAIN = { inst: 8 };
+  /* 큰 소리로 위아래가 잘리면 세로 눈금을 한 단계 줄이고, 다시 켤 때까지 그대로 둔다.
+     그래야 그 뒤의 작은 소리와도 같은 눈금으로 비교할 수 있다 */
+  var STEPS = [3, 2.2, 1.6, 1.25, 1];
+  function gainFor(kind, buf){
+    if (kind === "inst") return DISPLAY_GAIN.inst;
+    var top = 0; for (var i = 0; i < buf.length; i++) top = Math.max(top, Math.abs(buf[i]));
+    var k = realState.step || 0, was = k; while (k < STEPS.length - 1 && top * STEPS[k] > 1) k++;
+    if (k !== was){ realState.step = k; if (kind === "mic") realMsg("소리가 커서 그림의 눈금을 줄였어요. 작은 소리도 같은 눈금으로 그려요. 마이크를 껐다 켜면 처음 눈금으로 돌아가요."); }
+    return STEPS[k];
+  }
   function ensureAudio(){
     try{
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1170,7 +1178,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
         realState.lastPitch = 0; $("realPitchText").textContent = "—"; $("realPitchWord").textContent = "";
       }
     }
-    drawWaveform(buf, currentPeriod(), false, DISPLAY_GAIN[realState.sourceType] || 3);
+    drawWaveform(buf, currentPeriod(), false, gainFor(realState.sourceType, buf));
     realState.rafId = requestAnimationFrame(drawReal);
   }
   /* #32: 선명한 구간의 파형을 붙잡아 두는 스냅샷. 소리가 끝나도 화면에 남는다. */
@@ -1184,7 +1192,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
     realState.snapSource = source;
     realState.frozen = true;
     if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
-    drawWaveform(realState.snapBuf, period, source === "inst", DISPLAY_GAIN[source]);
+    drawWaveform(realState.snapBuf, period, source === "inst", gainFor(source, realState.snapBuf));
     var fb = $("micFreezeBtn");
     fb.style.display = "";
     fb.textContent = "다시 보기";
@@ -1242,7 +1250,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
       if (!ctx){ realMsg("소리 장치를 열지 못했어요."); return; }
       stopInstrument(); stopRealSource();
       realState.ghostBuf = null; realState.ghostPeriod = 0;
-      realState.sourceType = "mic"; realState.lastPitch = 0; realState.pitchAt = 0;
+      realState.sourceType = "mic"; realState.step = 0; realState.lastPitch = 0; realState.pitchAt = 0;
       realState.stream = stream;
       realState.source = ctx.createMediaStreamSource(stream);
       realState.source.connect(ensureRealAnalyser(ctx));
@@ -1377,7 +1385,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
     src.connect(ctx.destination);
     var playSec = Math.min(buf.duration, FILE_MAX_SEC);
     realState.source = src;
-    realState.sourceType = "file"; realState.fileBuf = buf;
+    realState.sourceType = "file"; realState.fileBuf = buf; realState.step = 0;
     realState.lastPitch = 0; realState.pitchAt = 0;
     realState.active = true; realState.frozen = false;
     realState.ghostBuf = null; realState.ghostPeriod = 0;
@@ -1394,6 +1402,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:14px;color:v
       realState.endTimer = null;
       realState.active = false;
       if (realState.rafId){ cancelAnimationFrame(realState.rafId); realState.rafId = null; }
+      $("fileMsg").textContent = "다 들었어요. 들려준 소리의 가운데 모습을 남겨 두었어요.";
     }, playSec * 1000);
   }
   $("realFile").addEventListener("change", function(e){
