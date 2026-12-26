@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만나는 원자</title>
+<meta name="description" content="양성자와 전자로 원자와 이온을 만들고, 화학식을 읽어 분자를 조립하며, 물질을 이루는 원자·분자·이온을 3D로 보는 중학교 과학 수업 자료">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/600.css">
+<style>
+/* 과학관 전시: 색은 완두와 유전자에만, 글과 조작부는 흑백 */
+:root{color-scheme:dark;--room:#08090b;--panel:#121315;--line:rgba(255,255,255,.17);--text:#f3f2ee;--soft:#bfbdb5;--m:#e8705c;--p:#4f9be8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--room)}
+body{margin:0;color:var(--text);font:400 16px/1.6 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+p{margin:0}
+[hidden]{display:none!important}
+.hall{display:flex;flex-direction:column}.panel{order:5}
+body[data-tab=x4] #stage{height:54vh;height:clamp(330px,54svh,620px)}
+.top{padding:16px 20px 0}
+h1{margin:0;font-size:30px;line-height:1.15;font-weight:300;letter-spacing:-.03em}
+#tabs{display:flex;gap:18px;margin-top:8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;color:var(--soft);min-height:44px;border-bottom:2px solid transparent;white-space:nowrap}
+#tabs button[aria-selected=true]{color:#fff;border-color:#fff;font-weight:600}
+#tabs button:hover{color:#fff}
+#stage{position:relative;height:44vh;height:clamp(270px,44svh,460px);overflow:hidden;background:radial-gradient(75% 80% at 50% 46%,#171d20 0,#0c0f11 60%,#08090b 100%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#cv.grab{cursor:grabbing}
+.fluo[data-tab=mito] #stage,.fluo[data-tab=meio] #stage,.fluo[data-tab=both] #stage{background:#000}.fluo[data-tab=mito] #cv,.fluo[data-tab=meio] #cv,.fluo[data-tab=both] #cv{filter:blur(.7px) brightness(1.15) contrast(1.08)}
+.fluo .natural{display:none!important}body:not(.fluo) .glow{display:none!important}
+#bar{position:absolute;left:18px;bottom:8px;pointer-events:none;font-size:14px;line-height:1.3;color:var(--soft)}#bar i{display:block;height:6px;border:solid #e8e6df;border-width:0 1.5px 1.5px;margin-bottom:2px}
+#leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#leads line{stroke:#fff;stroke-opacity:.6}#leads circle{fill:#fff}
+#labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font-size:15px;line-height:1.35;padding:1px 6px;white-space:nowrap;background:rgba(8,9,11,.78);border-radius:6px}
+.vname{position:absolute;pointer-events:none;font-size:15px;line-height:1.35;color:var(--soft)}
+.vname b{display:block;color:#fff;font-weight:600;font-size:16px}
+#split{position:absolute;background:var(--line);pointer-events:none}
+#home{position:absolute;right:14px;top:10px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(8,9,11,.8);border:1px solid rgba(255,255,255,.4);font-size:14px}
+#hint{position:absolute;right:16px;bottom:6px;font-size:14px;color:var(--soft);pointer-events:none}
+.dock{padding:4px 20px 12px;display:grid;gap:8px}
+.time{position:relative}
+#marks{position:relative;height:40px;margin:0 11px}
+#marks button{position:absolute;top:0;height:40px;color:var(--soft);white-space:nowrap;display:flex;justify-content:center;align-items:center;font-size:15px}
+#marks button::before{content:'';position:absolute;left:0;bottom:-15px;width:1px;height:10px;background:rgba(255,255,255,.4)}
+#marks button:first-child::before{display:none}
+#marks button.on{color:#fff;font-weight:600}
+#marks button:hover{color:#fff}
+#marks.zoom button:first-child,#marks.copy button:first-child,#marks.both button:first-child,#marks.none{justify-content:flex-start}
+#marks.zoom button:last-child,#marks.copy button:last-child,#marks.both button:last-child,#marks.meio button:last-child{justify-content:flex-end}
+#round{display:grid;grid-template-columns:1fr 4fr 4fr 1fr;margin:0 11px -8px;font-size:14px;color:var(--soft);text-align:center}
+#round span:nth-child(n+2):nth-child(-n+3){border-bottom:1px solid var(--line);margin:0 5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;display:block;position:relative;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.4)}
+input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.4)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:#fff}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.drive{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.solid,.ghost{min-height:46px;padding:0 18px;border-radius:23px;white-space:nowrap}
+.solid{background:#f3f2ee;color:#111;font-weight:600;min-width:104px}
+.solid:hover{background:#fff}
+.ghost{border:1px solid rgba(255,255,255,.45)}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.ghost:disabled{opacity:.4;cursor:default}
+.pick{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:23px;padding:3px}
+.pick button{color:var(--soft);min-height:40px;padding:0 15px;border-radius:20px;white-space:nowrap}
+.pick button.on{background:#f3f2ee;color:#111;font-weight:600}
+.pick button:not(.on):hover{color:#fff}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap}
+.switch::before{content:'';width:38px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 11px,#d9d7d0 0 7px,transparent 7.5px),#3a3b3e}
+.switch.on::before{background:radial-gradient(circle at 27px 11px,#111 0 7px,transparent 7.5px),#fff}
+.panel{background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:18px}
+#nm{margin:0;font-size:30px;line-height:1.2;font-weight:300;letter-spacing:-.02em}
+#tx{font-size:18px;line-height:1.55;margin-top:6px}
+#more summary,.gen summary{cursor:pointer;width:max-content;list-style:none;margin-top:8px;border-bottom:1px solid var(--soft);line-height:1.5}
+#more summary::-webkit-details-marker,.gen summary::-webkit-details-marker{display:none}
+#more[open] summary{border-color:transparent;color:var(--soft)}
+#more p{color:var(--soft);margin-top:4px}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 14px}
+.facts div{white-space:nowrap}.facts span,.k{display:block;font-size:15px;color:var(--soft)}
+.facts b{font-weight:300;font-size:32px;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts small{font-size:.7em}
+#fNote{grid-column:1/-1;font-size:15px;min-height:24px;color:var(--soft)}
+#gr{display:block;width:100%;max-width:430px;height:auto;overflow:visible}
+#gr text{fill:var(--soft);font-size:14px}
+#gr .gl{stroke:rgba(255,255,255,.1)}#gr .ax{stroke:rgba(255,255,255,.4)}#gr .cu{stroke:rgba(255,255,255,.35);stroke-dasharray:3 4}
+#gr .ln{fill:none;stroke:#fff;stroke-width:2}#gr #dot{fill:#ffe9a8;stroke:#121315;stroke-width:3}
+.key{display:grid;gap:3px;font-size:15px;color:var(--soft)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.key.row{display:flex;flex-wrap:wrap;gap:3px 16px}
+.key i.sq{border-radius:3px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;font-weight:400;padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+thead th{border:0;font-weight:600;font-size:15px}tbody th{color:var(--soft);font-size:15px;white-space:nowrap}td{white-space:nowrap}td.w{white-space:normal}
+td b{font-weight:600}
+.bar{height:6px;background:#2f3a4a;margin-top:5px}.bar i{display:block;height:6px;background:#c0304f}
+.gen p,.fine{font-size:15px;color:var(--soft)}
+#ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ch .ghost{padding:0 8px;white-space:normal;line-height:1.3}
+#ch .right{background:#f3f2ee;color:#111;opacity:1;font-weight:600}#ch .wrong{opacity:1;text-decoration:line-through}
+body:not(.quiz) .qz{display:none!important}
+body.quiz .nq{display:none!important}
+.tools{padding:6px 20px;display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;border-top:1px solid var(--line)}
+.tools .plain{min-height:44px;border-bottom:0;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:5px}
+#no3d{display:none;position:absolute;inset:0;padding:24px;place-content:center;text-align:center;color:var(--soft)}
+.no3d #no3d{display:grid}.no3d #quiz,.no3d #sLab{display:none}.no3d #hint{display:none}
+.wall{border-top:1px solid var(--line);padding:40px 20px;max-width:1240px;margin:0 auto;display:grid;gap:22px}
+.wall h2{margin:0;font-size:30px;font-weight:300;line-height:1.25;letter-spacing:-.02em}
+.cols{display:grid;gap:22px 44px}.cols h3{margin:0 0 6px;font-size:17px;font-weight:600}.cols p{color:#dddbd3}
+.teacher summary{cursor:pointer;font-size:18px;padding:8px 0}
+.teacher .cols{padding-top:14px}
+footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--soft)}
+.madeby{width:max-content;margin:20px auto 26px;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+.madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+.madeby b{font-weight:700}
+@media print{.madeby{display:none}}
+@media (max-width:460px){#full{display:none}body.quiz .tools{display:none}.tools{gap:0 18px}.switch{gap:8px;font-size:15px}.drive{gap:8px}.dock .solid,.dock .ghost{padding:0 14px}.dock .solid{min-width:88px}#tabs{gap:0;justify-content:space-between}#tabs button{font-size:15px}#marks.meio button{font-size:14px}#marks.both button,#marks.copy button{font-size:14px}.tag{font-size:14px}}
+@media (max-width:359px){#tabs{gap:12px;justify-content:flex-start}.solid,.ghost{padding:0 13px}.solid{min-width:90px}#marks button{font-size:14px}#marks.meio button,#marks.both button{font-size:13px}.pick button{padding:0 11px}}
+@media (min-width:700px){.top,.dock{padding-inline:32px}.panel{padding-inline:32px}.tools{padding-inline:32px}.wall{padding:56px 40px}.cols{grid-template-columns:repeat(3,1fr)}footer{padding-inline:40px}h1{font-size:36px}}
+/* 넓은 화면: 왼쪽은 세포, 오른쪽은 설명 */
+@media (min-width:1000px) and (min-height:560px){
+  .hall{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,460px);grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100svh;min-height:640px}
+  .top{display:flex;align-items:flex-end;gap:44px;padding-top:14px;border-bottom:1px solid var(--line)}h1{padding-bottom:9px}#tabs{border:0;gap:28px;margin:0 0 -1px}
+  .top{grid-column:1/-1}#stage,body[data-tab=x4] #stage,body[data-tab=x2] #stage{grid-row:2;height:auto}.dock{grid-row:3}.panel{grid-column:2;grid-row:2/4;overflow:auto;padding:24px 28px}.tools{grid-column:1/-1;grid-row:4}
+  .time{display:grid}
+}
+@media (min-width:1500px) and (min-height:800px){#nm{font-size:38px}#tx{font-size:21px}#marks button,.tag,.vname{font-size:17px}.facts b{font-size:40px}.fine,.key,.gen p,#fNote,.facts span,.k,thead th,tbody th{font-size:18px}.solid,.ghost,.pick,.switch,.plain,td,#tabs,#more{font-size:18px}}
+@media (min-width:1000px) and (min-height:560px) and (max-height:830px){.panel{gap:12px;padding-block:16px}#nm{font-size:27px}#tx{font-size:17px}}
+/* 가로로 든 휴대폰: 왼쪽은 세포, 오른쪽은 조작과 설명 */
+@media (min-width:600px) and (max-height:480px){
+  .hall{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,auto) auto 1fr}
+  .top{grid-column:1/-1;display:flex;align-items:flex-end;gap:24px;padding:4px 20px 0;border-bottom:1px solid var(--line)}h1{font-size:22px;padding-bottom:9px;white-space:nowrap}#tabs{border:0;margin:0 0 -1px;gap:18px}#tabs button{font-size:15px;min-height:42px}
+  #stage,body[data-tab=x4] #stage,body[data-tab=x2] #stage{grid-column:1;grid-row:2/5;height:calc(100vh - 47px);height:calc(100svh - 47px);position:sticky;top:0;align-self:start}
+  .dock,.panel,.tools{grid-column:2;padding-inline:16px}.dock .solid,.dock .ghost{padding:0 14px;min-width:0}#marks button,#marks.meio button{font-size:13px}.tools{gap:0 16px}#full{display:none}
+}
+
+#tx{min-height:3.1em}#pred{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#pred .ghost{white-space:normal;line-height:1.3;padding:6px 10px}#pred .on{background:#f3f2ee;color:#111;font-weight:600}#fb b{font-weight:600}
+body[data-tab=x2] #stage{height:52vh;height:clamp(320px,50svh,600px)}body[data-tab=x2] #cv{cursor:pointer}.par{display:inline-flex;align-items:center;gap:10px}.par b{font-weight:400;font-size:20px}.dock [data-n]{min-width:0}
+.tag{background:none;padding:0 4px;font-size:16px;font-weight:600;text-shadow:0 0 4px #08090b,0 0 4px #08090b,0 0 2px #08090b;will-change:transform}
+.tag{white-space:pre;text-align:center}.tag.big{font-size:22px;font-weight:600}
+.two{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.two .k{margin-right:-4px}
+.pick button{padding:0 13px}
+#marks button{font-size:16px}
+#res td b{font-size:20px}#res small{color:var(--soft)}#res th{white-space:nowrap}#res td{white-space:normal}
+.big{font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.25;font-variant-numeric:tabular-nums}
+#bars{display:grid;gap:10px}#bars div{display:grid;grid-template-columns:1fr auto 4em;gap:2px 10px;font-size:16px}#bars b{font-weight:600;font-variant-numeric:tabular-nums}#bars em{font-style:normal;color:var(--soft);text-align:right;grid-row:1;grid-column:3;font-variant-numeric:tabular-nums}
+#bars i{grid-column:1/-1;position:relative;display:block;height:8px;background:#2a2d31}#bars u{position:absolute;inset:0 auto 0 0;background:#e3bf58}#bars s{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff}
+#ln{display:block;width:100%;max-width:430px;height:auto;overflow:visible}#ln text{fill:var(--soft);font-size:14px}#ln .ax{stroke:rgba(255,255,255,.4)}#ln .ex{stroke:#fff;stroke-opacity:.6;stroke-dasharray:4 4}#ln .ln{fill:none;stroke:#e3bf58;stroke-width:2}#ln circle{fill:#e3bf58}
+body[data-tab=quiz] #nm{font-size:21px;font-weight:400;line-height:1.45;letter-spacing:-.01em}body[data-tab=quiz] #tx:empty{display:none}
+a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+@media (max-width:460px){.pick button{padding:0 11px}.tag{font-size:15px}.tag.big{font-size:19px}body[data-tab=quiz] .tools{display:none}#marks button{font-size:15px}}
+@media (min-width:1500px) and (min-height:800px){.tag{font-size:21px}.tag.big{font-size:28px}#bars div{font-size:19px}}
+@media (min-width:600px) and (max-height:480px){.dock .pick button{padding:0 9px;font-size:15px}.dock [data-n]{padding:0 11px!important}}
+@media (min-width:1000px) and (min-height:560px){body[data-tab=x2] #stage{height:auto}}
+@media (min-width:600px) and (max-height:480px){body[data-tab=x2] #stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}}
+body[data-tab=x2] .tag{font-size:14px;line-height:1.25}@media (min-width:1500px){body[data-tab=x2] .tag{font-size:18px}}
+body:not(.bed) .onbed,body.bed .nobed{display:none!important}.dotc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+body.bed #stage{background:#1d1510}body[data-tab=x2] #stage{background:#2c1d13}body[data-tab=x2] #stage::after,body.bed #stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 75% at 50% 48%,transparent 45%,rgba(0,0,0,.55))}#hint{z-index:1}#hint{color:#fff;background:rgba(8,9,11,.78);padding:4px 10px;border-radius:8px}body[data-tab=x2] .tag{text-shadow:0 0 4px #000,0 0 3px #000,0 1px 2px #000}
+@media (max-width:460px){#tabs button{font-size:14.5px}}
+@media (max-width:359px),(max-height:480px){.par{gap:5px}.par .pick button{padding:0 7px!important;min-width:34px}}
+#tell{display:none}#slot:empty{display:none}
+@media (max-width:999px) and (min-height:481px){
+  .top{padding-top:10px}h1{font-size:24px}#tabs{margin-top:2px}
+  #stage{height:35vh;height:clamp(215px,35svh,460px)}body[data-tab=x1] #stage{height:42vh;height:clamp(240px,42svh,480px)}body[data-tab=x3] #stage{height:37vh;height:clamp(225px,37svh,470px)}body[data-tab=x2] #stage{height:45vh;height:clamp(270px,45svh,560px)}body.bed #stage{height:42svh}
+  #tell{display:block;padding:8px 20px 6px}#tell #tx{font-size:16px;line-height:1.45;margin:0;min-height:4.35em}#tell #nm{display:none}body.bed #tell #nm,body[data-tab=quiz] #tell #nm{display:block;margin:4px 0 6px}body.bed #tell #tx,body[data-tab=quiz] #tell #tx{min-height:0}#tell #fb{margin-top:4px;font-size:15px}#capM{line-height:1.45;min-height:1.5em}#capM b{font-size:22px;font-weight:400;margin-right:8px;white-space:nowrap}
+  .dock{padding-top:2px;gap:6px}body.pred .pickrow{display:none}#slot #pq{font-size:14px}#slot #pred{margin-top:2px}#slot #pred .ghost{min-height:42px;font-size:15px;padding:4px 6px}#slot #go:not(:has(button:not([hidden]))){display:none}#slot{display:grid;gap:6px}#slot:not(:has(>:not([hidden]):not(#go),#go button:not([hidden]))){display:none}.dock .time{order:1}.dock .drive.nobed{order:2}.dock .pickrow{order:3}.panel>div:not(:has(>:not([hidden]))){display:none}#res tr:first-child>*{border-top:0}
+  body[data-tab=quiz] .panel{padding-top:4px;background:none}
+}
+@media (max-width:389px){.par{gap:6px}.par .pick button{padding:0 8px}}
+
+/* 살아있는 지구 */
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#clk:empty{display:none}#clk{background:rgba(8,9,11,.66);padding:3px 10px;border-radius:9px;white-space:pre-line;line-height:1.4;position:absolute;left:16px;top:10px;font-size:18px;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 0 4px #000}
+#stage{height:50vh;height:clamp(300px,50svh,560px)}#sg{display:block;width:100%;height:92px}.sg p{display:flex;justify-content:space-between;gap:10px}
+#sR,#fS{width:auto}#sR td,#fS td{white-space:normal}#sR th,#fS th{padding-right:24px}#fS b{font-size:20px}
+#vg{display:block;width:100%;max-width:460px;height:auto;overflow:visible}#vg text{fill:var(--soft);font-size:13px}#vg .gl{stroke:rgba(255,255,255,.1)}#vg .ax{stroke:rgba(255,255,255,.4)}#vg .bd{stroke:rgba(255,255,255,.35);stroke-dasharray:3 4}#vg .lp{fill:none;stroke:#fff;stroke-width:2}#vg .ls{fill:none;stroke:#58c4ff;stroke-width:2}#vg .cur{stroke:#ffd24a;stroke-width:1.5}#vg .tp{fill:#fff}#vg .ts{fill:#58c4ff}#vg .ly{font-size:14px}
+#dF{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 18px}#dF b.s{font-size:21px;font-weight:400;line-height:1.5}
+.ct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.ct .k{min-width:52px}.off{opacity:.45}.rgw{display:grid;grid-template-columns:1fr auto;align-items:baseline}.rgw input{grid-column:1/-1}.rgw b{font-weight:400;font-variant-numeric:tabular-nums}
+.key i.di{border-radius:1px;transform:rotate(45deg) scale(.8)}.key i.no{background:none!important;border:1.5px solid #777}.key i.xx{background:none!important}.key i.xx::before{content:'×';color:#ff7a5c;font-style:normal;font-weight:700;font-size:20px;line-height:12px;display:block;margin-top:-1px}
+body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-weight:600}body.port #cv{cursor:default}@media (min-width:1500px) and (min-height:800px){body.port .tag{font-size:20px!important}}body.port .tag{font-size:15px;background:rgba(8,9,11,.62);padding:2px 10px;border-radius:12px}body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order:1!important}.dock>.drive{order:2!important}
+@media (min-width:1000px) and (min-height:560px){#stage{height:auto}}
+@media (min-width:600px) and (max-height:480px){#stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}#sg{height:74px}}
+@media (max-width:999px) and (min-height:481px){#stage{height:46vh;height:clamp(270px,46svh,560px)}body[data-tab=x5] #stage{height:32vh;height:clamp(200px,32svh,420px)}body.room[data-tab=wave] #stage{height:43vh;height:clamp(250px,43svh,520px)}.dock>.wmr{order:3}body[data-tab=x7] #stage{height:44vh;height:clamp(270px,44svh,540px)}body[data-tab=quiz] #stage{height:36vh;height:clamp(220px,36svh,440px)}#tell #tx{min-height:2.9em}#clk{font-size:16px;left:14px;top:6px}#marks button{font-size:14px}body[data-tab=x7] #tell #tx{min-height:4.35em}.ct .pick button{padding:0 12px}}
+@media (min-width:1500px) and (min-height:800px){#sg{height:120px}#clk{font-size:22px}#dF b.s{font-size:26px}}
+/* 세로로 든 태블릿 */
+@media (min-width:700px) and (max-width:999px) and (min-height:481px){#tell,#cap:not([hidden]),#capW:not([hidden]){padding-inline:32px!important}#tell #tx,#cap #tx,#capW #wTxt{font-size:19px;min-height:2.9em}}
+/* 가로로 든 휴대폰: 설명을 단추 바로 아래에 */
+@media (min-width:600px) and (max-height:480px){.panel{order:0;padding-top:8px;gap:12px}.tools{order:6}#nm{font-size:19px;font-weight:600}#tx{font-size:16px;line-height:1.45;min-height:0;margin-top:2px}.dock{gap:4px;padding-bottom:6px}}
+
+/* 만나는 원자 */
+.tag.big{font-size:24px}.tag.dk{color:#222;text-shadow:none}#gB{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:16px}#gB>span:first-child{color:var(--soft)}#gB #gT{font-weight:600}#gB.ok #gT::after{content:' ✓';color:#8fe08f}#gN{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.45);font-size:15px}
+.stp{display:flex;flex-wrap:wrap;gap:8px 22px}.stp>div{display:grid;grid-template-columns:auto 46px 3.2em 46px;align-items:center;gap:6px}.stp button{height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.45);font-size:24px;line-height:1}.stp button:disabled{opacity:.35}.stp b{text-align:center;font-weight:400;font-size:20px;font-variant-numeric:tabular-nums}.stp i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+#pt{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:440px}#pt span{text-align:center;font-size:13px;color:var(--soft)}#pt button{position:relative;height:44px;border-radius:6px;background:#26282c;font-size:18px;padding-top:9px}#pt button i{position:absolute;left:5px;top:1px;font-style:normal;font-size:11px;color:var(--soft)}#pt button.sib{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}#pt button.on{background:#f3f2ee;color:#111;font-weight:600}#pt button.on i{color:#444}#pt button:hover:not(.on){background:#383b40}
+#pair svg{display:block;width:100%;max-width:440px;height:auto}.f{font-size:22px;font-weight:600}sup{font-size:.62em;line-height:0;vertical-align:.55em}sub{font-size:.68em;line-height:0;vertical-align:-.22em}#aT td,#iT td,#mT td,#oT td{white-space:normal}#mF{font-size:44px;line-height:1.15;font-weight:300;min-height:50px}#mF.sm{font-size:24px}
+#els{display:flex;flex-wrap:wrap;gap:8px}#els button{position:relative;min-width:56px;height:48px;padding:0 12px;border-radius:24px;border:1px solid rgba(255,255,255,.45);font-size:18px;font-weight:600}#els i{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}#els em:not(:empty){position:absolute;right:-4px;top:-7px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#111;font:600 14px/22px 'IBM Plex Sans KR',sans-serif}
+#ms{display:flex;flex-wrap:wrap;gap:8px}#ms .ghost{min-height:40px;padding:0 13px;font-size:15px;border-color:rgba(255,255,255,.28)}#ms .on{background:#f3f2ee;color:#111;font-weight:600}#ms .dn::after{content:' ✓';color:#8fe08f}#ms .on.dn::after{color:#24752b}
+@media (max-width:999px) and (min-height:481px){#stage{height:42vh;height:clamp(240px,42svh,560px)}body[data-tab=mol] #stage{height:38vh;height:clamp(225px,38svh,520px)}body[data-tab=ion] #stage{height:38vh;height:clamp(225px,38svh,520px)}#tell{display:flex;flex-direction:column-reverse;gap:6px}#tell #tx{min-height:2.9em}body[data-tab=ion] #tell #tx,body[data-tab=atom] #tell #tx{min-height:4.35em}}
+@media (min-width:700px) and (max-width:999px) and (min-height:481px){body #tell #tx{min-height:2.9em!important}}
+@media (max-width:460px){.stp{gap:6px}.stp>div{width:100%;grid-template-columns:1fr 54px 3.4em 54px}#els{gap:6px}#els button{min-width:0;flex:1;padding:0 6px}#els i{margin-right:4px}.tag{font-size:14px}.tag.big{font-size:20px}}
+@media (min-width:1500px) and (min-height:800px){#pt button{height:54px;font-size:22px}#gB{font-size:19px}.tag.big{font-size:32px}#mF{font-size:58px}}
+</style>
+</head>
+<body>
+<main class="hall">
+  <header class="top">
+    <h1>만나는 원자</h1>
+    <div id="tabs" role="tablist" aria-label="보기">
+      <button role="tab" data-t="atom">원자</button><button role="tab" data-t="ion">이온</button><button role="tab" data-t="mol">분자</button><button role="tab" data-t="inside">물질 속</button><button role="tab" data-t="quiz">맞혀 보기</button>
+    </div>
+  </header>
+  <section id="stage" role="tabpanel" aria-label="3D 모형">
+    <canvas id="cv" role="img"></canvas><canvas id="ov" aria-hidden="true"></canvas><div id="labs" aria-hidden="true"></div>
+    <p id="clk" aria-hidden="true"></p><p id="hint"></p><button id="home" hidden>처음 방향</button>
+    <p id="no3d">이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 사파리 최신판으로 열어 주세요. 설명과 표는 볼 수 있어요.</p>
+  </section>
+  <div id="tell" aria-live="polite"></div>
+  <section class="dock" data-for="atom ion mol inside" aria-label="조작">
+    <div class="stp" data-for="atom"><div role="group" aria-label="양성자"><span><i style="background:#ea5d48"></i>양성자</span><button id="pM" aria-label="양성자 하나 빼기">−</button><b id="nP"></b><button id="pP" aria-label="양성자 하나 넣기">+</button></div><div role="group" aria-label="전자"><span><i style="background:#58b9ff"></i>전자</span><button id="eM" aria-label="전자 하나 빼기">−</button><b id="nE"></b><button id="eP" aria-label="전자 하나 넣기">+</button></div></div>
+    <div class="ct" data-for="ion"><div class="pick" id="cs" role="group" aria-label="만들 물질"><button data-v="NaCl">소금</button><button data-v="MgO">산화 마그네슘</button><button data-v="CaCl2">염화 칼슘</button></div></div>
+    <div class="ct" data-for="inside"><div class="pick" id="ob" role="group" aria-label="확대할 물질"><button data-v="salt">소금</button><button data-v="water">물</button><button data-v="Cu">구리</button><button data-v="He">헬륨 풍선</button></div></div>
+    <div class="time" data-for="ion inside"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
+    <div class="drive" data-for="ion inside"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
+    <div id="els" data-for="mol" role="group" aria-label="담을 원자"></div>
+    <div class="drive" data-for="mol"><button class="solid" id="mMore" hidden>분자 하나 더</button><button class="ghost" id="mDel">하나 빼기</button><button class="ghost" id="mClr">비우기</button></div>
+  </section>
+  <aside class="panel">
+    <div data-for="atom mol"><div id="gB" data-for="atom mol"><span>만들어 보기</span><span id="gT"></span><button id="gN" hidden>다음</button></div></div>
+    <div data-for="atom ion mol inside quiz" aria-live="polite"><div id="txt"><h2 id="nm"></h2><p id="tx"></p></div><details id="more" data-for="atom ion mol inside"><summary>더 알아보기</summary><p id="mt"></p></details></div>
+    <div data-for="quiz" id="ch" role="group" aria-label="고를 답"></div>
+    <div data-for="quiz" class="drive"><button class="solid" id="qnext" hidden>다음 문제</button><span class="fine" id="qn"></span></div>
+    <div data-for="atom"><p class="k">양성자와 전자를 하나씩 짝지으면</p><div id="pair"></div><table id="aT"></table></div>
+    <div data-for="atom"><p class="k" style="margin-bottom:6px">주기율표에서 고르기 (원소 20가지)</p><div id="pt" role="group" aria-label="주기율표"></div><p class="fine" id="ptN" style="margin-top:8px"></p><p class="fine" id="aW"></p></div>
+    <div data-for="ion"><table id="iT"></table><p id="iF" hidden style="margin-top:10px"></p></div>
+    <div data-for="mol"><p id="mF"></p><table id="mT"></table><p class="fine" id="mW" style="margin-top:8px"></p></div>
+    <div data-for="mol"><p class="k" style="margin-bottom:8px">만들 분자 고르기</p><div id="ms" role="group" aria-label="만들 분자"></div><p class="fine" id="mD" style="margin-top:8px"></p></div>
+    <div data-for="inside"><table id="oT"></table></div>
+  </aside>
+  <div class="tools">
+    <button class="switch on" id="sLab" aria-pressed="true" data-for="atom ion mol inside">이름표</button><button class="switch" id="sSlow" aria-pressed="false" data-for="ion inside">천천히</button><button class="switch" id="sFill" aria-pressed="false" data-for="mol">공 모형</button><button class="plain" id="full">크게 보기</button>
+  </div>
+</main>
+<section class="wall">
+  <h2>헷갈리기 쉬운 것</h2>
+  <div class="cols">
+    <div><h3>전자를 잃으면 왜 (+)가 될까요?</h3><p>전자는 (−)전하를 띠어요. (−)가 빠져나가면 (+)인 양성자가 더 많이 남아서 (+)전하를 띠어요.</p></div>
+    <div><h3>이온이 되면 다른 원소가 될까요?</h3><p>아니에요. 원소의 종류는 양성자의 수로 정해져요. 전자가 드나들어도 나트륨은 나트륨이에요.</p></div>
+    <div><h3>소금도 분자일까요?</h3><p>아니에요. 소금은 나트륨 이온과 염화 이온이 끝없이 이어진 물질이에요. NaCl은 두 이온의 수가 1 : 1이라는 뜻이에요.</p></div>
+  </div>
+  <details class="teacher"><summary>선생님을 위한 안내</summary><div class="cols">
+    <div><h3>성취기준</h3><p>[9과11-01] 원소와 화합물을 화학식으로 나타내기: ‘분자’<br>[9과11-02] 원자를 이루는 입자와 원소의 종류: ‘원자’<br>[9과11-03] 주기율표와 성질이 비슷한 원소: ‘원자’의 주기율표<br>[9과11-04] 원자·분자·이온, 이온의 전하: ‘이온’, ‘물질 속’</p></div>
+    <div><h3>수업에서 쓰기</h3><p>‘원자’에서 전자만 바꿔 보게 하고 “원소 이름도 바뀌었나요?”라고 물어보세요. ‘분자’에서는 CO와 CO₂, H₂O와 H₂O₂를 이어 만들고 숫자 하나로 다른 물질이 된다는 점을 이야기해 보세요. ‘분자 하나 더’를 누르면 앞의 숫자와 작은 숫자의 차이를 볼 수 있어요. 끝으로 ‘물질 속’에서 네 물질을 확대해 표를 채우게 하면 좋아요.</p></div>
+    <div><h3>모형의 한계</h3><p>원자핵은 아주 크게 그렸어요. 원자가 운동장만 하다면 핵은 구슬보다 작아요. 전자가 도는 고리도 알아보기 쉽게 그린 것이에요. 입자의 색은 구별하려고 칠했어요. 중성자는 가장 흔한 수로 넣었고, 질량수와 동위 원소는 교육과정에 따라 다루지 않아요. 결정과 분자의 모양은 알려진 거리와 각도로 그렸어요. 고리마다 든 전자의 수와 이온이 되는 까닭은 중학교 수준을 넘어요.</p></div>
+  </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #atom, #ion, #mol, #inside, #quiz를 붙이면 그 화면이 바로 열려요.</p></details>
+</section>
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
+<noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
+<script src="meeting_atoms/app.js?v=1" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+</body>
+</html>
