@@ -308,6 +308,13 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:13px;color:v
     const x = (Math.sin(-0.833 * D2R) - Math.sin(lat * D2R) * Math.sin(d * D2R)) / (Math.cos(lat * D2R) * Math.cos(d * D2R));
     return x <= -1 ? 180 : x >= 1 ? 0 : Math.acos(x) / D2R;
   }
+  // 오늘 해 뜸·남중·해 짐(기기 시각, 분). 적위와 균시차를 그 순간의 값으로 다시 구한다
+  function sunTimes() {
+    const n = new Date(), off = -n.getTimezoneOffset(), day0 = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - off * 60000;
+    const at = k => { let m = 720 + off - S.loc.lon * 4, h = 0; for (let i = 0; i < 4; i++) { const q = sunAt(day0 + m * 60000); h = riseH(S.lat, q.dec); m = 720 + k * h * 4 + off - S.loc.lon * 4 - q.eot; } return { m, h }; };
+    const no = at(0), r = at(-1), s = at(1);
+    return { rise: r.m, noon: no.m, set: s.m, h: no.h, dec: sunAt(day0 + no.m * 60000).dec };
+  }
   const noonAlt = (lat, d) => 90 - Math.abs(lat - d);
   function dayLen(lat, d) {
     const x = -Math.tan(lat * D2R) * Math.tan(d * D2R);
@@ -332,7 +339,7 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:13px;color:v
   }
   function seasonText(L) {
     if (S.tilt === 0) return '계절 변화 없음';
-    const i = Math.round(L / 90) % 4;
+    const i = L >= 340 || L < 71 ? 0 : L < 159 ? 1 : L < 249 ? 2 : 3;   // 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울
     const n = ['봄', '여름', '가을', '겨울'][i], s = ['가을', '겨울', '봄', '여름'][i];
     return '북반구 ' + n + ' · 남반구 ' + s;
   }
@@ -494,6 +501,20 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:13px;color:v
     g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = 1.2;
     g.beginPath(); g.ellipse(cx, cy, R, R * SA, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
 
+    const labs = [];    // 앞선 글자가 자리를 먼저 잡고, 겹치면 조금씩 비켜 보고, 그래도 겹치면 쓰지 않는다
+    const lab = (rank, t, x, y, font, col, moves) => labs.push({ rank, t, x, y, font, col, moves: moves || [], a: g.globalAlpha });
+    const putLabs = () => {
+      const used = []; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(8,9,11,.85)';
+      for (const q of labs.sort((a, b) => a.rank - b.rank)) {
+        g.font = q.font; const w = g.measureText(q.t).width / 2 + 2, h = parseFloat(/([\d.]+)px/.exec(q.font)[1]) * 0.55;
+        for (const [mx, my] of [[0, 0], ...q.moves]) {
+          const x = Math.max(w + 4, Math.min(W - w - 4, q.x + mx)), y = q.y + my;
+          if (used.some(u => Math.abs(u[0] - x) < u[2] + w && Math.abs(u[1] - y) < u[3] + h)) continue;
+          used.push([x, y, w, h]); g.globalAlpha = q.a; g.strokeText(q.t, x, y); g.fillStyle = q.col; g.fillText(q.t, x, y); break;
+        }
+      }
+      g.globalAlpha = 1;
+    };
     let midAt = null;   // 한밤중 별자리 이름은 지구보다 나중에(위에) 그린다
     // 2단계: 황도 12궁 고리. 황경 λ 방향 = 태양에서 -earthPos(λ) 쪽
     if (S.stars) {
@@ -526,11 +547,12 @@ footer{max-width:1240px;margin:0 auto;padding:22px 20px 0;font-size:13px;color:v
         const a = axisVec(), ax = dot(a, VX) * ge * 1.6, ay = -dot(a, VU) * ge * 1.6;
         g.strokeStyle = '#fff'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(p.x - ax, p.y - ay); g.lineTo(p.x + ax, p.y + ay); g.stroke(); g.globalAlpha = 1;
       }
-      if (near || S.stars) continue;
+      const eq = P(earthPos(S.L)), ny = p.y + (Math.abs(dx) > Math.abs(dy) || dy > 0 ? 1 : -1) * (ge * 1.6 + 16);
+      if (near || S.stars || Math.hypot(p.x - eq.x, ny - eq.y) < er * 1.05) continue;   // 지구 위에 겹치는 이름은 잠시 숨긴다
       const below = Math.abs(dx) > Math.abs(dy);
       g.globalAlpha = faint;
       g.fillStyle = near ? '#f3f2ee' : '#bfbdb5';
-g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.globalAlpha = 1;
+      const sd = below || dy > 0 ? 1 : -1; lab(6, nme, p.x, p.y + sd * (ge * 1.6 + 16), '600 17px ' + FONT, near ? '#f3f2ee' : '#bfbdb5', [[0, sd * 16], [dx > 0 ? 30 : -30, 0]]); g.globalAlpha = 1;
     }
     const E = earthPos(S.L), ep = P(E);
     const drawSun = () => {
@@ -567,8 +589,8 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
       g.beginPath(); g.moveTo(ep.x + ax * er, ep.y + ay * er); g.lineTo(ep.x + ax * Lx, ep.y + ay * Lx);
       g.moveTo(ep.x - ax / al * er, ep.y - ay / al * er); g.lineTo(ep.x - ax * Lx, ep.y - ay * Lx); g.stroke();
       g.fillStyle = '#f3f2ee'; g.font = '600 16px ' + FONT;
-      g.font = '400 14px ' + FONT; if (!S.stars) g.fillText('북극', Math.min(W - 18, ep.x + ax * Lx + 26), ep.y + ay * Lx - 10);
-      if (S.tilt > 0 && !S.stars && !S.dist) { g.fillStyle = '#ffffff'; g.font = '600 17px ' + FONT; g.fillText(tiltText(), ep.x - ax * er * 0.8, ep.y + CA * Lx + 14); }
+      g.font = '400 14px ' + FONT; if (!S.stars) lab(3, '북극', ep.x + ax * Lx + 26, ep.y + ay * Lx - 10, '400 14px ' + FONT, '#f3f2ee', [[0, -14], [-26, -8], [14, 6]]);
+      if (S.tilt > 0 && !S.stars && !S.dist) { g.fillStyle = '#ffffff'; g.font = '600 17px ' + FONT; lab(5, tiltText(), ep.x - ax * er * 0.8, ep.y + CA * Lx + 14, '600 17px ' + FONT, '#fff', [[0, 14], [-20, 6]]); }
 
       // 우리 동네 점
       const sv = norm([-E[0], 0, -E[2]]);
@@ -602,7 +624,7 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
       for (const d of [NS, EW]) { const [x1, y1] = at(d, PR), [x2, y2] = at(d, -PR); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
       g.font = '600 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(5,8,22,.9)';
       if (!S.stars) for (const [d, k, t, col] of [[NS, 1, '북', '#ffffff'], [NS, -1, '남', '#f3f2ee'], [EW, 1, '동', '#ffc857'], [EW, -1, '서', '#f3f2ee']]) {
-        let [x, y] = at(d, k * PR * 1.32), lab = t;
+        let [x, y] = at(d, k * PR * 1.32), name = t;
         const D = d.map(q => q * k), fx = dot(D, VX), fy = -dot(D, VU);
         if (d === EW && Math.hypot(fx, fy) < 0.6) {
           // 그 방향이 화면 안쪽으로 누워 보이면 북남 선과 직각으로 비켜 놓고 앞/뒤를 붙인다(지표 그림의 '동(뒤)'와 같은 방식)
@@ -610,10 +632,9 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
           let px = -ny / nl, py = nx / nl;
           if (px * fx + py * fy < 0) { px = -px; py = -py; }
           x = tx + px * er * 0.8; y = ty + py * er * 0.8;
-          lab = t + (dot(D, VC) > 0 ? '(앞)' : '(뒤)');
+          name = t + (dot(D, VC) > 0 ? '(앞)' : '(뒤)');
         }
-        x = Math.max(16, Math.min(W - 16, x));
-        g.strokeText(lab, x, y); g.fillStyle = col; g.fillText(lab, x, y);
+        lab(d === NS ? 1 : 2, name, x, y, '600 13px ' + FONT, col, d === NS ? [] : [[0, -13], [0, 13], [-15, 0], [15, 0]]);
       }
       const [bx0, by0] = S2(p), [hx, hy] = S2(p.map(q => q * 1.38));
       g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(bx0, by0); g.lineTo(hx, hy); g.stroke();
@@ -638,12 +659,13 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
         g.lineWidth = 4; g.strokeStyle = 'rgba(8,9,11,.9)'; g.beginPath(); g.arc(p.x, p.y, 6, 0, 7); g.stroke();
         g.strokeStyle = '#ff9a5c'; g.lineWidth = 2; g.stroke();
         if (S.stars) continue;
-        const w = g.measureText(t).width / 2, x = Math.max(left + w + 8, Math.min(W - w - 10, p.x)), y = cy + (p.y > cy ? 1 : -1) * er * 2.15;
-        g.beginPath(); g.moveTo(p.x, p.y + (p.y > cy ? 7 : -7)); g.lineTo(p.x, y - (p.y > cy ? 13 : -13)); g.lineWidth = 1; g.stroke();
-        g.lineWidth = 4; g.strokeStyle = 'rgba(8,9,11,.9)'; g.textAlign = 'center'; g.strokeText(t, x, y); g.fillStyle = '#ff9a5c'; g.fillText(t, x, y);
+        const w = g.measureText(t).width / 2, x = Math.max(left + w + 8, Math.min(W - w - 10, p.x)), sd0 = p.y > cy ? 1 : -1, sd = Math.hypot(x - ep.x, cy + sd0 * er * 2.15 - ep.y) < er * 1.8 ? -sd0 : sd0, y = cy + sd * er * 2.15;   // 지구가 그 자리에 오면 반대쪽에
+        g.beginPath(); g.moveTo(p.x, p.y + sd * 7); g.lineTo(p.x, y - sd * 13); g.lineWidth = 1; g.stroke();
+        lab(0, t, x, y, '400 16px ' + FONT, '#ff9a5c');
       }
     }
 
+    putLabs();
     if (midAt) {
       const [t, x, y] = midAt; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,9,11,.9)'; g.fillStyle = '#fff';
       g.font = '600 17px ' + FONT; g.strokeText(t, x, y); g.fillText(t, x, y);
@@ -785,7 +807,7 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
     g.font = '400 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (S.tilt > 0) for (const [dd, n] of [[S.tilt, '하지'], [0, '춘분·추분'], [-S.tilt, '동지']]) {
       path(dd, 'rgba(232,236,247,.28)', 1.2);
-      const lv = sunHz(dd, -28); if (S.lat > 0 && lv[2] > 0.02) { const [x, y] = P(lv); g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'left'; g.fillText(n, x + 8, y - 9); g.textAlign = 'center'; }
+      const low = dd < 0, lv = sunHz(dd, low ? -12 : -28); if (S.lat > 0 && lv[2] > 0.02) { const [x, y] = P(lv); g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'left'; g.fillText(n, x + 8, y + (low ? 15 : -9)); g.textAlign = 'center'; }
     }
     path(d, '#ffffff', 2.6);
     const x0 = -Math.tan(S.lat * D2R) * Math.tan(d * D2R);
@@ -871,7 +893,9 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
     g.textAlign = 'center';
     for (const [q, t, dy] of [[[0, 1.1, 0], '북쪽', 16], [[0, -1.1, 0], '남쪽', 16]]) { const [x, y] = P(q); g.fillText(t, Math.max(18, Math.min(split - 18, x)), y + dy); }
     g.textAlign = 'right';   // 동·서 글자는 지점 왼쪽에(해 뜸·해 짐 글자와 겹치지 않게)
-    for (const [q, t, dy] of [[[1.04, 0, 0], '동(뒤)', -9], [[-1.04, 0, 0], '서(앞)', 6]]) { const [x, y] = P(q); g.fillText(t, x - 14, y + dy); }
+    for (const [q, t, dy] of [[[1.04, 0, 0], '동(뒤)', -9], [[-1.04, 0, 0], '서(앞)', 6]]) { const [x, y] = P(q);
+      const e = Math.abs(x0) < 1 ? P(sunHz(d, Math.acos(x0) / D2R * (dy < 0 ? -1 : 1)))[0] : 0, right = e < ox - 20 && e > ox - 72;   // 해 뜸·해 짐 글자가 왼쪽에 바짝 오면 오른쪽에
+      g.textAlign = right ? 'left' : 'right'; g.fillText(t, x + (right ? 14 : -14), y + dy); }
     cap(S.spin || S.now ? hourText(S.H) + ' · ' + (up ? dirName(v) + ' · 지금 고도 ' + nowAlt.toFixed(1) + '°' : '해가 진 뒤(밤)') : '흰 선: 오늘 태양의 길 · 노란 부채꼴: 남중 고도');
   }
 
@@ -905,26 +929,26 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
   // ---------- 화면 갱신 ----------
   const $ = id => document.getElementById(id);
   // v0.5 지금 모드 정보 줄
-  function renderNow(d, alt) {
+  function renderNow(d, alt, st) {
     $('nowBar').hidden = !S.now; $('panelB').classList.toggle('now', S.now);
     if (!S.now) return;
     const t = new Date(), pad = n => String(n).padStart(2, '0');
     const mine = S.loc !== SCHOOL;
     $('nowWhere').innerHTML = '<b>' + S.loc.name + ' 기준</b> (' + latLab(S.loc.lat) + ', ' + Math.abs(S.loc.lon).toFixed(2) + '°' + (S.loc.lon >= 0 ? 'E' : 'W') + ')';
     $('nowClock').textContent = '기기 시각 ' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' (시계가 다르면 값도 달라져요)';
-    const h0 = riseH(S.lat, d), v = sunHz(d, S.H), nowAlt = Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R;
-    const c = h => { const m = clockOfH(h); return pad(Math.floor(m / 60)) + ':' + pad(Math.floor(m % 60)); };
+    const h0 = st.h, v = sunHz(d, S.H), nowAlt = Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R;
+    const c = t => { const m = ((Math.round(t) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
     const shm = shadowM(nowAlt);
     $('nowSun').innerHTML = '<div>' + (S.follow ? '지금' : clockText(S.H)) + ' 태양: ' +
       (nowAlt > 0 ? '<b>' + dirName(v) + ' ' + nowAlt.toFixed(1) + '°</b>, 1m 막대 그림자 ' + (shm > 20 ? '아주 김' : shm.toFixed(2) + 'm') : '<b>해가 진 뒤(밤)</b>') + '</div><div class="times">' +
-      (h0 <= 0 ? '<span>해가 뜨지 않는 날</span>' : h0 >= 180 ? '<span>해가 지지 않는 날</span>' : '<span>해 뜸 <b>' + c(-h0) + '</b></span><span>남중 <b>' + c(0) + '</b></span><span>해 짐 <b>' + c(h0) + '</b></span>') + '</div>';
+      (h0 <= 0 ? '<span>해가 뜨지 않는 날</span>' : h0 >= 180 ? '<span>해가 지지 않는 날</span>' : '<span>해 뜸 <b>' + c(st.rise) + '</b></span><span>남중 <b>' + c(st.noon) + '</b></span><span>해 짐 <b>' + c(st.set) + '</b></span>') + '</div>';
     $('nowNoonBtn').hidden = !(nowAlt < 10 && Math.abs(S.H) > 1);
     $('nowFollowBtn').hidden = S.follow;
     $('nowSchoolBtn').hidden = !mine;
   }
   function render() {
-    const d = decl(), alt = noonAlt(S.lat, d), pow = Math.max(0, Math.sin(alt * D2R) * 100);
-    const day = S.now ? riseH(S.lat, d) * 2 / 15 : dayLen(S.lat, d);
+    const st = S.now ? sunTimes() : null, d = decl(), alt = noonAlt(S.lat, st ? st.dec : d), pow = Math.max(0, Math.sin(alt * D2R) * 100);
+    const day = st ? (st.h > 0 && st.h < 180 ? (st.set - st.rise) / 60 : st.h * 2 / 15) : dayLen(S.lat, d);
     const today = new Date();
     const date = S.now ? (today.getMonth() + 1) + '월 ' + today.getDate() + '일(오늘)' : '약 ' + dateOf(S.L);
     $('rDate').textContent = date;
@@ -946,7 +970,7 @@ g.fillText(nme, p.x, p.y + (below || dy > 0 ? 1 : -1) * (ge * 1.6 + 16)); g.glob
     setTog('nowBtn', S.now);
     document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.s === S.speed));
     $('speedNote').hidden = !(S.playing || S.spin); $('speedNote').textContent = '한 해 ' + Math.round(24 / S.speed) + '초 · 하루 ' + Math.round(6 / S.speed) + '초 (실제는 한 해에 자전 365번)';
-    renderNow(d, alt);
+    renderNow(d, alt, st);
     $('orb').value = Math.round(S.L) % 360;
     document.querySelectorAll('#seasonBtns button').forEach(b => b.classList.toggle('on', angDiff(S.L, +b.dataset.l) <= 2));
     document.querySelectorAll('#tiltBtns button').forEach(b => b.classList.toggle('on', +b.dataset.t === S.tiltTo));
