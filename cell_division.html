@@ -138,11 +138,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
   #stage,body[data-tab=both] #stage{grid-column:1;grid-row:2/5;height:calc(100vh - 47px);height:calc(100svh - 47px);position:sticky;top:0;align-self:start}
   .dock,.panel,.tools{grid-column:2;padding-inline:16px}.dock .solid,.dock .ghost{padding:0 14px;min-width:0}#marks button,#marks.meio button{font-size:13px}.tools{gap:0 16px}#full{display:none}
 }
-#cap{display:none}
+#cap,#capW{display:none}#wTxt{font-size:18px;margin-top:8px}
 @media (max-width:699px) and (min-height:481px){
   .top{padding-top:10px}h1{font-size:24px}#tabs{margin-top:2px}
   #stage{height:40vh;height:clamp(240px,40svh,460px)}body[data-tab=both] #stage{height:46vh;height:clamp(280px,46svh,560px)}
-  #cap:not([hidden]){display:block;padding:8px 20px 4px}#cap #tx{font-size:16px;line-height:1.45;margin:0;min-height:4.35em}#cap #nm{font-size:21px}body.quiz #cap #tx{min-height:0}
+  #cap:not([hidden]){display:block;padding:8px 20px 4px}#cap #tx{font-size:16px;line-height:1.45;margin:0;min-height:4.35em}#cap #nm{font-size:21px}body.quiz #cap #tx{min-height:0}#capW:not([hidden]){display:block;padding:8px 20px 4px}#capW #wTxt{font-size:16px;line-height:1.45;margin:0;min-height:4.35em}.panel>div:not(:has(>:not([hidden]))){display:none}body.quiz .panel{padding-top:8px}
   .dock{padding-top:2px;gap:6px}
 }
 </style>
@@ -162,7 +162,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
     <div id="bar" hidden><i></i><span></span></div><p id="hint">끌어서 돌려 보세요</p><button id="home" hidden>처음 방향</button>
     <p id="no3d">이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 사파리 최신판으로 열어 주세요. 설명과 그래프는 볼 수 있어요.</p>
   </section>
-  <div id="cap" data-for="dna mito meio both"></div>
+  <div id="cap" aria-live="polite" data-for="dna mito meio both"></div>
+  <div id="capW" data-for="why" aria-live="polite"></div>
   <section class="dock nq" aria-label="조작">
     <div data-for="dna"><div class="pick" id="dnaPick" role="group" aria-label="무엇을 볼까요"><button data-d="zoom">염색체까지</button><button data-d="copy">DNA 복제</button></div></div>
     <div class="time" data-for="dna mito meio both"><div id="round" aria-hidden="true"><span></span><span>감수 1분열</span><span>감수 2분열</span><span></span></div><div id="marks"></div><input type="range" id="rg" min="0" max="6000" step="1"></div>
@@ -188,7 +189,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
     <div class="key" data-for="copy"><span><i style="background:#e9ecef"></i>원래 가닥</span><span><i style="background:#2f9fce"></i>새로 만든 가닥</span></div>
     <div data-for="copy"><button class="ghost" id="toMito">체세포분열로 이어 보기</button></div>
     <p class="fine" data-for="zoom">DNA에서 유전정보를 담은 한 구간이 유전자예요. DNA 하나에는 유전자가 아주 많아요. 염색분체 둘은 같은 자리에 같은 유전자가 있어요.</p>
-    <div data-for="why"><h2 style="margin:0;font-size:28px;font-weight:300;line-height:1.25;letter-spacing:-.02em">큰 하나보다<br>작은 여럿이 유리해요</h2><p id="wTxt" style="font-size:18px;margin-top:8px" aria-live="polite"></p></div>
+    <div data-for="why"><h2 style="margin:0;font-size:28px;font-weight:300;line-height:1.25;letter-spacing:-.02em">큰 하나보다<br>작은 여럿이 유리해요</h2><p id="wTxt" aria-live="polite"></p></div>
     <table data-for="why"><thead><tr><th></th><th scope="col">큰 세포<br><span id="c1" class="k"></span></th><th scope="col">작은 세포<br><span id="c2" class="k"></span></th></tr></thead><tbody>
       <tr><th scope="row">부피</th><td id="v1"></td><td id="v2"></td></tr><tr><th scope="row">표면적</th><td id="s1"></td><td id="s2"></td></tr><tr><th scope="row">표면적 ÷ 부피</th><td><b id="r1"></b></td><td><b id="r2"></b></td></tr>
       <tr><th scope="row">스며든 부피</th><td><b id="f1"></b><div class="bar"><i id="b1"></i></div></td><td><b id="f2"></b><div class="bar"><i id="b2"></i></div></td></tr></tbody></table>
@@ -214,6 +215,6 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="cell_division/app.js?v=4" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="cell_division/app.js?v=5" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>

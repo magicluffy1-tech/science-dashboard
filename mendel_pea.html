@@ -160,7 +160,7 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inheri
 @media (min-width:600px) and (max-height:480px){body[data-tab=many] #stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}}
 body[data-tab=many] .tag{font-size:14px;line-height:1.25}@media (min-width:1500px){body[data-tab=many] .tag{font-size:18px}}
 body:not(.bed) .onbed,body.bed .nobed{display:none!important}.dotc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13}body[data-tab=many] #stage::after,body.bed #stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 75% at 50% 48%,transparent 45%,rgba(0,0,0,.55))}#hint{z-index:1}body[data-tab=many] #hint{color:#fff;background:rgba(8,9,11,.7);padding:4px 10px;border-radius:8px}body[data-tab=many] .tag{text-shadow:0 0 4px #000,0 0 3px #000,0 1px 2px #000}
+body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13}body[data-tab=many] #stage::after,body.bed #stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 75% at 50% 48%,transparent 45%,rgba(0,0,0,.55))}#hint{z-index:1}#hint{color:#fff;background:rgba(8,9,11,.78);padding:4px 10px;border-radius:8px}body[data-tab=many] .tag{text-shadow:0 0 4px #000,0 0 3px #000,0 1px 2px #000}
 @media (max-width:460px){#tabs button{font-size:14.5px}}
 @media (max-width:359px),(max-height:480px){.par{gap:5px}.par .pick button{padding:0 7px!important;min-width:34px}}
 #tell{display:none}#slot:empty{display:none}
@@ -168,7 +168,7 @@ body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13
   .top{padding-top:10px}h1{font-size:24px}#tabs{margin-top:2px}
   #stage{height:35vh;height:clamp(215px,35svh,460px)}body[data-tab=two] #stage{height:42vh;height:clamp(240px,42svh,480px)}body[data-tab=mid] #stage{height:37vh;height:clamp(225px,37svh,470px)}body[data-tab=many] #stage{height:45vh;height:clamp(270px,45svh,560px)}body.bed #stage{height:42svh}
   #tell{display:block;padding:8px 20px 6px}#tell #tx{font-size:16px;line-height:1.45;margin:0;min-height:4.35em}#tell #nm{display:none}body.bed #tell #nm,body[data-tab=quiz] #tell #nm{display:block;margin:4px 0 6px}body.bed #tell #tx,body[data-tab=quiz] #tell #tx{min-height:0}#tell #fb{margin-top:4px;font-size:15px}#capM{line-height:1.45;min-height:1.5em}#capM b{font-size:22px;font-weight:400;margin-right:8px;white-space:nowrap}
-  .dock{padding-top:2px;gap:6px}body.pred .pickrow{display:none}#slot #pq{font-size:14px}#slot #pred{margin-top:2px}#slot #pred .ghost{min-height:42px;font-size:15px;padding:4px 6px}#slot #go:not(:has(button:not([hidden]))){display:none}
+  .dock{padding-top:2px;gap:6px}body.pred .pickrow{display:none}#slot #pq{font-size:14px}#slot #pred{margin-top:2px}#slot #pred .ghost{min-height:42px;font-size:15px;padding:4px 6px}#slot #go:not(:has(button:not([hidden]))){display:none}#slot{display:grid;gap:6px}#slot:not(:has(>:not([hidden]):not(#go),#go button:not([hidden]))){display:none}.dock .time{order:1}.dock .drive.nobed{order:2}.dock .pickrow{order:3}.panel>div:not(:has(>:not([hidden]))){display:none}#res tr:first-child>*{border-top:0}
   body[data-tab=quiz] .panel{padding-top:4px;background:none}
 }
 @media (max-width:389px){.par{gap:6px}.par .pick button{padding:0 8px}}
@@ -187,7 +187,7 @@ body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13
     <p id="hint">끌어서 돌려 보세요</p><button id="home" hidden>처음 방향</button>
     <p id="no3d">이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 사파리 최신판으로 열어 주세요. 설명과 계산은 볼 수 있어요.</p>
   </section>
-  <div id="tell"><p id="capM" data-for="many"></p></div>
+  <div id="tell" aria-live="polite"><p id="capM" data-for="many"></p></div>
   <section class="dock" data-for="one two many mid" aria-label="조작">
     <div id="slot"></div>
     <div class="two pickrow" data-for="one"><div class="pick" id="tr" role="group" aria-label="형질"><button data-v="R">모양</button><button data-v="Y">색</button></div><span class="par"><div class="pick" id="gm" role="group" aria-label="왼쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div><b>×</b><div class="pick" id="gf" role="group" aria-label="위쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div></span></div>
@@ -204,7 +204,7 @@ body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13
     <div data-for="quiz" id="ch" role="group" aria-label="고를 답"></div>
     <div data-for="quiz" class="drive"><button class="solid" id="qnext" hidden>다음 문제</button><span class="fine" id="qn"></span></div>
     <div data-for="one two mid"><div id="pdBox" hidden><p id="pq" class="k"></p><div id="pred" role="group" aria-labelledby="pq"></div></div><p id="fb" hidden></p><p class="fine" id="wait">비율은 ‘자손’ 단계에서 보여 줘요.</p><table id="res" hidden></table></div>
-    <div data-for="two"><div class="pick" id="vw" role="group" aria-label="나누어 보기"><button data-v="all">둘 다</button><button data-v="R">모양만</button><button data-v="Y">색만</button></div></div>
+    <div data-for="two" id="vwBox"><div class="pick" id="vw" role="group" aria-label="나누어 보기"><button data-v="all">둘 다</button><button data-v="R">모양만</button><button data-v="Y">색만</button></div></div>
     <div class="drive" id="go" data-for="one two mid"><button class="solid" id="toF2" hidden>잡종 1대끼리 교배하기</button><button class="solid" id="toMany" hidden>꼬투리 까서 확인하기</button></div>
     <div class="key row nobed" id="leg" data-for="one two mid"><span data-a="M"><i class="sq" style="background:#d0183f"></i>R 빨간색</span><span data-a="M"><i class="sq" style="background:#f3efe4"></i>W 흰색</span><span data-a="R"><i class="sq" style="background:#f0a03c"></i>R 둥근 모양</span><span data-a="R"><i class="sq" style="background:#5f9be0"></i>r 주름진 모양</span><span data-a="Y"><i class="sq" style="background:#e8cf4a"></i>Y 노란색</span><span data-a="Y"><i class="sq" style="background:#62b36a"></i>y 초록색</span></div>
     <div data-for="one two mid"><a class="ghost" href="cell_division.html#meio">감수분열 자세히 보기</a></div>
@@ -233,6 +233,6 @@ body.bed #stage{background:#1d1510}body[data-tab=many] #stage{background:#2c1d13
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="mendel_pea/app.js?v=6" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="mendel_pea/app.js?v=7" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
