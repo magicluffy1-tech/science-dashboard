@@ -93,7 +93,7 @@ const ANIMALS = [
   {
     id: 'seal', name: '물범', nameEn: 'Seal', emoji: '🦭',
     themeColor: '#7FB3C8', themeGradient: 'linear-gradient(135deg, #5A8EA3, #9CCBDD)',
-    spectrum: '원추세포 1종', receptors: '원추세포 1종 + 막대세포',
+    spectrum: '초록빛 부근에 가장 민감', receptors: '원추세포 1종 + 막대세포',
     shortDesc: '원추세포만으로는 색 구별 불가', level: '단순화',
     description: '조사된 물범과 고래류는 파란빛 담당 원추세포가 없습니다. 원추세포가 한 종류면 그 신호만으로는 색을 비교할 수 없습니다.',
     model: '한 종류의 수용체가 받는 밝기처럼 흑백으로 나타냈습니다. 막대세포와의 상호작용이나 물속 환경은 표현하지 않습니다.',
@@ -131,10 +131,10 @@ const REF_FIELD = ['P. E. Miller, 개·고양이의 시각, VIN', 'https://vin.c
 const ACUITY = {
   human: { cpd: 60, ref: REF_CAVES },
   cat: { cpd: 8.5, note: '사람의 약 1/7', ref: REF_CAVES },
-  dog: { cpd: 10, est: true, note: '연구마다 차이가 큼', ref: REF_CAVES },
+  dog: { cpd: 10, est: true, note: '사람의 약 1/4~1/7, 연구마다 차이가 큼', ref: REF_CAVES },
   cow: { cpd: 2.6, note: '행동 실험(세로 줄무늬)', ref: ['Rehkämper 외(2000)를 인용한 비교 자료', 'https://www.researchgate.net/figure/Crescent-ordered-list-of-the-visual-acuity-of-different-species-We-estimated-a-mean_fig1_262598475'] },
   owl: { cpd: 11, note: '올빼미(Strix aluco), 밝은 조건', ref: REF_LIST },
-  seal: { cpd: 5, est: true },
+  seal: { cpd: 5.6, note: '잔점박이물범, 밝은 물 밖', ref: ['Hanke·Dehnhardt, Neuroforum (2018)', 'https://www.degruyterbrill.com/document/doi/10.1515/nf-2018-A012/html'] },
   bee: { cpd: 0.5, note: '일벌', ref: REF_LIST },
   butterfly: { cpd: 0.5, note: '독나비류(Heliconius) 측정값', ref: ['Heliconius 시력 연구, PMC', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10716659/'] },
   dragonfly: { cpd: 2, note: '왕잠자리류', noBlur: true, ref: REF_LIST }

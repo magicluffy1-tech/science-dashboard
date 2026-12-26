@@ -110,6 +110,7 @@
     small = null;
     stopCamera(); // 화면을 그린 뒤에는 카메라를 끔
     setPairMode(false);
+    $('#error-message').style.display = 'none'; // 앞서 뜬 안내는 지움
 
     $('#light-slider').value = 100;
     drawThumbs();
@@ -476,7 +477,7 @@
       link.href = URL.createObjectURL(blob);
       link.download = `animal_vision_${pairMode ? 'pair' : currentId}.png`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000); // 아이폰은 저장이 늦게 시작될 수 있음
     }, 'image/png');
   }
 
