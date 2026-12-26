@@ -106,11 +106,48 @@ const VisionEngine = (() => {
    * 시력(cpd)에 맞춘 흐림. ppd = 이미지에서 시야 1도에 해당하는 픽셀 수.
    * cpd의 줄무늬 대비가 약 2%로 떨어지는 가우시안(σ = 0.445/cpd 도). 큰 σ는 상자 흐림 3회로 근사.
    */
+  /** 큰 흐림은 f배 줄인 그림에서 계산하고 다시 키움. 결과는 거의 같고 훨씬 빠름 */
+  function blurReduced(img, sigma, f) {
+    const { data, width: w, height: h } = img;
+    const sw = Math.ceil(w / f), sh = Math.ceil(h / f);
+    const small = new ImageData(sw, sh), sd = small.data;
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let v = y * f; v < Math.min(h, y * f + f); v++) {
+          for (let u = x * f; u < Math.min(w, x * f + f); u++) {
+            const i = (v * w + u) * 4;
+            r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+          }
+        }
+        const j = (y * sw + x) * 4;
+        sd[j] = r / n; sd[j + 1] = g / n; sd[j + 2] = b / n; sd[j + 3] = 255;
+      }
+    }
+    // 줄이고 키우면서 생기는 흐림(분산 f²/4)만큼 덜 흐리게
+    const radius = Math.min(Math.round((Math.sqrt(1 + 4 * (sigma * sigma / (f * f) - 0.25)) - 1) / 2), Math.floor(Math.min(sw, sh) / 3));
+    for (let i = 0; radius > 0 && i < 3; i++) boxBlur(small, radius);
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(sh - 1, Math.max(0, (y + 0.5) / f - 0.5)), y0 = fy | 0, y1 = Math.min(sh - 1, y0 + 1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(sw - 1, Math.max(0, (x + 0.5) / f - 0.5)), x0 = fx | 0, x1 = Math.min(sw - 1, x0 + 1), tx = fx - x0;
+        const a = (y0 * sw + x0) * 4, b = (y0 * sw + x1) * 4, c = (y1 * sw + x0) * 4, d = (y1 * sw + x1) * 4, i = (y * w + x) * 4;
+        for (let k = 0; k < 3; k++) {
+          const top = sd[a + k] + (sd[b + k] - sd[a + k]) * tx, low = sd[c + k] + (sd[d + k] - sd[c + k]) * tx;
+          data[i + k] = top + (low - top) * ty;
+        }
+      }
+    }
+    return img;
+  }
+
   function acuityBlur(img, cpd, ppd) {
     if (!cpd) return img;
     const sigma = 0.445 / cpd * ppd;
     if (sigma < 0.3) return img;              // 픽셀보다 훨씬 작은 흐림
     if (sigma < 2) return gaussBlur(img, sigma); // 작은 흐림은 반올림 없이 직접 계산
+    const f = Math.floor(sigma / 3);
+    if (f >= 2) return blurReduced(img, sigma, f);
     const radius = Math.min(Math.round((Math.sqrt(1 + 4 * sigma * sigma) - 1) / 2),
       Math.floor(Math.min(img.width, img.height) / 3));
     for (let i = 0; radius > 0 && i < 3; i++) boxBlur(img, radius);

@@ -28,6 +28,7 @@
     navSeq++;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === `screen-${id}`));
     if (id !== 'camera') cancelAnimationFrame(liveFrame);
+    if (id !== 'home' && !(history.state && history.state.av)) history.pushState({ av: 1 }, ''); // 휴대폰 뒤로 단추로 첫 화면에 돌아오도록
     $('#animal-info').classList.remove('visible');
   }
 
@@ -172,6 +173,7 @@
       const c = document.createElement('canvas');
       c.width = original.width; c.height = original.height;
       const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); // 투명한 그림이 검게 변하지 않도록
       const s = Math.max(c.width / b.naturalWidth, c.height / b.naturalHeight);
       ctx.drawImage(b, (c.width - b.naturalWidth * s) / 2, (c.height - b.naturalHeight * s) / 2,
         b.naturalWidth * s, b.naturalHeight * s);
@@ -193,7 +195,7 @@
   /** 실제 가로 0.5m인 판을 d미터에서 볼 때의 선명도를 확대해 보여줌 */
   function drawLab() {
     const id = $('#lab-animal').value;
-    const d = 0.5 * Math.pow(60, $('#lab-distance').value / 100); // 0.5 ~ 30 m
+    const d = 0.2 * Math.pow(300, $('#lab-distance').value / 100); // 0.2 ~ 60 m (사람은 약 43 m에서 가장 가는 줄무늬가 뭉개짐)
     const size = 400;
     const chart = document.createElement('canvas');
     chart.width = chart.height = size;
@@ -215,7 +217,7 @@
       c.getContext('2d').putImageData(img, 0, 0);
     });
     const animal = ANIMALS.find(a => a.id === id);
-    $('#lab-meters').textContent = `${d < 10 ? d.toFixed(1) : Math.round(d)} m`;
+    $('#lab-meters').textContent = d < 1 ? `${Math.round(d * 100)} cm` : `${d < 10 ? d.toFixed(1) : Math.round(d)} m`;
     $('#lab-name').textContent = `${animal.name} ${ACUITY[id].cpd} cpd${ACUITY[id].est ? ' (어림)' : ''}`;
   }
 
@@ -322,7 +324,7 @@
     slider.disabled = id === 'human';
     $('#model-note').textContent = id === 'human'
       ? '원본 사진 · 아래에서 동물을 골라 보세요'
-      : `${animal.level} 모형 · 사진 위의 선을 좌우로 끌어 비교하세요`;
+      : `${animal.level} 모형 · 선을 좌우로 끌어 비교하세요`;
     // 고른 동물이 목록 밖에 있으면 보이는 곳으로
     const bar = $('#animal-bar'), at = $(`#btn-animal-${id}`).getBoundingClientRect(), box = bar.getBoundingClientRect();
     if (at.left < box.left || at.right > box.right) bar.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
@@ -472,7 +474,7 @@
       if (!blob) { showError('이미지를 저장하지 못했어요.'); return; }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `animal_vision_${currentId}.png`;
+      link.download = `animal_vision_${pairMode ? 'pair' : currentId}.png`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }, 'image/png');
@@ -519,10 +521,29 @@
     });
   }
 
+  let skipPop = false;
   function goHome() {
     stopCamera();
     original = converted = humanView = heatMap = null;
     showScreen('home');
+    if (history.state && history.state.av) { skipPop = true; history.back(); }
+  }
+
+  /** 카메라를 닫을 때: 보던 사진이 있으면 그 사진으로 */
+  function leaveCamera() {
+    if (!original) return goHome();
+    stopCamera();
+    showScreen('result');
+  }
+
+  /** 휴대폰의 뒤로 단추: 설명 → 사진 → 첫 화면 순서로 */
+  function onPop() {
+    if (skipPop) { skipPop = false; return; }
+    if ($('#animal-info').classList.contains('visible')) {
+      $('#animal-info').classList.remove('visible');
+      history.pushState({ av: 1 }, '');
+    } else if ($('#screen-camera').classList.contains('active')) leaveCamera();
+    else if (!$('#screen-home').classList.contains('active')) goHome();
   }
 
   function init() {
@@ -550,11 +571,8 @@
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
       startCamera();
     });
-    $('#btn-camera-back').addEventListener('click', () => { // 보던 사진이 있으면 그 사진으로
-      if (!original) return goHome();
-      stopCamera();
-      showScreen('result');
-    });
+    $('#btn-camera-back').addEventListener('click', leaveCamera);
+    window.addEventListener('popstate', onPop);
     $('#btn-back').addEventListener('click', goHome);
     $('#btn-download').addEventListener('click', saveImage);
     $('#btn-info-toggle').addEventListener('click', () => $('#animal-info').classList.toggle('visible'));
@@ -608,7 +626,7 @@
       if (btn) selectGroup(btn.dataset.group);
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && $('#screen-camera').classList.contains('active')) goHome();
+      if (document.hidden && $('#screen-camera').classList.contains('active')) leaveCamera();
     });
 
     drawWall();
