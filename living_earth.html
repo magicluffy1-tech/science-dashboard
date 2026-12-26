@@ -174,17 +174,17 @@ body.bed #stage{background:#1d1510}body[data-tab=x2] #stage{background:#2c1d13}b
 @media (max-width:389px){.par{gap:6px}.par .pick button{padding:0 8px}}
 
 /* 살아있는 지구 */
-#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#clk{white-space:pre-line;line-height:1.4;position:absolute;left:16px;top:10px;font-size:18px;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 0 4px #000}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#clk:empty{display:none}#clk{background:rgba(8,9,11,.66);padding:3px 10px;border-radius:9px;white-space:pre-line;line-height:1.4;position:absolute;left:16px;top:10px;font-size:18px;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 0 4px #000}
 #stage{height:50vh;height:clamp(300px,50svh,560px)}#sg{display:block;width:100%;height:92px}.sg p{display:flex;justify-content:space-between;gap:10px}
 #sR,#fS{width:auto}#sR td,#fS td{white-space:normal}#sR th,#fS th{padding-right:24px}#fS b{font-size:20px}
 #vg{display:block;width:100%;max-width:460px;height:auto;overflow:visible}#vg text{fill:var(--soft);font-size:13px}#vg .gl{stroke:rgba(255,255,255,.1)}#vg .ax{stroke:rgba(255,255,255,.4)}#vg .bd{stroke:rgba(255,255,255,.35);stroke-dasharray:3 4}#vg .lp{fill:none;stroke:#fff;stroke-width:2}#vg .ls{fill:none;stroke:#58c4ff;stroke-width:2}#vg .cur{stroke:#ffd24a;stroke-width:1.5}#vg .tp{fill:#fff}#vg .ts{fill:#58c4ff}#vg .ly{font-size:14px}
 #dF{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 18px}#dF b.s{font-size:21px;font-weight:400;line-height:1.5}
 .ct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.ct .k{min-width:52px}.off{opacity:.45}.rgw{display:grid;grid-template-columns:1fr auto;align-items:baseline}.rgw input{grid-column:1/-1}.rgw b{font-weight:400;font-variant-numeric:tabular-nums}
 .key i.di{border-radius:1px;transform:rotate(45deg) scale(.8)}.key i.no{background:none!important;border:1.5px solid #777}.key i.xx{background:none!important}.key i.xx::before{content:'×';color:#ff7a5c;font-style:normal;font-weight:700;font-size:20px;line-height:12px;display:block;margin-top:-1px}
-body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order:1!important}.dock>.drive{order:2!important}
+body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-weight:600}body.port #cv{cursor:default}body.port .tag{font-size:15px;background:rgba(8,9,11,.62);padding:2px 10px;border-radius:12px}body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order:1!important}.dock>.drive{order:2!important}
 @media (min-width:1000px) and (min-height:560px){#stage{height:auto}}
 @media (min-width:600px) and (max-height:480px){#stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}#sg{height:74px}}
-@media (max-width:699px) and (min-height:481px){#stage{height:46vh;height:clamp(270px,46svh,560px)}body[data-tab=wave] #stage{height:32vh;height:clamp(200px,32svh,420px)}body[data-tab=find] #stage{height:44vh;height:clamp(270px,44svh,540px)}body[data-tab=quiz] #stage{height:36vh;height:clamp(220px,36svh,440px)}#tell #tx{min-height:2.9em}#clk{font-size:16px;left:14px;top:6px}#marks button{font-size:14px}body[data-tab=find] #tell #tx{min-height:4.35em}.ct .pick button{padding:0 12px}}
+@media (max-width:699px) and (min-height:481px){#stage{height:46vh;height:clamp(270px,46svh,560px)}body[data-tab=wave] #stage{height:32vh;height:clamp(200px,32svh,420px)}body.room[data-tab=wave] #stage{height:43vh;height:clamp(250px,43svh,520px)}.dock>.wmr{order:3}body[data-tab=find] #stage{height:44vh;height:clamp(270px,44svh,540px)}body[data-tab=quiz] #stage{height:36vh;height:clamp(220px,36svh,440px)}#tell #tx{min-height:2.9em}#clk{font-size:16px;left:14px;top:6px}#marks button{font-size:14px}body[data-tab=find] #tell #tx{min-height:4.35em}.ct .pick button{padding:0 12px}}
 @media (min-width:1500px) and (min-height:800px){#sg{height:120px}#clk{font-size:22px}#dF b.s{font-size:26px}}
 </style>
 </head>
@@ -203,9 +203,10 @@ body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order
   </section>
   <div id="tell" aria-live="polite"></div>
   <section class="dock" data-for="wave earth find deep" aria-label="조작">
-    <div class="ct" data-for="wave"><div class="pick" id="wm" role="group" aria-label="볼 파동"><button data-v="both">함께</button><button data-v="p">P파</button><button data-v="s">S파</button></div><div class="pick" id="wl" role="group" aria-label="지나가는 물질"><button data-v="s">고체만</button><button data-v="l">가운데 액체</button></div></div>
+    <div class="ct" data-for="wave"><div class="pick" id="rm" role="group" aria-label="보는 곳"><button data-v="0">땅속</button><button data-v="1">교실</button></div><div class="pick inroom" id="km" role="group" aria-label="지진이 난 곳까지 거리"><button data-v="40">40 km</button><button data-v="120">120 km</button></div></div>
+    <div class="ct noroom wmr" data-for="wave"><div class="pick" id="wm" role="group" aria-label="볼 파동"><button data-v="both">함께</button><button data-v="p">P파</button><button data-v="s">S파</button></div><div class="pick" id="wl" role="group" aria-label="지나가는 물질"><button data-v="s">고체만</button><button data-v="l">가운데 액체</button></div></div>
     <div class="ct" data-for="earth"><div class="pick" id="qk" role="group" aria-label="지진 고르기"></div></div>
-    <div class="ct" data-for="deep"><div class="pick" id="cz" role="group" aria-label="보는 곳"><button data-v="0">지구 전체</button><button data-v="1">지각 가까이</button></div></div>
+    <div class="ct" data-for="deep"><div class="pick" id="cz" role="group" aria-label="보는 곳"><button data-v="0">지구 전체</button><button data-v="2">탐사선 창밖</button><button data-v="1">지각</button></div></div>
     <div class="time nocr" data-for="wave earth deep"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
     <div class="drive nocr" data-for="wave earth deep"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
     <div class="ct" data-for="find"><span class="k">핵의 상태</span><div class="pick" id="gl" role="group" aria-label="핵의 상태"><button data-v="s">고체</button><button data-v="l">액체</button></div></div>
@@ -216,20 +217,20 @@ body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order
     <div data-for="wave earth find deep quiz" aria-live="polite"><div id="txt"><h2 id="nm"></h2><p id="tx"></p></div><details id="more" data-for="wave earth find deep"><summary>더 알아보기</summary><p id="mt"></p></details></div>
     <div data-for="quiz" id="ch" role="group" aria-label="고를 답"></div>
     <div data-for="quiz" class="drive"><button class="solid" id="qnext" hidden>다음 문제</button><span class="fine" id="qn"></span></div>
-    <div class="sg" data-for="wave earth"><p class="k"><span data-for="wave">집에 놓인 지진계</span><span data-for="earth">서울의 지진계</span></p><canvas id="sg" role="img" aria-label="지진계 기록"></canvas></div>
+    <div class="sg" data-for="wave earth"><p class="k"><span data-for="wave"><span class="noroom">집에 놓인 지진계</span><span class="inroom">교실 바닥의 흔들림</span></span><span data-for="earth">서울의 지진계</span></p><canvas id="sg" role="img" aria-label="지진계 기록"></canvas></div>
     <div data-for="earth"><p id="sT" class="k"></p><table id="sR"></table><p id="sN" class="fine" style="margin-top:6px"></p></div>
     <div data-for="find"><p class="k">내 생각대로 계산한 결과와 실제 기록</p><table id="fS"></table></div>
     <div class="nocr" data-for="deep"><div id="dF" class="facts"></div></div>
     <figure class="nocr" data-for="deep" style="margin:0"><figcaption class="k">깊이에 따른 지진파의 속도(km/s)</figcaption><svg id="vg" viewBox="0 0 320 170" role="img" aria-label="깊이에 따른 지진파 속도 그래프. 약 2,900 km에서 P파가 갑자기 느려지고 S파가 사라져요."></svg><p class="fine">속도가 갑자기 바뀌는 곳이 층의 경계예요.</p></figure>
     <table class="oncr" data-for="deep"><thead><tr><th></th><th scope="col">대륙 지각</th><th scope="col">해양 지각</th></tr></thead><tbody><tr><th scope="row">두께</th><td>약 35 km</td><td>약 5 km</td></tr><tr><th scope="row">많은 암석</th><td>화강암질</td><td>현무암질</td></tr><tr><th scope="row">색</th><td>밝아요</td><td>어두워요</td></tr><tr><th scope="row">무게</th><td class="w">같은 크기라면 더 가벼워요</td><td class="w">같은 크기라면 더 무거워요</td></tr></tbody></table>
-    <div class="key row" data-for="wave"><span><i style="background:#fff3dc"></i>P파로 빽빽해진 곳</span><span><i style="background:#2f9ee0"></i>S파로 흔들리는 곳</span></div>
+    <div class="key row noroom" data-for="wave"><span><i style="background:#fff3dc"></i>P파로 빽빽해진 곳</span><span><i style="background:#2f9ee0"></i>S파로 흔들리는 곳</span></div>
     <div class="key row" data-for="earth"><span><i style="background:#fff"></i>P파가 닿은 관측소</span><span><i class="di" style="background:#58c4ff"></i>S파가 닿은 관측소</span></div>
     <div class="key" data-for="find"><span><i style="background:#fff"></i>P파 기록 있음 <i style="background:#777;margin-left:12px"></i>약함</span><span><i class="di" style="background:#58c4ff"></i>S파 기록 있음 <i class="no" style="margin-left:12px"></i>기록 없음</span><span><i class="xx"></i>내 생각과 실제 기록이 다른 관측소</span></div>
     <div data-for="earth"><button class="ghost" id="goF">핵의 크기 알아내기</button></div>
     <div class="ct" data-for="find"><button class="ghost" id="goD">층마다 내려가 보기</button><button class="ghost" id="gA">처음부터 다시</button></div>
   </aside>
   <div class="tools">
-    <button class="switch on" id="sLab" aria-pressed="true" data-for="wave earth deep">이름표</button><button class="switch" id="sSlow" aria-pressed="false" data-for="wave earth deep">천천히</button><button class="plain" id="full">크게 보기</button>
+    <button class="switch on" id="sLab" aria-pressed="true" data-for="wave earth deep">이름표</button><button class="switch" id="sSlow" aria-pressed="false" data-for="wave earth deep">천천히</button><button class="switch inroom" id="sSnd" aria-pressed="false" data-for="wave">소리와 진동</button><button class="plain" id="full">크게 보기</button>
   </div>
 </main>
 <section class="wall">
@@ -240,13 +241,13 @@ body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order
     <div><h3>가장 뜨거운 내핵이 왜 고체일까요?</h3><p>압력이 아주 크면 더 높은 온도에서도 녹지 않아요. 내핵은 외핵보다 뜨겁지만 압력이 더 커서 고체예요.</p></div>
   </div>
   <details class="teacher"><summary>선생님을 위한 안내</summary><div class="cols">
-    <div><h3>성취기준</h3><p>[9과09-01] 지권의 층상 구조와 특징 조사·발표하기<br>2022 개정 성취기준 해설은 각 층의 이름과 상태만 다루고 지진파의 특성은 다루지 않도록 했어요. ‘깊이 여행’이 꼭 배우는 내용이고, ‘두 파동’, ‘지구 통과’, ‘속 찾기’는 더 해 보는 탐구예요. 평가에는 넣지 않는 게 좋아요.</p></div>
+    <div><h3>성취기준</h3><p>[9과09-01] 지권의 층상 구조와 특징 조사·발표하기<br>2022 개정 성취기준 해설은 각 층의 이름과 상태만 다루고 지진파의 특성은 다루지 않도록 했어요. ‘깊이 여행’이 꼭 배우는 내용이고, ‘두 파동’, ‘지구 통과’, ‘속 찾기’는 더 해 보는 탐구예요. ‘교실’ 화면은 지진 대피 훈련 전에 써도 좋아요. 실제 지진을 겪어 불안해하는 학생이 있으면 이 화면은 건너뛰세요. 평가에는 넣지 않는 게 좋아요.</p></div>
     <div><h3>수업에서 쓰기</h3><p>“12 km밖에 못 파 봤는데 6,400 km 속을 어떻게 알았을까?”로 열어 보세요. ‘지구 통과’를 ‘핵’ 단계에서 멈추고 S파가 왜 사라졌는지 말하게 한 뒤, ‘속 찾기’에서 모둠마다 ×표를 없애게 하면 좋아요. 정리는 ‘깊이 여행’으로 해요.</p></div>
-    <div><h3>모형의 한계</h3><p>지진파의 길과 시각은 국제 표준 지구 모형(PREM)의 속도로 계산했어요. 지진이 땅 바로 밑에서 났다고 보고, 반사되거나 땅 표면을 따라가는 파동과 P파·S파가 서로 바뀌는 경우는 뺐어요. 그래서 S파가 오지 않는 곳에도 실제로는 다른 길로 온 S파가 약하게 기록돼요. 지진계의 떨림은 도착 시각에 맞춰 그린 모형이고, 온도와 압력은 추정값이에요. P파가 거의 오지 않는 곳은 보통 103~142°로 가르쳐요.</p></div>
+    <div><h3>모형의 한계</h3><p>지진파의 길과 시각은 국제 표준 지구 모형(PREM)의 속도로 계산했어요. 지진이 땅 바로 밑에서 났다고 보고, 반사되거나 땅 표면을 따라가는 파동과 P파·S파가 서로 바뀌는 경우는 뺐어요. 그래서 S파가 오지 않는 곳에도 실제로는 다른 길로 온 S파가 약하게 기록돼요. 지진계의 떨림은 도착 시각에 맞춰 그린 모형이고, 온도와 압력은 추정값이에요. ‘교실’의 시간은 P파 6 km/s, S파 3.5 km/s로 셈한 실제 초이고, 흔들리는 세기는 보기 좋게 정했어요. ‘탐사선 창밖’은 알려진 암석의 색을 바탕으로 상상해 그렸어요. P파가 거의 오지 않는 곳은 보통 103~142°로 가르쳐요.</p></div>
   </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #wave, #earth, #find, #deep, #quiz를 붙이면 그 화면이 바로 열려요. 땅 사진: NASA</p></details>
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="living_earth/app.js?v=1" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="living_earth/app.js?v=3" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
