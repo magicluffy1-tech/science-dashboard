@@ -414,14 +414,27 @@
      x 오른쪽, y 앞쪽, z 위쪽. tilt 0 = 비스듬히, 1 = 바로 위 */
   let tilt = 0;
   const view = {};
-  function freeArea(){   // 설명판에 가리지 않는 화면 영역
+  function openBox(){   // 설명판에 가리지 않는 화면 영역
     const S = stage.getBoundingClientRect(), box = { l:0, r:S.width, t:0, b:S.height };
     if (getComputedStyle(stage).position === 'fixed'){
       const at = q => document.querySelector(q).getBoundingClientRect();
       box.l = at('.label').right; if (!$('bTop').closest('.panel').hidden) box.r = at('.tools').left; box.b = at('.bench').top + 30;
     }
-    const pad = Math.min(38, (box.r-box.l)*.08);
+    return box;
+  }
+  function freeArea(){
+    const box = openBox(), pad = Math.min(38, (box.r-box.l)*.08);
     return { l:box.l+pad, r:box.r-pad, t:box.t+34, b:box.b-12 };
+  }
+  // 조명과 물체가 화면 밖이나 설명판 밑으로 들어가 다시 잡지 못하는 일이 없게 한다
+  function keepIn(){
+    const a = openBox(), m = 26, fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    for (const [t, z] of [...KEYS.map(k => [st.lights[k], st.height]), [st.obj, OBJ_H/2]]){
+      const p = project(t.x, t.y, z), q = [fit(p[0], a.l+m, a.r-m), fit(p[1], a.t+m, a.b-m)];
+      if (Math.abs(q[0]-p[0]) < .5 && Math.abs(q[1]-p[1]) < .5) continue;
+      const w = onPlane(q[0], q[1], z);
+      t.x = fit(w[0], 0, W); t.y = fit(w[1], 0, H);
+    }
   }
   function setView(){
     const ph = (44 + 46*tilt) * Math.PI/180, D = 1 / ((1-tilt)/560 + tilt/12000);
@@ -560,7 +573,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(maxPixels / (stage.clientWidth*stage.clientHeight)));
     const w = Math.round(stage.clientWidth*dpr), h = Math.round(stage.clientHeight*dpr);
     for (const c of [floor, over]) if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
-    setView(); place();
+    setView(); if (tilt === 0 || tilt === 1) keepIn(); place();
     const v = verts();
     drawFloor(v); drawOver(v);
   }
