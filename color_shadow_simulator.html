@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e0f">
 <title>색 그림자 시뮬레이터</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
@@ -10,11 +11,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/600.css">
 <style>
   /* 어두운 전시실: 화면의 색은 전시물(빛)에만 쓰고, 조작부는 흑백으로만 */
-  :root{--room:#0d0e0f;--panel:rgba(14,15,16,.965);--line:rgba(255,255,255,.17);--text:#f3f2ee;--soft:#bfbdb5;}
+  :root{--room:#0d0e0f;--panel:rgba(14,15,16,.965);--line:rgba(255,255,255,.17);--text:#f3f2ee;--soft:#bfbdb5;--sh:max(48vh,280px);}
+  @supports (height:1svh){:root{--sh:max(48svh,280px);}}
   *{box-sizing:border-box;}
   html{-webkit-text-size-adjust:100%;background:var(--room);}
   body{margin:0;color:var(--text);font:400 16px/1.6 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;}
-  .stage{position:relative;width:100%;height:48vh;height:48svh;min-height:300px;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .stage{position:relative;width:100%;height:var(--sh);background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
   .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
   .handle{position:absolute;left:0;top:0;border-radius:50%;padding:0;cursor:grab;touch-action:none;width:48px;height:48px;margin:-24px 0 0 -24px;
     border:0;color:#fff;font:600 15px/1 'IBM Plex Sans KR','Malgun Gothic',sans-serif;text-shadow:0 0 4px rgba(0,0,0,.8);}
@@ -76,10 +78,23 @@
   .madeby b{font-weight:700}
   @media print{.madeby{display:none}}
 
+  /* 세로 화면: 아래 조작부를 넘겨도 그림은 위에 붙어 있다 */
+  @media (orientation:portrait){
+    .stage{position:sticky;top:0;z-index:3;}
+    .bench{display:contents;} .lamps{padding:6px 18px 14px;} #result{padding:6px 18px 0;}
+    .stage.probe ~ .bench #result{position:sticky;top:var(--sh);z-index:2;background:var(--room);padding-bottom:6px;}
+  }
+  /* 작은 휴대폰 가로: 왼쪽 그림, 오른쪽 조작부 */
+  @media (orientation:landscape) and (max-width:699px){
+    main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;}
+    .stage{position:sticky;top:0;height:100vh;height:100svh;min-height:0;grid-row:1/span 40;}
+    .bench,.label,.tools{grid-column:2;} .lamps{gap:12px;} h1{font-size:30px;} .label{padding-top:8px;}
+    .stage.probe ~ .bench{position:sticky;top:0;z-index:2;background:var(--room);}
+  }
   /* 태블릿 세로 */
   @media (min-width:700px) and (orientation:portrait){
-    main{display:grid;grid-template-columns:1fr 1fr;} .stage,.bench{grid-column:1/-1;} .stage{height:58vh;}
-    .lamps{max-width:560px;margin:0 auto;} .label{padding:22px 28px;} .tools{padding:14px 28px;} .tools h2:first-child{border-top:0;}
+    main{display:grid;grid-template-columns:1fr 1fr;} .stage,#result,.lamps{grid-column:1/-1;} :root{--sh:52vh;}
+    .lamps{width:100%;max-width:600px;margin:0 auto;} .label{padding:22px 28px;} .tools{padding:14px 28px;} .tools h2:first-child{border-top:0;}
   }
   /* 가로 화면: 전시실이 화면 전체, 설명은 그 위에 */
   @media (orientation:landscape) and (min-width:700px){
@@ -495,13 +510,13 @@
       const vis = KEYS.map(k => visibility(st.lights[k], P, v));
       const e = KEYS.map((k, i) => amount(st.lights[k], P, vis[i]));
       const max = Math.max(...e);
-      // 가장 센 빛의 45% 이상인 빛만 색 이름에 넣는다
-      let bits = 0; const parts = [], got = [];
+      // 가장 센 빛의 12% 이상이면 색 이름에 넣고, 45%보다 약하면 약하다고 알린다
+      let bits = 0; const parts = [], got = [], weak = [];
       KEYS.forEach((key, i) => {
         const L = st.lights[key];
         if (!L.on || L.s <= 0){ parts.push(NAME[key] + ' 꺼짐'); return; }
         const strong = max > .02 && e[i] >= .45 * max;
-        if (strong){ bits |= 1 << i; got.push(NAME[key]); }
+        if (max > .02 && e[i] >= .12 * max){ bits |= 1 << i; got.push(NAME[key]); if (!strong) weak.push(NAME[key]); }
         parts.push(NAME[key] + (vis[i] < .05 ? ' ✕' : (vis[i] > .95 ? ' 도달' : ' ' + Math.round(vis[i]*100) + '%') + (strong ? '' : '(약함)')));
         let end = P, z = 0;
         if (vis[i] < .5){
@@ -518,8 +533,8 @@
           line([E[0]-8,E[1]+8], [E[0]+8,E[1]-8], CSS[key], thick);
         }
       });
-      const head = !got.length ? MIX[0] : got.join(' + ') + (got.length > 1 ? ' = ' + (max < .2 ? '어두운 ' : '') + MIX[bits] : (max < .2 ? ' (어두움)' : ''));
-      result.innerHTML = head + '<small>' + parts.join(' · ') + '</small>';
+      const head = !got.length ? MIX[0] : got.join(' + ') + (got.length > 1 ? ' = ' + (bits === 7 && max < .2 ? '회색' : (max < .2 ? '어두운 ' : '') + MIX[bits]) + (weak.length ? '에 가까운 색' : '') : (max < .2 ? ' (어두움)' : ''));
+      result.innerHTML = head + (got.length > 1 && weak.length ? ' (' + weak.join('·') + '은 약해요)' : '') + '<small>' + parts.join(' · ') + '</small>';
     }
     const dot = project(P[0], P[1], 0);
     octx.beginPath(); octx.arc(dot[0], dot[1], 8, 0, Math.PI*2);
@@ -664,7 +679,10 @@
 
   const root = document.documentElement;
   if (!root.requestFullscreen) $('bFull').hidden = true;   // 아이폰 등
-  else $('bFull').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen());
+  else {
+    $('bFull').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen());
+    document.addEventListener('fullscreenchange', () => { $('bFull').textContent = document.fullscreenElement ? '원래 크기로' : '크게 보기'; });
+  }
 
   const fail = () => { document.querySelector('.panel').hidden = true; stage.innerHTML = '<p style="padding:24px">이 기기에서는 화면을 그릴 수 없어요. 최신 크롬이나 사파리로 열어 주세요.</p>'; };
   if (!gl){ fail(); return; }
