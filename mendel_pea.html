@@ -126,7 +126,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
 @media (min-width:1000px) and (min-height:560px){
   .hall{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,460px);grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100svh;min-height:640px}
   .top{display:flex;align-items:flex-end;gap:44px;padding-top:14px;border-bottom:1px solid var(--line)}h1{padding-bottom:9px}#tabs{border:0;gap:28px;margin:0 0 -1px}
-  .top{grid-column:1/-1}#stage,body[data-tab=both] #stage{grid-row:2;height:auto}.dock{grid-row:3}.panel{grid-column:2;grid-row:2/4;overflow:auto;padding:24px 28px}.tools{grid-column:1/-1;grid-row:4}
+  .top{grid-column:1/-1}#stage,body[data-tab=both] #stage,body[data-tab=many] #stage{grid-row:2;height:auto}.dock{grid-row:3}.panel{grid-column:2;grid-row:2/4;overflow:auto;padding:24px 28px}.tools{grid-column:1/-1;grid-row:4}
   .time{display:grid}
 }
 @media (min-width:1500px) and (min-height:800px){#nm{font-size:38px}#tx{font-size:21px}#marks button,.tag,.vname{font-size:17px}.facts b{font-size:40px}.fine,.key,.gen p,#fNote,.facts span,.k,thead th,tbody th{font-size:18px}.solid,.ghost,.pick,.switch,.plain,td,#tabs,#more{font-size:18px}}
@@ -135,11 +135,12 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
 @media (min-width:600px) and (max-height:480px){
   .hall{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,auto) auto 1fr}
   .top{grid-column:1/-1;display:flex;align-items:flex-end;gap:24px;padding:4px 20px 0;border-bottom:1px solid var(--line)}h1{font-size:22px;padding-bottom:9px;white-space:nowrap}#tabs{border:0;margin:0 0 -1px;gap:18px}#tabs button{font-size:15px;min-height:42px}
-  #stage,body[data-tab=both] #stage{grid-column:1;grid-row:2/5;height:calc(100vh - 47px);height:calc(100svh - 47px);position:sticky;top:0;align-self:start}
+  #stage,body[data-tab=both] #stage,body[data-tab=many] #stage{grid-column:1;grid-row:2/5;height:calc(100vh - 47px);height:calc(100svh - 47px);position:sticky;top:0;align-self:start}
   .dock,.panel,.tools{grid-column:2;padding-inline:16px}.dock .solid,.dock .ghost{padding:0 14px;min-width:0}#marks button,#marks.meio button{font-size:13px}.tools{gap:0 16px}#full{display:none}
 }
 
-#tx{min-height:3.1em}.par{display:inline-flex;align-items:center;gap:10px}.par b{font-weight:400;font-size:20px}.dock [data-n]{min-width:0}
+#tx{min-height:3.1em}#pred{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#pred .ghost{white-space:normal;line-height:1.3;padding:6px 10px}#pred .on{background:#f3f2ee;color:#111;font-weight:600}#fb b{font-weight:600}
+body[data-tab=many] #stage{height:52vh;height:clamp(320px,50svh,600px)}body[data-tab=many] #cv{cursor:pointer}.par{display:inline-flex;align-items:center;gap:10px}.par b{font-weight:400;font-size:20px}.dock [data-n]{min-width:0}
 .tag{background:none;padding:0 4px;font-size:16px;font-weight:600;text-shadow:0 0 4px #08090b,0 0 4px #08090b,0 0 2px #08090b;will-change:transform}
 .tag{white-space:pre;text-align:center}.tag.big{font-size:22px;font-weight:600}
 .two{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.two .k{margin-right:-4px}
@@ -152,9 +153,12 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
 #ln{display:block;width:100%;max-width:430px;height:auto;overflow:visible}#ln text{fill:var(--soft);font-size:14px}#ln .ax{stroke:rgba(255,255,255,.4)}#ln .ex{stroke:#fff;stroke-opacity:.6;stroke-dasharray:4 4}#ln .ln{fill:none;stroke:#e3bf58;stroke-width:2}#ln circle{fill:#e3bf58}
 body[data-tab=quiz] #nm{font-size:21px;font-weight:400;line-height:1.45;letter-spacing:-.01em}body[data-tab=quiz] #tx:empty{display:none}
 a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
-@media (max-width:460px){.pick button{padding:0 11px}.tag{font-size:15px}.tag.big{font-size:19px}body[data-tab=many] .tools,body[data-tab=quiz] .tools{display:none}#marks button{font-size:15px}}
+@media (max-width:460px){.pick button{padding:0 11px}.tag{font-size:15px}.tag.big{font-size:19px}body[data-tab=quiz] .tools{display:none}#marks button{font-size:15px}}
 @media (min-width:1500px) and (min-height:800px){.tag{font-size:21px}.tag.big{font-size:28px}#bars div{font-size:19px}}
 @media (min-width:600px) and (max-height:480px){.dock .pick button{padding:0 9px;font-size:15px}.dock [data-n]{padding:0 11px!important}}
+@media (min-width:1000px) and (min-height:560px){body[data-tab=many] #stage{height:auto}}
+@media (min-width:600px) and (max-height:480px){body[data-tab=many] #stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}}
+body[data-tab=many] .tag{font-size:14px;line-height:1.25}@media (min-width:1500px){body[data-tab=many] .tag{font-size:18px}}
 </style>
 </head>
 <body>
@@ -162,7 +166,7 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inheri
   <header class="top">
     <h1>멘델의 완두</h1>
     <div id="tabs" role="tablist" aria-label="보기">
-      <button role="tab" data-t="one">한 쌍</button><button role="tab" data-t="many">많이 심기</button><button role="tab" data-t="two">두 쌍</button><button role="tab" data-t="quiz">맞혀 보기</button>
+      <button role="tab" data-t="one">한 쌍</button><button role="tab" data-t="many">꼬투리 까기</button><button role="tab" data-t="two">두 쌍</button><button role="tab" data-t="quiz">맞혀 보기</button>
     </div>
   </header>
   <section id="stage" role="tabpanel" aria-label="3D 모형">
@@ -173,28 +177,28 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inheri
   <section class="dock" data-for="one two many" aria-label="조작">
     <div class="two" data-for="one"><div class="pick" id="tr" role="group" aria-label="형질"><button data-v="R">모양</button><button data-v="Y">색</button></div><span class="par"><div class="pick" id="gm" role="group" aria-label="왼쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div><b>×</b><div class="pick" id="gf" role="group" aria-label="위쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div></span></div>
     <div data-for="two"><div class="pick" id="cx" role="group" aria-label="교배"><button data-m="RRYY" data-f="rryy">순종끼리</button><button data-m="RrYy" data-f="RrYy">잡종 1대끼리</button></div></div>
-    <div data-for="one two" class="time"><div id="marks"></div><input type="range" id="rg" min="0" max="3990" step="1" aria-label="교배 과정"></div>
+    <div data-for="one two" class="time"><div id="marks"></div><input type="range" id="rg" min="0" max="4990" step="1" aria-label="교배 과정"></div>
     <div class="drive" data-for="one two"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
     <div data-for="many"><div class="pick" id="fk" role="group" aria-label="볼 형질"><button data-v="one">모양만</button><button data-v="two">모양과 색</button></div></div>
-    <div class="drive" data-for="many"><button class="solid" data-n="1">1개</button><button class="solid" data-n="10">10개</button><button class="solid" data-n="100">100개</button><button class="solid" data-n="1000">1000개</button><button class="ghost" id="sortB">모아 보기</button><button class="ghost" id="clr">모두 비우기</button></div>
+    <div class="drive" data-for="many"><button class="solid" id="podB">꼬투리 까기</button><button class="ghost" data-n="10">10개 더</button><button class="ghost" data-n="100">100개 더</button><button class="ghost" id="sortB">모아 보기</button><button class="ghost" id="clr">모두 비우기</button></div>
   </section>
   <aside class="panel">
     <div data-for="one two quiz" aria-live="polite"><h2 id="nm"></h2><p id="tx"></p><details id="more" data-for="one two"><summary>더 알아보기</summary><p id="mt"></p></details></div>
     <div data-for="quiz" id="ch" role="group" aria-label="고를 답"></div>
     <div data-for="quiz" class="drive"><button class="solid" id="qnext" hidden>다음 문제</button><span class="fine" id="qn"></span></div>
-    <div data-for="one two"><p class="fine" id="wait">비율은 ‘자손’ 단계에서 보여 줘요.</p><table id="res" hidden></table></div>
+    <div data-for="one two"><div id="pdBox" hidden><p id="pq" class="k"></p><div id="pred" role="group" aria-labelledby="pq"></div></div><p id="fb" hidden></p><p class="fine" id="wait">비율은 ‘자손’ 단계에서 보여 줘요.</p><table id="res" hidden></table></div>
     <div data-for="two"><div class="pick" id="vw" role="group" aria-label="나누어 보기"><button data-v="all">둘 다</button><button data-v="R">모양만</button><button data-v="Y">색만</button></div></div>
-    <div class="drive" data-for="one two"><button class="solid" id="toF2" hidden>잡종 1대끼리 교배하기</button><button class="solid" id="toMany" hidden>많이 심어 보기</button></div>
+    <div class="drive" data-for="one two"><button class="solid" id="toF2" hidden>잡종 1대끼리 교배하기</button><button class="solid" id="toMany" hidden>꼬투리 까서 확인하기</button></div>
     <div class="key row" id="leg" data-for="one two"><span data-a="R"><i class="sq" style="background:#f0a03c"></i>R 둥근 모양</span><span data-a="R"><i class="sq" style="background:#5f9be0"></i>r 주름진 모양</span><span data-a="Y"><i class="sq" style="background:#e8cf4a"></i>Y 노란색</span><span data-a="Y"><i class="sq" style="background:#62b36a"></i>y 초록색</span></div>
     <div data-for="one two"><a class="ghost" href="cell_division.html#meio">감수분열 자세히 보기</a></div>
-    <div data-for="many" aria-live="polite"><h2 id="mN" style="margin:0;font-size:18px;font-weight:400"></h2><p id="mR" class="big"></p><p id="mT" style="margin-top:6px;font-size:17px"></p></div>
+    <div data-for="many" aria-live="polite"><h2 id="mN" style="margin:0;font-size:18px;font-weight:400"></h2><p id="mR" class="big"></p><p id="lastP" style="margin-top:6px"></p><p id="mT" style="margin-top:4px;font-size:17px"></p></div>
     <div data-for="many" id="bars"></div>
-    <p class="fine" data-for="many">흰 세로선이 이론의 비율이에요. <span id="cap" hidden>화면에는 800개까지만 그리고, 숫자는 모두 셌어요.</span></p>
-    <figure data-for="many" style="margin:0"><figcaption class="k" id="lcap"></figcaption><svg id="ln" viewBox="0 0 320 140" role="img" aria-label="심은 수가 늘수록 이론의 비율에 가까워지는 그래프"></svg></figure>
+    <p class="fine" data-for="many">흰 세로선이 이론의 비율이에요. <span id="cap" hidden>접시에는 800알까지만 그리고, 숫자는 모두 셌어요.</span></p>
+    <figure data-for="many" style="margin:0"><figcaption class="k" id="lcap"></figcaption><svg id="ln" viewBox="0 0 320 140" role="img" aria-label="센 수가 늘수록 이론의 비율에 가까워지는 그래프"></svg></figure>
     <details class="gen" data-for="many"><summary>멘델이 실제로 얻은 결과</summary><table style="margin-top:8px"><tbody><tr><th scope="row">둥근 : 주름진</th><td class="w">5474 : 1850<br>약 2.96 : 1</td></tr><tr><th scope="row">노란 : 초록</th><td class="w">6022 : 2001<br>약 3.01 : 1</td></tr><tr><th scope="row">두 쌍</th><td class="w">315 : 108 : 101 : 32<br>약 9.8 : 3.4 : 3.2 : 1</td></tr></tbody></table></details>
   </aside>
   <div class="tools">
-    <button class="switch on" id="sLab" aria-pressed="true" data-for="one two">유전자형</button><button class="switch" id="sSlow" aria-pressed="false" data-for="one two">천천히</button><button class="plain" id="full">크게 보기</button>
+    <button class="switch on" id="sLab" aria-pressed="true" data-for="one two">유전자형</button><button class="switch" id="sSlow" aria-pressed="false" data-for="one two">천천히</button><button class="switch" id="sSnd" aria-pressed="false" data-for="many">소리</button><button class="plain" id="full">크게 보기</button>
   </div>
 </main>
 <section class="wall">
@@ -202,16 +206,16 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inheri
   <div class="cols">
     <div><h3>우성이 더 좋은 형질일까요?</h3><p>아니에요. 잡종에서 겉으로 드러나면 우성, 드러나지 않으면 열성이라고 부를 뿐이에요. 좋고 나쁨이나 많고 적음과는 상관없어요.</p></div>
     <div><h3>열성 유전자는 잡종에서 사라질까요?</h3><p>아니에요. 그대로 들어 있다가 다음 세대에서 다시 나타날 수 있어요. 섞여서 중간이 되는 것도 아니에요.</p></div>
-    <div><h3>완두 4개를 심으면 꼭 3 : 1일까요?</h3><p>아니에요. 3 : 1은 확률이에요. 네 개를 심으면 모두 둥글 수도 있고, 많이 심을수록 3 : 1에 가까워져요.</p></div>
+    <div><h3>완두 네 알이면 꼭 3 : 1일까요?</h3><p>아니에요. 3 : 1은 확률이에요. 네 알이 모두 둥글 수도 있고, 많이 셀수록 3 : 1에 가까워져요.</p></div>
   </div>
   <details class="teacher"><summary>선생님을 위한 안내</summary><div class="cols">
-    <div><h3>수업에서 쓰기</h3><p>왼쪽 단추가 표의 왼쪽 어버이, 오른쪽 단추가 표의 위쪽 어버이예요. 순종끼리 교배해 ‘수정’에서 멈추고 자손을 예상하게 한 뒤 ‘자손’을 열어 보세요. 이어서 잡종 1대끼리 교배하고, ‘많이 심기’에서 모둠마다 10개씩 심은 값과 1000개를 견주면 좋아요.</p></div>
+    <div><h3>수업에서 쓰기</h3><p>왼쪽 단추가 표의 왼쪽 어버이, 오른쪽 단추가 표의 위쪽 어버이예요. 순종끼리 교배해 ‘수정’에서 멈추고 자손을 예상하게 한 뒤 ‘자손’을 열어 보세요. 이어서 잡종 1대끼리 교배하고, ‘꼬투리 까기’에서 저마다 꼬투리 5개를 깐 뒤 옆 친구, 모둠, 반의 결과를 차례로 더해 보면 좋아요.</p></div>
     <div><h3>이어지는 내용</h3><p>생식세포에 유전자가 하나씩 들어가는 까닭은 감수분열이에요. ‘감수분열 자세히 보기’에서 상동염색체가 나뉘는 모습을 이어서 볼 수 있어요.</p></div>
-    <div><h3>모형의 한계</h3><p>모양과 색 유전자가 서로 다른 염색체에 있는 경우만 다뤄요. 염색체는 필요한 쌍만 그렸고 띠의 색은 구별하려고 칠한 거예요. 어버이 완두는 그 씨를 심어 키운 식물을 뜻해요. 우성과 열성이 뚜렷하지 않은 유전은 다루지 않아요.</p></div>
+    <div><h3>모형의 한계</h3><p>모양과 색 유전자가 서로 다른 염색체에 있는 경우만 다뤄요. 염색체는 필요한 쌍만 그렸고 띠의 색은 구별하려고 칠한 거예요. 어버이 완두는 그 씨를 심어 키운 식물을 뜻하고, 꽃은 안이 보이도록 벌려 그렸어요. 꼬투리마다 드는 수는 실제로 달라요. 우성과 열성이 뚜렷하지 않은 유전은 다루지 않아요.</p></div>
   </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #many, #two, #quiz를 붙이면 그 화면이 바로 열려요.</p></details>
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="mendel_pea/app.js?v=1" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="mendel_pea/app.js?v=2" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
