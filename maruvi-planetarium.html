@@ -4474,7 +4474,12 @@ function starHint(){
   let best=null,b0=-2; for(const id of DIDS){const v=DS[id].v,q=dot(v,vec[i]);if(deepObj(id).alt>10&&q>b0){b0=q;best=id}} const b=hint.querySelector('[data-h=near]'); b.hidden=!best; if(best){b.dataset.id=best;b.textContent=(NAME[best]||DS[best].d.ko)+' 보기'}
 }
 hint.querySelectorAll('button').forEach(x=>x.onclick=()=>open(x.dataset.id||x.dataset.h));
-function openBest(){PL.frameSetup();const id=FR.sunAlt<-6&&['Saturn','Jupiter','Moon','Mars','Venus'].find(i=>body(i).alt>15);open(id||'Jupiter')}
+// 밤이면 지금, 낮이면 오늘 저녁 8시에 볼 만한 것을 고른다
+function openBest(){
+  const L=['Saturn','Jupiter','Moon','Mars','Venus'], t=S.t, pick=()=>{PL.frameSetup();return FR.sunAlt<-6&&L.find(i=>body(i).alt>15)}; let id=pick();
+  if(!id&&FR.sunAlt>-6){const p=PL.localParts?PL.localParts(t,S.tz):(d=>({y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}))(new Date(t+S.tz*36e5));for(const h of [20,22]){S.t=Date.UTC(p.y,p.m-1,p.d,h-S.tz);id=pick();if(id)break}S.t=t;PL.frameSetup()}
+  open(id||'Jupiter');
+}
 window.SCOPE={playYears,openBest,big,tex:n=>tex(n),YR,ringTilt,open,close,SC,B,geom,paint,big,body};
 })();
 </script>
@@ -4639,7 +4644,7 @@ const ang=(a,b)=>Math.acos(clamp(dot(unit(a),unit(b)),-1,1))/D2R, light=au=>{con
 function relation(id){ // 해–지구–행성의 자리가 하늘에서 보이는 때를 정한다
   const P=X.pos,E=P.Earth,s=E.map(v=>-v),p=sub(P[id],E),el=ang(s,p),east=dot(cross(s,p),ECL)>0,inner=YR[id]<1,ko=koOf(id),faint=id==='Uranus'||id==='Neptune'?' 다만 어두워서 쌍안경이나 망원경이 필요해요.':'';
   let t; if(el<(inner?12:15))t=(inner&&len(p)<1?'지구와 해 사이':'해 쪽')+'에 있어서 햇빛에 묻혀 보기 어려워요.'; else if(inner)t=`지구에서 볼 때 해의 ${east?'왼쪽(동쪽)':'오른쪽(서쪽)'}으로 ${el.toFixed(0)}° 떨어져 있어요. 그래서 ${east?'해가 진 뒤 서쪽':'해 뜨기 전 동쪽'} 하늘에서 보여요.`; else if(el>150)t='해의 거의 반대편에 있어요. 그래서 밤새 보이고, 지구와 가까워 가장 밝을 때예요.'; else t=`지구에서 볼 때 해에서 ${el.toFixed(0)}° 떨어져 있어요. 그래서 ${east?(el<40?'해가 진 뒤 서쪽 하늘에서':'초저녁부터'):el>105?'늦은 저녁부터 새벽까지':el>60?'한밤중부터 새벽까지':'새벽에 동쪽 하늘에서'} 보여요.`;
-  return `<b>${ko}</b>지금 지구에서 ${kmT(len(p))} 떨어져 있고, 빛이 오는 데 ${light(len(p))} 걸려요. ${t}${faint}`;
+  return `<b>${ko}</b>${Math.abs(X.t-Date.now())<432e5?'지금 ':'이때 '}지구에서 ${kmT(len(p))} 떨어져 있고, 빛이 오는 데 ${light(len(p))} 걸려요. ${t}${faint}`;
 }
 function info(){
   const P=X.pos,k=stage(); if(X.star<0&&X.star!=null){const q=DIM[-1-X.star];return `<b>${q.n}</b> 태양에서 약 ${q.ly.toFixed(1)}광년. 가깝지만 ${q.m}등급으로 어두워서 맨눈에는 보이지 않아요. 태양보다 훨씬 작고 붉은 별이에요.`}
@@ -4647,7 +4652,7 @@ function info(){
   if(X.focus&&X.focus!=='Earth'&&X.focus!=='Moon')return relation(X.focus);
   const m=sub(P.Moon,P.Earth),md=len(m)*KM;
   switch(X.focus==='Moon'?1:k){
-    case 0: return '<b>지금 이 시각의 지구</b> 밝은 쪽이 낮, 어두운 쪽이 밤이에요. 우리가 있는 곳이 밤 쪽으로 돌아가면 별이 보여요.';
+    case 0: return '<b>이 시각의 지구</b> 밝은 쪽이 낮, 어두운 쪽이 밤이에요. 우리가 있는 곳이 밤 쪽으로 돌아가면 별이 보여요.';
     case 1:{const e=ang(P.Earth.map(v=>-v),m),ph=A.MoonPhase(new Date(X.t));return `<b>${PL.moonPhaseName(ph)}</b> 달이 ${e<30?'해와 같은 쪽':e>150?'해의 반대편':'해의 옆쪽'}에 있어서 이렇게 보여요. 지구에서 ${Math.round(md/1e3/10)}만 km, 지구 ${Math.round(md/12742)}개를 늘어놓은 거리예요.`}
     case 2: return relation(X.sel==='Earth'||!X.sel||YR[X.sel]>5&&cam.R<8?'Venus':X.sel);
     case 3: return X.sel&&YR[X.sel]>5?relation(X.sel):`<b>해왕성까지 ${kmT(len(P.Neptune))}</b> 햇빛이 지구에는 8분, 해왕성에는 ${light(len(P.Neptune))} 만에 닿아요.`;
@@ -4694,7 +4699,7 @@ function ui(){
   if(inShow())return; const k=stage(),q=(s,v,h)=>{const e=el.querySelector(s);if(h?e._h!==v:e.textContent!==v){if(h){e.innerHTML=v;e._h=v}else e.textContent=v;return true}}; let ch=0;
   q('.st h2',X.focus&&X.focus!=='Earth'?koOf(X.focus):ST[k][0]==='달'?'지구와 달':ST[k][0]); const p=PL.localParts(X.t,S.tz); q('.st p',k<4?`${p.y}년 ${p.m}월 ${p.d}일${k<2?' '+p.h+'시':''}`:'실제 거리 비율'); if(q('.sx',info(),true))ch=1;
   const id=X.focus||X.sel, can=X.star<0&&X.star!=null?'':X.star!=null?'star':(k===2||k===3||X.focus)&&id&&id!=='Earth'?id:k===1?'Moon':k===7?'M31':''; const h=!can?'':(can!=='star'&&SC.B[can]&&X.focus!==can?`<button class="btn sm" data-v="${can}">${koOf(can)} 가까이</button>`:'')+`<button class="btn sm" data-s="${can}">${k===7?'안드로메다은하 ':''}하늘에서 찾기</button>`;
-  const h2=k===5&&X.star==null?`<button class="btn sm" data-o="${X.oriFront?1:0}">${X.oriFront?'옆에서 보기':'지구에서 본 모습'}</button><select aria-label="별자리 고르기">${[...new Set([X.cn.k,...CONS])].sort((a,b)=>CON[a].ko.localeCompare(CON[b].ko,'ko')).map(q=>`<option value="${q}"${q===X.cn.k?' selected':''}>${CON[q].ko}</option>`).join('')}</select>`:h; const sa=el.querySelector('.sa'); if(act!==h2){act=h2;sa.innerHTML=h2;ch=1;sa.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>b.dataset.o==='1'?side():go(5)); const se=sa.querySelector('select');if(se)se.onchange=()=>go(5,{con:se.value,dur:1600});sa.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visit(b.dataset.v));sa.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=b.dataset.s,st=X.star,far=stage()<4&&Math.abs(X.t-S.t)>36e5*12;close();if(far){S.t=X.t;PL.frameSetup();const q=PL.localParts(X.t,S.tz);setTimeout(()=>PL.toast(`${q.y}년 ${q.m}월 ${q.d}일의 하늘이에요. 오늘로 돌아오려면 [지금]을 누르세요.`,5000),2600)}if(c==='star'){const v=PL.j2000H(PL.sX[st],PL.sY[st],PL.sZ[st]);PL.select({type:'star',i:st});PL.lookAtH(v,50,1400);if(PL.vecAzAlt(v).alt<0)PL.toast('지금은 지평선 아래에 있어요.',3500)}else SC.open(c)})}
+  const h2=k===5&&X.star==null?`<button class="btn sm" data-o="${X.oriFront?1:0}">${X.oriFront?'옆에서 보기':'지구에서 본 모습'}</button><select aria-label="별자리 고르기">${[...new Set([X.cn.k,...CONS])].sort((a,b)=>CON[a].ko.localeCompare(CON[b].ko,'ko')).map(q=>`<option value="${q}"${q===X.cn.k?' selected':''}>${CON[q].ko}</option>`).join('')}</select>`:h; const sa=el.querySelector('.sa'); if(act!==h2){act=h2;sa.innerHTML=h2;ch=1;sa.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>b.dataset.o==='1'?side():go(5)); const se=sa.querySelector('select');if(se)se.onchange=()=>go(5,{con:se.value,dur:1600});sa.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visit(b.dataset.v));sa.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=b.dataset.s,st=X.star,far=stage()<4&&Math.abs(X.t-S.t)>36e5*12;close();if(far){S.t=X.t;PL.frameSetup();const q=PL.localParts(X.t,S.tz);setTimeout(()=>PL.toast(`${q.y}년 ${q.m}월 ${q.d}일의 하늘이에요. 오늘로 돌아오려면 망원경을 닫고 [지금]을 누르세요.`,5000),2600)}if(c==='star'){const v=PL.j2000H(PL.sX[st],PL.sY[st],PL.sZ[st]);PL.select({type:'star',i:st});PL.lookAtH(v,50,1400);if(PL.vecAzAlt(v).alt<0)PL.toast('지금은 지평선 아래에 있어요.',3500)}else SC.open(c)})}
   const r=el.querySelector('input');if(document.activeElement!==r||X.fly)r.value=(X.s-LMIN)/(LMAX-LMIN)*1000; el.querySelectorAll('.sg button').forEach((b,i)=>{const on=i===k&&!(X.focus&&X.focus!=='Earth'&&X.focus!=='Moon');if((b.getAttribute('aria-pressed')==='true')!==on){b.setAttribute('aria-pressed',on);if(on)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.offsetLeft-(b.parentNode.clientWidth-b.offsetWidth)/2}});
   const c=n=>el.querySelector(`[data-c=${n}]`); c('run').textContent=X.run?'멈추기':'시간 흐르게'; c('run').hidden=c('now').hidden=k>3; c('real').hidden=k<1||k>3; c('real').textContent=X.real?'크기 키우기':'실제 크기'; if(ch)measure();
 }
