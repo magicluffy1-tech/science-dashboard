@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>멘델의 완두</title>
+<meta name="description" content="완두를 교배하며 우성과 열성, 분리의 법칙, 독립의 법칙을 염색체와 함께 3D로 확인하는 중학교 과학 수업 자료">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5/600.css">
+<style>
+/* 과학관 전시: 색은 완두와 유전자에만, 글과 조작부는 흑백 */
+:root{color-scheme:dark;--room:#08090b;--panel:#121315;--line:rgba(255,255,255,.17);--text:#f3f2ee;--soft:#bfbdb5;--m:#e8705c;--p:#4f9be8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--room)}
+body{margin:0;color:var(--text);font:400 16px/1.6 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+p{margin:0}
+[hidden]{display:none!important}
+.hall{display:flex;flex-direction:column}.panel{order:5}
+body[data-tab=both] #stage{height:54vh;height:clamp(330px,54svh,620px)}
+.top{padding:16px 20px 0}
+h1{margin:0;font-size:30px;line-height:1.15;font-weight:300;letter-spacing:-.03em}
+#tabs{display:flex;gap:18px;margin-top:8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;color:var(--soft);min-height:44px;border-bottom:2px solid transparent;white-space:nowrap}
+#tabs button[aria-selected=true]{color:#fff;border-color:#fff;font-weight:600}
+#tabs button:hover{color:#fff}
+#stage{position:relative;height:44vh;height:clamp(270px,44svh,460px);overflow:hidden;background:radial-gradient(75% 80% at 50% 46%,#171d20 0,#0c0f11 60%,#08090b 100%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#cv.grab{cursor:grabbing}
+.fluo[data-tab=mito] #stage,.fluo[data-tab=meio] #stage,.fluo[data-tab=both] #stage{background:#000}.fluo[data-tab=mito] #cv,.fluo[data-tab=meio] #cv,.fluo[data-tab=both] #cv{filter:blur(.7px) brightness(1.15) contrast(1.08)}
+.fluo .natural{display:none!important}body:not(.fluo) .glow{display:none!important}
+#bar{position:absolute;left:18px;bottom:8px;pointer-events:none;font-size:14px;line-height:1.3;color:var(--soft)}#bar i{display:block;height:6px;border:solid #e8e6df;border-width:0 1.5px 1.5px;margin-bottom:2px}
+#leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#leads line{stroke:#fff;stroke-opacity:.6}#leads circle{fill:#fff}
+#labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font-size:15px;line-height:1.35;padding:1px 6px;white-space:nowrap;background:rgba(8,9,11,.78);border-radius:6px}
+.vname{position:absolute;pointer-events:none;font-size:15px;line-height:1.35;color:var(--soft)}
+.vname b{display:block;color:#fff;font-weight:600;font-size:16px}
+#split{position:absolute;background:var(--line);pointer-events:none}
+#home{position:absolute;right:14px;top:10px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(8,9,11,.8);border:1px solid rgba(255,255,255,.4);font-size:14px}
+#hint{position:absolute;right:16px;bottom:6px;font-size:14px;color:var(--soft);pointer-events:none}
+.dock{padding:4px 20px 12px;display:grid;gap:8px}
+.time{position:relative}
+#marks{position:relative;height:40px;margin:0 11px}
+#marks button{position:absolute;top:0;height:40px;color:var(--soft);white-space:nowrap;display:flex;justify-content:center;align-items:center;font-size:15px}
+#marks button::before{content:'';position:absolute;left:0;bottom:-15px;width:1px;height:10px;background:rgba(255,255,255,.4)}
+#marks button:first-child::before{display:none}
+#marks button.on{color:#fff;font-weight:600}
+#marks button:hover{color:#fff}
+#marks.zoom button:first-child,#marks.copy button:first-child,#marks.both button:first-child,#marks.none{justify-content:flex-start}
+#marks.zoom button:last-child,#marks.copy button:last-child,#marks.both button:last-child,#marks.meio button:last-child{justify-content:flex-end}
+#round{display:grid;grid-template-columns:1fr 4fr 4fr 1fr;margin:0 11px -8px;font-size:14px;color:var(--soft);text-align:center}
+#round span:nth-child(n+2):nth-child(-n+3){border-bottom:1px solid var(--line);margin:0 5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;display:block;position:relative;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.4)}
+input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.4)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:#fff}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.drive{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.solid,.ghost{min-height:46px;padding:0 18px;border-radius:23px;white-space:nowrap}
+.solid{background:#f3f2ee;color:#111;font-weight:600;min-width:104px}
+.solid:hover{background:#fff}
+.ghost{border:1px solid rgba(255,255,255,.45)}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.ghost:disabled{opacity:.4;cursor:default}
+.pick{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:23px;padding:3px}
+.pick button{color:var(--soft);min-height:40px;padding:0 15px;border-radius:20px;white-space:nowrap}
+.pick button.on{background:#f3f2ee;color:#111;font-weight:600}
+.pick button:not(.on):hover{color:#fff}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap}
+.switch::before{content:'';width:38px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 11px,#d9d7d0 0 7px,transparent 7.5px),#3a3b3e}
+.switch.on::before{background:radial-gradient(circle at 27px 11px,#111 0 7px,transparent 7.5px),#fff}
+.panel{background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:18px}
+#nm{margin:0;font-size:30px;line-height:1.2;font-weight:300;letter-spacing:-.02em}
+#tx{font-size:18px;line-height:1.55;margin-top:6px}
+#more summary,.gen summary{cursor:pointer;width:max-content;list-style:none;margin-top:8px;border-bottom:1px solid var(--soft);line-height:1.5}
+#more summary::-webkit-details-marker,.gen summary::-webkit-details-marker{display:none}
+#more[open] summary{border-color:transparent;color:var(--soft)}
+#more p{color:var(--soft);margin-top:4px}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 14px}
+.facts div{white-space:nowrap}.facts span,.k{display:block;font-size:15px;color:var(--soft)}
+.facts b{font-weight:300;font-size:32px;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts small{font-size:.7em}
+#fNote{grid-column:1/-1;font-size:15px;min-height:24px;color:var(--soft)}
+#gr{display:block;width:100%;max-width:430px;height:auto;overflow:visible}
+#gr text{fill:var(--soft);font-size:14px}
+#gr .gl{stroke:rgba(255,255,255,.1)}#gr .ax{stroke:rgba(255,255,255,.4)}#gr .cu{stroke:rgba(255,255,255,.35);stroke-dasharray:3 4}
+#gr .ln{fill:none;stroke:#fff;stroke-width:2}#gr #dot{fill:#ffe9a8;stroke:#121315;stroke-width:3}
+.key{display:grid;gap:3px;font-size:15px;color:var(--soft)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.key.row{display:flex;flex-wrap:wrap;gap:3px 16px}
+.key i.sq{border-radius:3px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;font-weight:400;padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+thead th{border:0;font-weight:600;font-size:15px}tbody th{color:var(--soft);font-size:15px;white-space:nowrap}td{white-space:nowrap}td.w{white-space:normal}
+td b{font-weight:600}
+.bar{height:6px;background:#2f3a4a;margin-top:5px}.bar i{display:block;height:6px;background:#c0304f}
+.gen p,.fine{font-size:15px;color:var(--soft)}
+#ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ch .ghost{padding:0 8px;white-space:normal;line-height:1.3}
+#ch .right{background:#f3f2ee;color:#111;opacity:1;font-weight:600}#ch .wrong{opacity:1;text-decoration:line-through}
+body:not(.quiz) .qz{display:none!important}
+body.quiz .nq{display:none!important}
+.tools{padding:6px 20px;display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;border-top:1px solid var(--line)}
+.tools .plain{min-height:44px;border-bottom:0;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:5px}
+#no3d{display:none;position:absolute;inset:0;padding:24px;place-content:center;text-align:center;color:var(--soft)}
+.no3d #no3d{display:grid}.no3d #quiz,.no3d #sLab{display:none}.no3d #hint{display:none}
+.wall{border-top:1px solid var(--line);padding:40px 20px;max-width:1240px;margin:0 auto;display:grid;gap:22px}
+.wall h2{margin:0;font-size:30px;font-weight:300;line-height:1.25;letter-spacing:-.02em}
+.cols{display:grid;gap:22px 44px}.cols h3{margin:0 0 6px;font-size:17px;font-weight:600}.cols p{color:#dddbd3}
+.teacher summary{cursor:pointer;font-size:18px;padding:8px 0}
+.teacher .cols{padding-top:14px}
+footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--soft)}
+.madeby{width:max-content;margin:20px auto 26px;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,255,255,.94);color:#333;font:500 13px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);user-select:none}
+.madeby i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;font:700 13px 'Noto Serif KR',serif;font-style:normal}
+.madeby b{font-weight:700}
+@media print{.madeby{display:none}}
+@media (max-width:460px){#full{display:none}body.quiz .tools{display:none}.tools{gap:0 18px}.switch{gap:8px;font-size:15px}.drive{gap:8px}.dock .solid,.dock .ghost{padding:0 14px}.dock .solid{min-width:88px}#tabs{gap:0;justify-content:space-between}#tabs button{font-size:15px}#marks.meio button{font-size:14px}#marks.both button,#marks.copy button{font-size:14px}.tag{font-size:14px}}
+@media (max-width:359px){#tabs{gap:12px;justify-content:flex-start}.solid,.ghost{padding:0 13px}.solid{min-width:90px}#marks button{font-size:14px}#marks.meio button,#marks.both button{font-size:13px}.pick button{padding:0 11px}}
+@media (min-width:700px){.top,.dock{padding-inline:32px}.panel{padding-inline:32px}.tools{padding-inline:32px}.wall{padding:56px 40px}.cols{grid-template-columns:repeat(3,1fr)}footer{padding-inline:40px}h1{font-size:36px}}
+/* 넓은 화면: 왼쪽은 세포, 오른쪽은 설명 */
+@media (min-width:1000px) and (min-height:560px){
+  .hall{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,460px);grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100svh;min-height:640px}
+  .top{display:flex;align-items:flex-end;gap:44px;padding-top:14px;border-bottom:1px solid var(--line)}h1{padding-bottom:9px}#tabs{border:0;gap:28px;margin:0 0 -1px}
+  .top{grid-column:1/-1}#stage,body[data-tab=both] #stage{grid-row:2;height:auto}.dock{grid-row:3}.panel{grid-column:2;grid-row:2/4;overflow:auto;padding:24px 28px}.tools{grid-column:1/-1;grid-row:4}
+  .time{display:grid}
+}
+@media (min-width:1500px) and (min-height:800px){#nm{font-size:38px}#tx{font-size:21px}#marks button,.tag,.vname{font-size:17px}.facts b{font-size:40px}.fine,.key,.gen p,#fNote,.facts span,.k,thead th,tbody th{font-size:18px}.solid,.ghost,.pick,.switch,.plain,td,#tabs,#more{font-size:18px}}
+@media (min-width:1000px) and (min-height:560px) and (max-height:830px){.panel{gap:12px;padding-block:16px}#nm{font-size:27px}#tx{font-size:17px}}
+/* 가로로 든 휴대폰: 왼쪽은 세포, 오른쪽은 조작과 설명 */
+@media (min-width:600px) and (max-height:480px){
+  .hall{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,auto) auto 1fr}
+  .top{grid-column:1/-1;display:flex;align-items:flex-end;gap:24px;padding:4px 20px 0;border-bottom:1px solid var(--line)}h1{font-size:22px;padding-bottom:9px;white-space:nowrap}#tabs{border:0;margin:0 0 -1px;gap:18px}#tabs button{font-size:15px;min-height:42px}
+  #stage,body[data-tab=both] #stage{grid-column:1;grid-row:2/5;height:calc(100vh - 47px);height:calc(100svh - 47px);position:sticky;top:0;align-self:start}
+  .dock,.panel,.tools{grid-column:2;padding-inline:16px}.dock .solid,.dock .ghost{padding:0 14px;min-width:0}#marks button,#marks.meio button{font-size:13px}.tools{gap:0 16px}#full{display:none}
+}
+
+#tx{min-height:3.1em}.par{display:inline-flex;align-items:center;gap:10px}.par b{font-weight:400;font-size:20px}.dock [data-n]{min-width:0}
+.tag{background:none;padding:0 4px;font-size:16px;font-weight:600;text-shadow:0 0 4px #08090b,0 0 4px #08090b,0 0 2px #08090b;will-change:transform}
+.tag{white-space:pre;text-align:center}.tag.big{font-size:22px;font-weight:600}
+.two{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.two .k{margin-right:-4px}
+.pick button{padding:0 13px}
+#marks button{font-size:16px}
+#res td b{font-size:20px}#res small{color:var(--soft)}#res th{white-space:nowrap}#res td{white-space:normal}
+.big{font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.25;font-variant-numeric:tabular-nums}
+#bars{display:grid;gap:10px}#bars div{display:grid;grid-template-columns:1fr auto 4em;gap:2px 10px;font-size:16px}#bars b{font-weight:600;font-variant-numeric:tabular-nums}#bars em{font-style:normal;color:var(--soft);text-align:right;grid-row:1;grid-column:3;font-variant-numeric:tabular-nums}
+#bars i{grid-column:1/-1;position:relative;display:block;height:8px;background:#2a2d31}#bars u{position:absolute;inset:0 auto 0 0;background:#e3bf58}#bars s{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff}
+#ln{display:block;width:100%;max-width:430px;height:auto;overflow:visible}#ln text{fill:var(--soft);font-size:14px}#ln .ax{stroke:rgba(255,255,255,.4)}#ln .ex{stroke:#fff;stroke-opacity:.6;stroke-dasharray:4 4}#ln .ln{fill:none;stroke:#e3bf58;stroke-width:2}#ln circle{fill:#e3bf58}
+body[data-tab=quiz] #nm{font-size:21px;font-weight:400;line-height:1.45;letter-spacing:-.01em}body[data-tab=quiz] #tx:empty{display:none}
+a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+@media (max-width:460px){.pick button{padding:0 11px}.tag{font-size:15px}.tag.big{font-size:19px}body[data-tab=many] .tools,body[data-tab=quiz] .tools{display:none}#marks button{font-size:15px}}
+@media (min-width:1500px) and (min-height:800px){.tag{font-size:21px}.tag.big{font-size:28px}#bars div{font-size:19px}}
+@media (min-width:600px) and (max-height:480px){.dock .pick button{padding:0 9px;font-size:15px}.dock [data-n]{padding:0 11px!important}}
+</style>
+</head>
+<body>
+<main class="hall">
+  <header class="top">
+    <h1>멘델의 완두</h1>
+    <div id="tabs" role="tablist" aria-label="보기">
+      <button role="tab" data-t="one">한 쌍</button><button role="tab" data-t="many">많이 심기</button><button role="tab" data-t="two">두 쌍</button><button role="tab" data-t="quiz">맞혀 보기</button>
+    </div>
+  </header>
+  <section id="stage" role="tabpanel" aria-label="3D 모형">
+    <canvas id="cv" role="img"></canvas><div id="labs" aria-hidden="true"></div>
+    <p id="hint">끌어서 돌려 보세요</p><button id="home" hidden>처음 방향</button>
+    <p id="no3d">이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 사파리 최신판으로 열어 주세요. 설명과 계산은 볼 수 있어요.</p>
+  </section>
+  <section class="dock" data-for="one two many" aria-label="조작">
+    <div class="two" data-for="one"><div class="pick" id="tr" role="group" aria-label="형질"><button data-v="R">모양</button><button data-v="Y">색</button></div><span class="par"><div class="pick" id="gm" role="group" aria-label="왼쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div><b>×</b><div class="pick" id="gf" role="group" aria-label="위쪽 어버이"><button >RR</button><button >Rr</button><button >rr</button></div></span></div>
+    <div data-for="two"><div class="pick" id="cx" role="group" aria-label="교배"><button data-m="RRYY" data-f="rryy">순종끼리</button><button data-m="RrYy" data-f="RrYy">잡종 1대끼리</button></div></div>
+    <div data-for="one two" class="time"><div id="marks"></div><input type="range" id="rg" min="0" max="3990" step="1" aria-label="교배 과정"></div>
+    <div class="drive" data-for="one two"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
+    <div data-for="many"><div class="pick" id="fk" role="group" aria-label="볼 형질"><button data-v="one">모양만</button><button data-v="two">모양과 색</button></div></div>
+    <div class="drive" data-for="many"><button class="solid" data-n="1">1개</button><button class="solid" data-n="10">10개</button><button class="solid" data-n="100">100개</button><button class="solid" data-n="1000">1000개</button><button class="ghost" id="sortB">모아 보기</button><button class="ghost" id="clr">모두 비우기</button></div>
+  </section>
+  <aside class="panel">
+    <div data-for="one two quiz" aria-live="polite"><h2 id="nm"></h2><p id="tx"></p><details id="more" data-for="one two"><summary>더 알아보기</summary><p id="mt"></p></details></div>
+    <div data-for="quiz" id="ch" role="group" aria-label="고를 답"></div>
+    <div data-for="quiz" class="drive"><button class="solid" id="qnext" hidden>다음 문제</button><span class="fine" id="qn"></span></div>
+    <div data-for="one two"><p class="fine" id="wait">비율은 ‘자손’ 단계에서 보여 줘요.</p><table id="res" hidden></table></div>
+    <div data-for="two"><div class="pick" id="vw" role="group" aria-label="나누어 보기"><button data-v="all">둘 다</button><button data-v="R">모양만</button><button data-v="Y">색만</button></div></div>
+    <div class="drive" data-for="one two"><button class="solid" id="toF2" hidden>잡종 1대끼리 교배하기</button><button class="solid" id="toMany" hidden>많이 심어 보기</button></div>
+    <div class="key row" id="leg" data-for="one two"><span data-a="R"><i class="sq" style="background:#f0a03c"></i>R 둥근 모양</span><span data-a="R"><i class="sq" style="background:#5f9be0"></i>r 주름진 모양</span><span data-a="Y"><i class="sq" style="background:#e8cf4a"></i>Y 노란색</span><span data-a="Y"><i class="sq" style="background:#62b36a"></i>y 초록색</span></div>
+    <div data-for="one two"><a class="ghost" href="cell_division.html#meio">감수분열 자세히 보기</a></div>
+    <div data-for="many" aria-live="polite"><h2 id="mN" style="margin:0;font-size:18px;font-weight:400"></h2><p id="mR" class="big"></p><p id="mT" style="margin-top:6px;font-size:17px"></p></div>
+    <div data-for="many" id="bars"></div>
+    <p class="fine" data-for="many">흰 세로선이 이론의 비율이에요. <span id="cap" hidden>화면에는 800개까지만 그리고, 숫자는 모두 셌어요.</span></p>
+    <figure data-for="many" style="margin:0"><figcaption class="k" id="lcap"></figcaption><svg id="ln" viewBox="0 0 320 140" role="img" aria-label="심은 수가 늘수록 이론의 비율에 가까워지는 그래프"></svg></figure>
+    <details class="gen" data-for="many"><summary>멘델이 실제로 얻은 결과</summary><table style="margin-top:8px"><tbody><tr><th scope="row">둥근 : 주름진</th><td class="w">5474 : 1850<br>약 2.96 : 1</td></tr><tr><th scope="row">노란 : 초록</th><td class="w">6022 : 2001<br>약 3.01 : 1</td></tr><tr><th scope="row">두 쌍</th><td class="w">315 : 108 : 101 : 32<br>약 9.8 : 3.4 : 3.2 : 1</td></tr></tbody></table></details>
+  </aside>
+  <div class="tools">
+    <button class="switch on" id="sLab" aria-pressed="true" data-for="one two">유전자형</button><button class="switch" id="sSlow" aria-pressed="false" data-for="one two">천천히</button><button class="plain" id="full">크게 보기</button>
+  </div>
+</main>
+<section class="wall">
+  <h2>헷갈리기 쉬운 것</h2>
+  <div class="cols">
+    <div><h3>우성이 더 좋은 형질일까요?</h3><p>아니에요. 잡종에서 겉으로 드러나면 우성, 드러나지 않으면 열성이라고 부를 뿐이에요. 좋고 나쁨이나 많고 적음과는 상관없어요.</p></div>
+    <div><h3>열성 유전자는 잡종에서 사라질까요?</h3><p>아니에요. 그대로 들어 있다가 다음 세대에서 다시 나타날 수 있어요. 섞여서 중간이 되는 것도 아니에요.</p></div>
+    <div><h3>완두 4개를 심으면 꼭 3 : 1일까요?</h3><p>아니에요. 3 : 1은 확률이에요. 네 개를 심으면 모두 둥글 수도 있고, 많이 심을수록 3 : 1에 가까워져요.</p></div>
+  </div>
+  <details class="teacher"><summary>선생님을 위한 안내</summary><div class="cols">
+    <div><h3>수업에서 쓰기</h3><p>왼쪽 단추가 표의 왼쪽 어버이, 오른쪽 단추가 표의 위쪽 어버이예요. 순종끼리 교배해 ‘수정’에서 멈추고 자손을 예상하게 한 뒤 ‘자손’을 열어 보세요. 이어서 잡종 1대끼리 교배하고, ‘많이 심기’에서 모둠마다 10개씩 심은 값과 1000개를 견주면 좋아요.</p></div>
+    <div><h3>이어지는 내용</h3><p>생식세포에 유전자가 하나씩 들어가는 까닭은 감수분열이에요. ‘감수분열 자세히 보기’에서 상동염색체가 나뉘는 모습을 이어서 볼 수 있어요.</p></div>
+    <div><h3>모형의 한계</h3><p>모양과 색 유전자가 서로 다른 염색체에 있는 경우만 다뤄요. 염색체는 필요한 쌍만 그렸고 띠의 색은 구별하려고 칠한 거예요. 어버이 완두는 그 씨를 심어 키운 식물을 뜻해요. 우성과 열성이 뚜렷하지 않은 유전은 다루지 않아요.</p></div>
+  </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #many, #two, #quiz를 붙이면 그 화면이 바로 열려요.</p></details>
+</section>
+<div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
+<noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
+<script src="mendel_pea/app.js?v=1" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+</body>
+</html>
