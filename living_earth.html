@@ -190,6 +190,8 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
 @media (min-width:700px) and (max-width:999px) and (min-height:481px){#tell,#cap:not([hidden]),#capW:not([hidden]){padding-inline:32px!important}#tell #tx,#cap #tx,#capW #wTxt{font-size:19px;min-height:2.9em}}
 /* 가로로 든 휴대폰: 설명을 단추 바로 아래에 */
 @media (min-width:600px) and (max-height:480px){.panel{order:0;padding-top:8px;gap:12px}.tools{order:6}#nm{font-size:19px;font-weight:600}#tx{font-size:16px;line-height:1.45;min-height:0;margin-top:2px}.dock{gap:4px;padding-bottom:6px}}
+body.gsing .onsz:not(.rgw),body:not(.gsing) .rgw{display:none!important}
+body.crng .oncr{display:none!important}
 </style>
 </head>
 <body>
@@ -211,8 +213,8 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
     <div class="ct noroom wmr" data-for="wave"><div class="pick" id="wm" role="group" aria-label="볼 파동"><button data-v="both">함께</button><button data-v="p">P파</button><button data-v="s">S파</button></div><div class="pick" id="wl" role="group" aria-label="지나가는 물질"><button data-v="s">고체만</button><button data-v="l">가운데 액체</button></div></div>
     <div class="ct" data-for="earth"><div class="pick" id="qk" role="group" aria-label="지진 고르기"></div></div>
     <div class="ct" data-for="deep"><div class="pick" id="cz" role="group" aria-label="보는 곳"><button data-v="0">전체</button><button data-v="3">크기 비교</button><button data-v="2">탐사선</button><button data-v="1">지각</button></div></div>
-    <div class="time nocr" data-for="wave earth deep"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
-    <div class="drive nocr" data-for="wave earth deep"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button><button class="ghost inroom" id="duck" data-for="wave">책상 아래로 숨기</button></div>
+    <div class="time" data-for="wave earth deep"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
+    <div class="drive" data-for="wave earth deep"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button><button class="ghost inroom" id="duck" data-for="wave">책상 아래로 숨기</button></div>
     <div class="ct" data-for="find"><span class="k">핵의 상태</span><div class="pick" id="gl" role="group" aria-label="핵의 상태"><button data-v="s">고체</button><button data-v="l">액체</button></div></div>
     <div class="rgw" data-for="find"><label class="k" for="gR">핵의 반지름</label><b id="gk"></b><input type="range" id="gR" min="1500" max="4500" step="50"></div>
     <div class="ct" data-for="find"><span class="k">핵 속의 고체</span><div class="pick" id="gi" role="group" aria-label="핵 속의 고체"><button data-v="0">없음</button><button data-v="1">있음</button></div></div>
@@ -226,8 +228,9 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
     <div data-for="find"><p class="k">내 생각대로 계산한 결과와 실제 기록</p><table id="fS"></table></div>
     <div class="nocr nosz" data-for="deep"><div id="dF" class="facts"></div></div>
     <figure class="nocr nosz" data-for="deep" style="margin:0"><figcaption class="k">깊이에 따른 지진파의 속도(km/s)</figcaption><svg id="vg" viewBox="0 0 320 170" role="img" aria-label="깊이에 따른 지진파 속도 그래프. 약 2,900 km에서 P파가 갑자기 느려지고 S파가 사라져요."></svg><p class="fine">속도가 갑자기 바뀌는 곳이 층의 경계예요.</p></figure>
+    <div class="onsz rgw" data-for="deep"><label class="k" for="g1">어림한 핵의 반지름</label><b id="g1b"></b><input type="range" id="g1" min="1000" max="6000" step="10"><label class="k" for="g2">어림한 내핵의 반지름</label><b id="g2b"></b><input type="range" id="g2" min="300" max="5500" step="10"></div>
     <div class="onsz" data-for="deep"><p class="k">땅에서 중심까지 6,371 km</p><div id="tb" role="img" aria-label="층의 두께를 실제 비율로 나타낸 막대. 맨틀이 가장 길고 지각은 선 하나예요."><i style="flex:35;background:#dcc7a0"></i><i style="flex:2856;background:#a3431d">맨틀</i><i style="flex:2259;background:#d07d1e">외핵</i><i style="flex:1221;background:#e6d5a6;color:#222">내핵</i></div><p class="fine">왼쪽 끝의 가는 선이 지각이에요. 길이는 실제 비율이에요.</p></div>
-    <table class="onsz" data-for="deep"><thead><tr><th></th><th scope="col">두께</th><th scope="col">부피</th></tr></thead><tbody><tr><th scope="row">지각</th><td>5~35 km</td><td>약 1%</td></tr><tr><th scope="row">맨틀</th><td>약 2,900 km</td><td><b>약 83%</b></td></tr><tr><th scope="row">외핵</th><td>약 2,200 km</td><td>약 15%</td></tr><tr><th scope="row">내핵</th><td>약 1,200 km (반지름)</td><td>약 1%</td></tr></tbody></table>
+    <table class="onsz" data-for="deep"><thead><tr><th></th><th scope="col">두께</th><th scope="col">부피</th></tr></thead><tbody><tr><th scope="row">대륙 지각</th><td>약 35 km</td><td rowspan="2">합쳐서 약 1%</td></tr><tr><th scope="row">해양 지각</th><td>약 5 km</td></tr><tr><th scope="row">맨틀</th><td>약 2,900 km</td><td><b>약 83%</b></td></tr><tr><th scope="row">외핵</th><td>약 2,200 km</td><td>약 15%</td></tr><tr><th scope="row">내핵</th><td>약 1,200 km (반지름)</td><td>약 1%</td></tr></tbody></table>
     <table class="oncr" data-for="deep"><thead><tr><th></th><th scope="col">대륙 지각</th><th scope="col">해양 지각</th></tr></thead><tbody><tr><th scope="row">두께</th><td>약 35 km</td><td>약 5 km</td></tr><tr><th scope="row">많은 암석</th><td>화강암질</td><td>현무암질</td></tr><tr><th scope="row">색</th><td>밝아요</td><td>어두워요</td></tr><tr><th scope="row">무게</th><td class="w">같은 크기라면 더 가벼워요</td><td class="w">같은 크기라면 더 무거워요</td></tr></tbody></table>
     <div class="key row noroom" data-for="wave"><span><i style="background:#fff3dc"></i>P파로 눌린 곳</span><span><i style="background:#2f9ee0"></i>S파로 흔들리는 곳</span></div>
     <div class="key row" data-for="earth"><span><i style="background:#fff"></i>P파가 닿은 관측소</span><span><i class="di" style="background:#58c4ff"></i>S파가 닿은 관측소</span></div>
@@ -254,6 +257,6 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="living_earth/app.js?v=10" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="living_earth/app.js?v=11" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
