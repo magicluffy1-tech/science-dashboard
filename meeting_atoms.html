@@ -202,6 +202,7 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
 @media (min-width:700px) and (max-width:999px) and (min-height:481px){body #tell #tx{min-height:2.9em!important}}
 @media (max-width:460px){.stp{gap:6px}.stp>div{width:100%;grid-template-columns:1fr 54px 3.4em 54px}#els{gap:6px}#els button{min-width:0;flex:1;padding:0 6px}#els i{margin-right:4px}.tag{font-size:14px}.tag.big{font-size:20px}}
 @media (min-width:1500px) and (min-height:800px){#pt button{height:54px;font-size:22px}#gB{font-size:19px}.tag.big{font-size:32px}#mF{font-size:58px}}
+#gus{display:flex;gap:8px}#gus[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -223,7 +224,7 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
     <div class="ct" data-for="ion"><div class="pick" id="cs" role="group" aria-label="만들 물질"><button data-v="NaCl">소금</button><button data-v="MgO">산화 마그네슘</button><button data-v="CaCl2">염화 칼슘</button></div></div>
     <div class="ct" data-for="inside"><div class="pick" id="ob" role="group" aria-label="확대할 물질"><button data-v="salt">소금</button><button data-v="water">물</button><button data-v="Cu">구리</button><button data-v="He">헬륨 풍선</button></div></div>
     <div class="time" data-for="ion inside"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
-    <div class="drive" data-for="ion inside"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
+    <div class="drive" data-for="ion inside"><button class="solid" id="play">재생</button><div id="gus" role="group" aria-label="무엇으로 이루어졌을까요" hidden><button class="ghost" data-g="원자">원자</button><button class="ghost" data-g="분자">분자</button><button class="ghost" data-g="이온">이온</button></div><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
     <div id="els" data-for="mol" role="group" aria-label="담을 원자"></div>
     <div class="drive" data-for="mol"><button class="solid" id="mMore" hidden>분자 하나 더</button><button class="ghost" id="mDel">하나 빼기</button><button class="ghost" id="mClr">비우기</button></div>
   </section>
@@ -252,12 +253,12 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
   </div>
   <details class="teacher"><summary>선생님을 위한 안내</summary><div class="cols">
     <div><h3>성취기준</h3><p>[9과11-01] 원소와 화합물을 화학식으로 나타내기: ‘분자’<br>[9과11-02] 원자를 이루는 입자와 원소의 종류: ‘원자’<br>[9과11-03] 주기율표와 성질이 비슷한 원소: ‘원자’의 주기율표<br>[9과11-04] 원자·분자·이온, 이온의 전하: ‘이온’, ‘물질 속’</p></div>
-    <div><h3>수업에서 쓰기</h3><p>‘원자’에서 전자만 바꿔 보게 하고 “원소 이름도 바뀌었나요?”라고 물어보세요. ‘분자’에서는 CO와 CO₂, H₂O와 H₂O₂를 이어 만들고 숫자 하나로 다른 물질이 된다는 점을 이야기해 보세요. ‘분자 하나 더’를 누르면 앞의 숫자와 작은 숫자의 차이를 볼 수 있어요. 끝으로 ‘물질 속’에서 네 물질을 확대해 표를 채우게 하면 좋아요.</p></div>
+    <div><h3>수업에서 쓰기</h3><p>‘원자’에서 전자만 바꿔 보게 하고 “원소 이름도 바뀌었나요?”라고 물어보세요. ‘이온’에서는 깜빡이는 전자를 학생이 직접 끌어 옮기게 해 보세요. ‘분자’에서는 CO와 CO₂, H₂O와 H₂O₂를 이어 만들고 숫자 하나로 다른 물질이 된다는 점을 이야기해 보세요. ‘분자 하나 더’를 누르면 앞의 숫자와 작은 숫자의 차이를 볼 수 있어요. 끝으로 ‘물질 속’에서 원자·분자·이온 중 무엇일지 먼저 짐작하게 하고, 네 물질을 확대해 표를 채우게 하면 좋아요.</p></div>
     <div><h3>모형의 한계</h3><p>원자핵은 아주 크게 그렸어요. 원자가 운동장만 하다면 핵은 구슬보다 작아요. 전자가 도는 고리도 알아보기 쉽게 그린 것이에요. 입자의 색은 구별하려고 칠했어요. 중성자는 가장 흔한 수로 넣었고, 질량수와 동위 원소는 교육과정에 따라 다루지 않아요. 결정과 분자의 모양은 알려진 거리와 각도로 그렸어요. 고리마다 든 전자의 수와 이온이 되는 까닭은 중학교 수준을 넘어요.</p></div>
   </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #atom, #ion, #mol, #inside, #quiz를 붙이면 그 화면이 바로 열려요.</p></details>
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="meeting_atoms/app.js?v=3" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="meeting_atoms/app.js?v=4" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
