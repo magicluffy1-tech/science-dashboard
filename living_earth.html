@@ -181,7 +181,7 @@ body.bed #stage{background:#1d1510}body[data-tab=x2] #stage{background:#2c1d13}b
 #dF{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 18px}#dF b.s{font-size:21px;font-weight:400;line-height:1.5}
 .ct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.ct .k{min-width:52px}.off{opacity:.45}.rgw{display:grid;grid-template-columns:1fr auto;align-items:baseline}.rgw input{grid-column:1/-1}.rgw b{font-weight:400;font-variant-numeric:tabular-nums}
 .key i.di{border-radius:1px;transform:rotate(45deg) scale(.8)}.key i.no{background:none!important;border:1.5px solid #777}.key i.xx{background:none!important}.key i.xx::before{content:'×';color:#ff7a5c;font-style:normal;font-weight:700;font-size:20px;line-height:12px;display:block;margin-top:-1px}
-body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-weight:600}body.port #cv{cursor:default}@media (min-width:1500px) and (min-height:800px){body.port .tag{font-size:20px!important}}body.port .tag{font-size:15px;background:rgba(8,9,11,.62);padding:2px 10px;border-radius:12px}body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order:1!important}.dock>.drive{order:2!important}
+body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-weight:600}body.port #cv{cursor:default}@media (min-width:1500px) and (min-height:800px){body.port .tag{font-size:20px!important}}body.port .tag{font-size:15px;background:rgba(8,9,11,.62);padding:2px 10px;border-radius:12px}#duck{border-color:#ffd24a}body.crust .nocr,body:not(.crust) .oncr{display:none!important}.dock>.time{order:1!important}.dock>.drive{order:2!important}
 @media (min-width:1000px) and (min-height:560px){#stage{height:auto}}
 @media (min-width:600px) and (max-height:480px){#stage{height:calc(100vh - 47px);height:calc(100svh - 47px)}#sg{height:74px}}
 @media (max-width:999px) and (min-height:481px){#stage{height:46vh;height:clamp(270px,46svh,560px)}body[data-tab=wave] #stage{height:32vh;height:clamp(200px,32svh,420px)}body.room[data-tab=wave] #stage{height:43vh;height:clamp(250px,43svh,520px)}.dock>.wmr{order:3}body[data-tab=find] #stage{height:44vh;height:clamp(270px,44svh,540px)}body[data-tab=quiz] #stage{height:36vh;height:clamp(220px,36svh,440px)}#tell #tx{min-height:2.9em}#clk{font-size:16px;left:14px;top:6px}#marks button{font-size:14px}body[data-tab=find] #tell #tx{min-height:4.35em}.ct .pick button{padding:0 12px}}
@@ -212,7 +212,7 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
     <div class="ct" data-for="earth"><div class="pick" id="qk" role="group" aria-label="지진 고르기"></div></div>
     <div class="ct" data-for="deep"><div class="pick" id="cz" role="group" aria-label="보는 곳"><button data-v="0">지구 전체</button><button data-v="2">탐사선 창밖</button><button data-v="1">지각</button></div></div>
     <div class="time nocr" data-for="wave earth deep"><div id="marks"></div><input type="range" id="rg" min="0" step="1"></div>
-    <div class="drive nocr" data-for="wave earth deep"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button></div>
+    <div class="drive nocr" data-for="wave earth deep"><button class="solid" id="play">재생</button><button class="ghost" id="prev">이전</button><button class="ghost" id="next">다음</button><button class="ghost inroom" id="duck" data-for="wave">책상 아래로 숨기</button></div>
     <div class="ct" data-for="find"><span class="k">핵의 상태</span><div class="pick" id="gl" role="group" aria-label="핵의 상태"><button data-v="s">고체</button><button data-v="l">액체</button></div></div>
     <div class="rgw" data-for="find"><label class="k" for="gR">핵의 반지름</label><b id="gk"></b><input type="range" id="gR" min="1500" max="4500" step="50"></div>
     <div class="ct" data-for="find"><span class="k">핵 속의 고체</span><div class="pick" id="gi" role="group" aria-label="핵 속의 고체"><button data-v="0">없음</button><button data-v="1">있음</button></div></div>
@@ -227,7 +227,7 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
     <div class="nocr" data-for="deep"><div id="dF" class="facts"></div></div>
     <figure class="nocr" data-for="deep" style="margin:0"><figcaption class="k">깊이에 따른 지진파의 속도(km/s)</figcaption><svg id="vg" viewBox="0 0 320 170" role="img" aria-label="깊이에 따른 지진파 속도 그래프. 약 2,900 km에서 P파가 갑자기 느려지고 S파가 사라져요."></svg><p class="fine">속도가 갑자기 바뀌는 곳이 층의 경계예요.</p></figure>
     <table class="oncr" data-for="deep"><thead><tr><th></th><th scope="col">대륙 지각</th><th scope="col">해양 지각</th></tr></thead><tbody><tr><th scope="row">두께</th><td>약 35 km</td><td>약 5 km</td></tr><tr><th scope="row">많은 암석</th><td>화강암질</td><td>현무암질</td></tr><tr><th scope="row">색</th><td>밝아요</td><td>어두워요</td></tr><tr><th scope="row">무게</th><td class="w">같은 크기라면 더 가벼워요</td><td class="w">같은 크기라면 더 무거워요</td></tr></tbody></table>
-    <div class="key row noroom" data-for="wave"><span><i style="background:#fff3dc"></i>P파로 빽빽해진 곳</span><span><i style="background:#2f9ee0"></i>S파로 흔들리는 곳</span></div>
+    <div class="key row noroom" data-for="wave"><span><i style="background:#fff3dc"></i>P파로 눌린 곳</span><span><i style="background:#2f9ee0"></i>S파로 흔들리는 곳</span></div>
     <div class="key row" data-for="earth"><span><i style="background:#fff"></i>P파가 닿은 관측소</span><span><i class="di" style="background:#58c4ff"></i>S파가 닿은 관측소</span></div>
     <div class="key" data-for="find"><span><i style="background:#fff"></i>P파 기록 있음 <i style="background:#777;margin-left:12px"></i>약함</span><span><i class="di" style="background:#58c4ff"></i>S파 기록 있음 <i class="no" style="margin-left:12px"></i>기록 없음</span><span><i class="xx"></i>내 생각과 실제 기록이 다른 관측소</span></div>
     <div data-for="earth"><button class="ghost" id="goF">핵의 크기 알아내기</button></div>
@@ -252,6 +252,6 @@ body:not(.room) .inroom,body.room .noroom{display:none!important}#tx.alert{font-
 </section>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
-<script src="living_earth/app.js?v=8" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<script src="living_earth/app.js?v=9" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
 </body>
 </html>
