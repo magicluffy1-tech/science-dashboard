@@ -235,7 +235,13 @@ h1{margin:0 0 14px;font-size:clamp(40px,3.9vw,60px);line-height:1.1;font-weight:
     <label>관측 장소</label>
     <select id="selPlace"></select>
     <div class="row"><button class="btn sm" id="btnHere">내 위치로 설정</button><span id="hereMsg" style="color:var(--dim);font-size:14px;align-self:center"></span></div>
-    <div style="color:var(--dim);font-size:14px;margin-top:6px">위치는 이 기기 안에서 계산에만 쓰여요. 위성지도를 켜면 지도 요청이 지도 서버로 가요.</div>
+    <details id="privacyNote" style="margin-top:10px;font-size:15px;line-height:1.6"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px">개인정보 안내</summary>
+      <ul style="margin:0 0 6px;padding-left:20px;color:var(--dim)">
+        <li>이름, 학번, 로그인 정보를 받지 않아요. 앱 서버에 저장하는 학생 정보도 없어요.</li>
+        <li>처음 위치는 충남 서산이에요. [내 위치]는 기기에서 위치 사용을 허락한 때에만 쓰고, 그곳의 밤하늘과 지도를 보여 주는 데 써요.</li>
+        <li>지도와 장소 이름은 브이월드, 오픈스트리트맵 같은 외부 지도 서비스에서 불러와요. 이때 보고 있는 곳의 위치가 그 서비스로 전달돼요. [내 위치]를 썼다면 내 위치가 전달돼요.</li>
+        <li>고른 지역, 화면 설정, 불러온 주변 장소 이름은 이 기기에만 남아요. 브라우저 설정에서 '쿠키 및 사이트 데이터'를 지우면 모두 삭제돼요.</li>
+      </ul></details>
     <div class="row"><div style="flex:1"><label>위도(°, 북+)</label><input type="number" id="inLat" step="0.1" min="-90" max="90"></div><div style="flex:1"><label>경도(°, 동+)</label><input type="number" id="inLon" step="0.1" min="-180" max="180"></div></div>
     <label>날짜·시각 (현지 시각)</label>
     <input type="datetime-local" id="inDate">
@@ -3258,7 +3264,7 @@ window.__mapFill=function(rule){
 // ---------------------------------------------------------------- 장소·건물 이름 (OpenStreetMap)
 const POI={list:[],key:'',loading:false,fail:false};
 try{ if(localStorage.getItem('maruvi_poi')==='0')S.show.poi=false }catch(e){}
-const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 function poiClass(t){
   if(t.place&&/^(city|town|village|suburb|neighbourhood|hamlet|quarter|isolated_dwelling)$/.test(t.place))return {c:'place',pr:0,ico:''};
   const am=t.amenity||'';

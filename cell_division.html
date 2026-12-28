@@ -217,8 +217,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px;font-size:14px;color:var(--
     <div><h3>모형의 한계</h3><p>동물 세포를 바탕으로 했어요. 크기 막대는 지름 0.02 mm쯤인 세포로 어림한 값이고, 염색사·방추사·중심체·세포소기관은 잘 보이게 굵게 그리고 수를 줄였어요. 염색체도 4개로 줄였고, 상동염색체 사이의 교차는 나타내지 않았어요. 난자는 실제로 크기가 고르지 않게 나뉘어 하나만 남아요. DNA 염기와 수소 결합, 중심체는 중학교 수준을 조금 넘어요.</p></div>
   </div><p class="fine" style="margin-top:16px">키보드: 왼쪽·오른쪽 화살표로 단계 이동, 스페이스로 재생. 주소 끝에 #meio, #both, #zoom, #copy, #why를 붙이면 그 화면이 바로 열려요.</p></details>
 </section>
+<button type="button" onclick="document.getElementById('pvNote').showModal()" style="display:block;width:max-content;margin:0 auto;padding:0 10px;min-height:44px;background:none;border:0;color:inherit;opacity:.8;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer">개인정보 안내</button>
 <div class="madeby" aria-label="Made by Cho"><i>C</i><span>Made by <b>Cho</b></span></div>
 <noscript><p style="padding:20px">이 앱은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
 <script src="cell_division/app.js?v=8" onerror="document.body.classList.add('no3d');document.getElementById('no3d').textContent='앱을 다 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'"></script>
+<dialog id="pvNote" aria-labelledby="pvT" style="width:min(480px,calc(100% - 32px));box-sizing:border-box;margin:auto;padding:24px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:#17181b;color:#f3f2ee;font-size:16px;line-height:1.6;word-break:keep-all"><h2 id="pvT" style="margin:0 0 12px;font-size:20px;color:inherit">개인정보 안내</h2><ul style="margin:0 0 16px;padding-left:20px;list-style:disc"><li style="margin:0 0 8px">이름, 학번, 로그인 정보를 받지 않아요.</li><li style="margin:0 0 8px">화면을 닫거나 새로 고치면 조작한 내용이 사라져요. 기기나 서버에 저장하는 학생 정보가 없어요.</li></ul><form method="dialog" style="margin:0"><button style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#f3f2ee;color:#17181b;font:inherit;cursor:pointer">닫기</button></form></dialog>
 </body>
 </html>
